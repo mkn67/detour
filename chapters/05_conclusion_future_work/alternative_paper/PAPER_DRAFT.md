@@ -1,0 +1,252 @@
+# Forecasting Is Not Enough: Stability-Constrained Day-Ahead Pickup Hotspot Selection on NYC HVFHV Trips
+
+**Bản thảo thống nhất V2–V3 — review nội bộ, cập nhật 29/11/2026.** Nghiên cứu đánh giá chọn top-10 Taxi Zone pickup theo giờ dưới giới hạn thay đổi, bằng dự báo trên snapshot NYC HVFHV và coverage pickup quan sát được. Trên May, Cap-2 giảm churn 15,71% so với chọn theo giờ; MILP matched có coverage cao hơn greedy 0,0270 điểm phần trăm. Trên June sau khi sửa điều kiện thời điểm hoàn tất lag D−1, Cap-2 giảm churn 17,53%; chênh lệch coverage MILP−greedy là +0,0124 điểm phần trăm với khoảng bootstrap 95% [−0,0020; 0,0230]. May đã được xem trước khi protocol June được điều chỉnh và khóa, nên June không phải holdout đăng ký trước toàn bộ nghiên cứu. Kết quả giả định lịch sử được cung cấp trước từng origin; khả năng có feed và tính đầy đủ upstream chưa được xác minh. Nghiên cứu không tuyên bố thuật toán stable top-K mới, hiệu quả điều xe thực tế, hay tác động nhân quả.
+
+## Abstract / Tóm tắt
+
+Bài toán lựa chọn hotspot theo từng giờ có thể tạo ra danh sách thay đổi thường xuyên dù số chuyến được bao phủ thay đổi ít. Nghiên cứu xây dựng pipeline dự báo số chuyến pickup theo zone–giờ và đánh giá lựa chọn top-10 có giới hạn số vùng thay mới. Trên snapshot NYC HVFHV đã lọc, Jan–Mar được dùng phát triển, April validation và May là kỳ đánh giá đầu tiên. Mô hình tham chiếu là trung bình cùng giờ của bốn tuần trước, được chọn trên April. Trên 31 ngày May, lựa chọn từng giờ đạt coverage 14,1399% với 1.381 lượt thay. Greedy Cap-2 đạt 14,1101% với 1.164 lượt thay, giảm 15,71% churn và giảm 0,0298 điểm phần trăm coverage. Lập lịch cả ngày bằng MILP, với cùng khởi tạo, cap và ngân sách thay vùng của greedy, đạt 14,1370% và 1.129 lượt thay. Hiệu số coverage của MILP so với greedy là +0,0270 điểm phần trăm, khoảng bootstrap ghép cặp 95% [0,0171; 0,0394]. Trên June, kỳ đánh giá sau khi xem May và sửa lag D-1, P2 giảm churn 17,53% so với P1. P4 hơn P2 0,0124 điểm phần trăm coverage, khoảng bootstrap 95% [−0,0020; 0,0230]. Kết quả mô tả các snapshot và giả định dữ liệu lịch sử có sẵn trước từng origin.
+
+## 1. Introduction / Bối cảnh và câu hỏi
+
+Một danh sách theo dõi các vùng pickup được chọn lại theo giờ tạo ra đánh đổi giữa số chuyến quan sát được bao phủ và độ ổn định của danh sách. Nghiên cứu đặt ba câu hỏi: (RQ1) các mô hình dự báo có cải thiện sai số/coverage so với seasonal reference trong các tháng được đánh giá hay không; (RQ2) Cap-2 thay đổi coverage và churn thế nào so với chọn top-10 từng giờ; và (RQ3) MILP theo ngày có tăng realized coverage so với greedy khi dùng cùng khởi tạo và ngân sách thay vùng hay không?
+
+Các đóng góp trong phạm vi evidence là: (i) một backtest mô tả có forecast pickup-zone theo giờ và policy top-K với ràng buộc thay đổi; (ii) đối chiếu greedy và MILP theo ngân sách ghép, trên May và một đợt June sau khi sửa availability; và (iii) kiểm toán nguồn, lịch, solver và bất định để làm rõ mức diễn giải cho kết quả này. Đây là đóng góp thực nghiệm theo ngữ cảnh, không phải novelty thuật toán hay chứng minh superiority so với literature.
+
+Từ các kết quả thăm dò, câu hỏi V3 **ứng viên** là: liệu có thể nhận diện trước các thay đổi danh sách có nguy cơ làm giảm lợi ích thực tế, và liệu một lịch có xét bất định có giảm regret trong các trường hợp bất lợi dưới cùng ràng buộc hay không? Đây là câu hỏi hình thành sau khi xem dữ liệu, chưa là RQ xác nhận; chỉ đánh số RQ4 và xác định đóng góp sau khi hoàn thành gate của V3.
+
+Bản thảo thống nhất hai phần của cùng hướng nghiên cứu: kết quả thực nghiệm đã có được trình bày ở mục 4; mục 3.6 đề xuất mở rộng phương pháp có xét bất định. Phân tích residual ban đầu và chẩn đoán khoảng dự báo được trình bày riêng tại mục 4.6; UAS và DETOUR-R chưa được triển khai hoặc kiểm định và chưa được tính là đóng góp đã xác nhận.
+
+Không gán đổi vùng thành chi phí tiền, số lần điều xe hay thời gian chờ. Mục tiêu giảm churn 20% và mất không quá 0,10 điểm phần trăm coverage là ngưỡng thực hành hình thành sau pilot, không phải thông số đo từ doanh nghiệp hay kiểm định non-inferiority chính thức.
+
+## 2. Related Work / Công trình liên quan và vị trí của nghiên cứu
+
+### 2.1 Stable top-K and multistage selection
+
+Cohen và cộng sự hình thức hóa đánh đổi giữa độ phù hợp và ổn định, đồng thời đưa ra mở rộng stable top-K giữ lại phần tử của tập hiện tại khi tổn thất fit nhỏ hơn chi phí thay. Formulation offline của họ tối đa tổng trọng số được chọn trừ tổng số lần thay; §5.1 cũng mô tả cách quét ngân sách tổng swap tương đương. Minh họa ISP của bài dùng 144 khoảng 10 phút và K=1.000 (§6). Gupta và cộng sự nghiên cứu duy trì cơ sở matroid và matching qua nhiều giai đoạn khi chi phí thay đổi, có tính acquisition cost cho phần tử mới. Đây là các tiền lệ trực tiếp về chọn tập kích thước cố định và ràng buộc chuyển đổi qua thời gian. Vì vậy, DETOUR không nhận stable top-K hay ngân sách thay tổng thể là đóng góp mới.
+
+### 2.2 Taxi demand and hotspot recommendation
+
+Huang và cộng sự dự báo nhu cầu/cung pickup và drop-off theo khoảng 10 phút cho năm nhà cung cấp ở NYC, sau đó gợi ý một địa điểm dựa trên chênh lệch cung–cầu, ưu tiên nhà cung cấp và khoảng cách tới vị trí hiện tại của tài xế (accepted manuscript §3, Algorithms 1–2; §§4.1–4.4). Đây là bối cảnh mobility gần với nghiên cứu này, nhưng hành động là gợi ý vị trí riêng cho tài xế; họ không dùng danh sách top-10 pickup quan sát theo giờ như DETOUR, và Algorithm 2 không nêu ngân sách thay đổi theo thời gian. Metric dự báo và các kịch bản của họ không so sánh trực tiếp được với coverage/churn ở đây.
+
+### 2.3 Bất định nhu cầu và quyết định vận hành
+
+Miao và cộng sự nghiên cứu điều phối taxi dưới bất định nhu cầu có cấu trúc không gian–thời gian, dùng tập bất định xây từ dữ liệu và bài toán điều phối luồng xe [12]. Bài toán của họ và lựa chọn danh sách zone theo dõi ở đây có biến quyết định và thông tin đầu vào khác nhau; sự khác nhau đó chưa đủ để chứng minh đóng góp mới về phương pháp. Dự báo bất định theo vùng và sinh scenario có phụ thuộc cũng đã được nghiên cứu trong các bối cảnh khác [13, 14]. Cần tiếp tục đọc đầy đủ các nguồn gần trước khi đánh giá novelty của hướng mở rộng.
+
+### 2.4 Forecast-to-decision evaluation
+
+Elmachtoub và Grigas định nghĩa loss SPO/SPO+ dùng cấu trúc bài toán tối ưu downstream khi huấn luyện mô hình dự báo. DETOUR huấn luyện F3/F4 bằng objective dự báo, rồi tối ưu riêng tổng forecast và đánh giá coverage pickup thực tế. Việc báo cáo kết quả quyết định không biến quy trình đó thành phương pháp huấn luyện decision-focused. Tổng hợp các nguồn này xác lập những bài toán lân cận phù hợp, không tạo cơ sở để tuyên bố “đầu tiên”.
+
+The bounded search process, sources, exact queries and screening limits are documented in [SEARCH_LEDGER.md](SEARCH_LEDGER.md); the feature-by-feature evidence and version notes are in [LITERATURE_MATRIX.md](LITERATURE_MATRIX.md) and [LITERATURE_COMPARISON.csv](LITERATURE_COMPARISON.csv). The search is not an exhaustive systematic review and cannot establish that no prior work combines similar components.
+
+## 3. Methodology / Dữ liệu và phương pháp
+
+### 3.1 Dữ liệu và thời gian
+
+Nguồn là snapshot NYC HVFHV tháng 01–06/2026 qua bộ lọc Silver của dự án. June được chuẩn bị riêng từ Raw với cùng biểu thức lọc, còn Jan–May dùng Silver đã có. Biến đích là số chuyến được ghi nhận sau lọc, không đại diện nhu cầu chưa được đáp ứng. Universe gồm Taxi Zone 1–263. Audit Raw–Silver theo zone–giờ khớp cho cả năm tháng. Có 41.225 ô bằng 0 trong snapshot đã đối soát. Độ đầy đủ của nguồn upstream vẫn chưa xác định.
+
+Timestamp được diễn giải là local-naive America/New_York. Ngày 08/03 chỉ có 23 giờ dân sự. 81 dòng mang timestamp trong giờ không tồn tại 02:00–02:59 được lưu quarantine và loại khỏi panel. Ngày dự báo cần 24 giờ và đủ feature cho tất cả zone. Lag được nối theo cùng giờ dân sự trong các ngày trước.
+
+Mỗi origin là 00:00 địa phương. Snapshot công khai TLC phát hành theo tháng, thường chậm khoảng hai tháng. Backtest do đó giả định một nguồn vận hành nội bộ cung cấp lịch sử trước origin, và chưa chứng minh tính khả thi với lịch phát hành công khai.
+
+### 3.2 Dự báo
+
+F0 lấy cùng giờ ngày trước, F1 lấy cùng giờ tuần trước và F2 lấy trung bình cùng giờ của bốn tuần trước. F3 là Poisson GLR với one-hot zone. F4 là HistGradientBoosting với Poisson loss, dùng zone ID dưới dạng số thứ tự. Các lag được gắn với pickup trước origin. Kiểm toán sau backtest phát hiện lag D-1 dùng một số bản ghi chưa hoàn tất vào origin, ảnh hưởng F0/F3/F4. Apr chọn F2 làm seasonal reference và F4 là ứng viên tốt nhất trong F3–F4 theo WAPE. Sau đó F3/F4 được refit trên Jan–Apr. Forecast May được tạo từng origin, lưu không kèm nhãn, trước khi dựng schedule và chấm kết quả.
+
+### 3.3 Policies and hindsight references
+
+P1 chọn top-10 mỗi giờ. P2 khởi tạo bằng top-10 tại giờ đầu và tối đa thay hai vùng mỗi giờ. P3 dùng điểm trung bình forecast ba giờ nhìn trước và cùng ngân sách ngày. P4 dùng MILP để tối đa tổng forecast của cả ngày, với cùng khởi tạo, cap 2 và tổng ngân sách bằng số vùng thay mới của P2. Bước MILP thứ hai tối thiểu churn trong dung sai mục tiêu 1e-7. P0 chọn một tập top-10 theo tổng dự báo ngày và giữ cố định.
+
+Với tập zone $z\in\mathcal Z$ và chỉ số giờ của từng ngày $t=0,\ldots,23$, điểm dự báo là $w_{z,t}$ và $x_{z,t}\in\{0,1\}$ cho biết zone có được chọn tại giờ đó hay không. Biến $a_{z,t}\in\{0,1\}$ chỉ định nghĩa với $t=1,\ldots,23$ và nhận giá trị 1 khi zone được thêm so với giờ trước; không tính chuyển đổi qua nửa đêm. P4 giải bài toán sau với K = 10 và cap c = 2:
+
+$$
+\begin{aligned}
+\max_{x,a} \quad & \sum_{t,z}w_{z,t}x_{z,t} \\
+\text{s.t.} \quad & \sum_z x_{z,t}=K \quad \forall t, \\
+& x_{z,0}=\mathbb{1}[z\in S_0], \\
+& a_{z,t}\ge x_{z,t}-x_{z,t-1},\quad a_{z,t}\le x_{z,t},\quad a_{z,t}\le 1-x_{z,t-1}, \\
+& \sum_z a_{z,t}\le c \quad \forall t\ge1,\qquad \sum_{t\ge1,z}a_{z,t}\le B.
+\end{aligned}
+$$
+
+$S_0$ là top-K theo forecast giờ đầu, còn $B$ là số vùng mới mà P2 thêm trong cùng ngày. Bước thứ hai tối thiểu tổng $a_{z,t}$ khi mục tiêu forecast được giữ trong dung sai tuyệt đối $10^{-7}$. Hai bước đều cần đạt optimal để gọi kết quả là nghiệm lexicographic. P2 là một nghiệm khả thi của bài toán này theo cùng forecast và ràng buộc; vì vậy P4 tối ưu không kém P2 về mục tiêu **dự báo**, trong dung sai solver.
+
+O1 là top-10 theo nhãn thực tế từng giờ, không bị giới hạn churn. O2 dùng nhãn thực tế và giải cùng bài toán ràng buộc như P2/P4. Oracle chỉ dùng trong đánh giá. Với $y_{z,t}$ là số chuyến thực tế, coverage pooled và churn của một policy được tính:
+
+$$
+\text{Coverage}=\frac{\sum_{t,z}y_{z,t}x_{z,t}}{\sum_{t,z}y_{z,t}},\qquad
+\text{Churn}=\sum_{t\ge1}|S_t\setminus S_{t-1}|.
+$$
+
+Coverage là tỷ lệ tổng pickup quan sát được trong tháng rơi vào một vùng được chọn; churn là số vùng mới được thêm giữa hai giờ kế tiếp (tính lại từ đầu mỗi ngày). Vì vậy churn đo thay đổi danh sách, không phải số xe hay chi phí vận hành. Hiệu số coverage được báo bằng điểm phần trăm. Regret có ràng buộc là coverage của O2 trừ coverage policy khi hai lịch cùng init, cap và budget. Khoảng cách tới O1 là một đại lượng khác vì O1 không chịu các ràng buộc đó.
+
+### 3.4 Phân tích thống kê
+
+So sánh chính dùng cùng ngày và cùng forecast. Khoảng tin cậy 95% tính bằng 10.000 lần bootstrap ghép cặp theo block bảy ngày liên tiếp, seed 20261129, tính lại tỷ lệ pooled. May có 25 block hợp lệ. Với một tháng test, khoảng tin cậy có độ bất định và không bao quát các tháng hay thành phố khác. Đây không phải thiết kế non-inferiority chính thức.
+
+### 3.5 Experimental Setup / Thiết lập thực nghiệm và vai trò bằng chứng
+
+Jan–Mar được dùng phát triển, April là validation, May là tháng đánh giá đầu tiên, còn June là lần đánh giá sau khi sửa quy tắc thời điểm hoàn tất của lag D−1. F2 là reference dự báo chính cho kết quả policy; F4 là phân tích phụ. Điểm May F0/F3/F4 với lag D−1 được giữ làm kết quả hồi cứu vì có bản ghi chưa hoàn tất tại origin. Protocol June được khóa sau khi đã xem May, nên đây là đánh giá theo thời gian sau điều chỉnh chứ không phải holdout độc lập đăng ký trước. Ablation A+B+C trên April chạy sau June và chỉ mang tính thăm dò. `PROTOCOL_HISTORY.md` ghi chronology và hash.
+
+Phần kết quả phân biệt số đo mô tả, ước lượng có khoảng theo mục 3.4, phát biểu solver về objective dự báo và phân tích hậu kiểm/oracle. Các chẩn đoán temporal bootstrap ở mục 4.6 là phép phân tích khác, không được dùng làm bằng chứng xác nhận.
+
+### 3.6 Mở rộng phương pháp có xét bất định — đề xuất chưa kiểm chứng
+
+Kết quả ở mục 4 đặt ra câu hỏi tiếp theo: liệu thông tin về sai số dự báo có giúp lập lịch hotspot ổn định hơn trong các trường hợp dự báo sai? Trước khi đề xuất công thức cuối cùng, nghiên cứu dự kiến kiểm tra residual ngoài mẫu theo zone và giờ, sự phụ thuộc không gian–thời gian, độ bền của hotspot, biến động thứ hạng quanh top-K và lợi ích dự báo so với lợi ích thực tế khi thay vùng. Phân tích F2 bước đầu tại mục 4.6 có các tín hiệu mô tả; chúng chưa đủ để khẳng định cấu trúc phụ thuộc ổn định ngoài mẫu hoặc chứng minh phương pháp ứng viên hiệu quả.
+
+Residual được định nghĩa là $e_{z,t}=y_{z,t}-\hat y_{z,t}$. Tại mỗi forecast origin, chỉ residual từ các forecast ngoài mẫu và nhãn đã sẵn có trước origin mới được dùng để tạo kịch bản. Quy tắc hoàn tất chuyến và giả định về thời điểm feed đến hệ thống cần được ghi cùng provenance. Forecast May F0/F3/F4 bản gốc có leakage D−1 nên không dùng làm residual hợp lệ để hiệu chỉnh. May và June đã được xem; với phần mở rộng, cả hai là dữ liệu phát triển hoặc khám phá.
+
+**UAS-SD — heuristic ứng viên chuẩn hóa theo độ lệch chuẩn.** Với vùng $i$ đang chọn và ứng viên $j$, một điểm sàng lọc có thể là $G(i,j,t)=(\mu_{j,t}-\mu_{i,t})/(\sigma_{\Delta,i,j,t}+\epsilon)$. Ở đây $\sigma_\Delta$ là độ lệch chuẩn của chênh lệch sai số, cần xét covariance và ước lượng từ lịch sử hợp lệ. Điểm này không tự nó là xác suất thay vùng thành công. Ngưỡng, cách ghép nhiều cặp và fallback phải chốt trên validation trước đánh giá; chưa có số đo hiệu quả UAS.
+
+**UAS-Q — ứng viên theo quantile sai số chênh lệch.** Với giả định một cặp thay thế $i\rightarrow j$ được định nghĩa từ trước, $\widehat\Delta_{ij,t}=\hat y_{j,t}-\hat y_{i,t}$, $\Delta_{ij,t}=y_{j,t}-y_{i,t}$ và $e_{z,t}=y_{z,t}-\hat y_{z,t}$, ta có đẳng thức $\Delta_{ij,t}=\widehat\Delta_{ij,t}+(e_{j,t}-e_{i,t})$. Một điểm thăm dò là
+
+$$
+G^*_{ij,t}=\widehat\Delta_{ij,t}+Q_{\alpha}(e_{j,t}-e_{i,t}),\qquad 0<\alpha<1,
+$$
+
+trong đó $Q_\alpha$ là phân vị thấp theo định nghĩa được chốt trước, ước lượng từ residual ngoài mẫu đủ điều kiện tại origin; dự kiến chỉ thay khi $G^*>0$ và thỏa các ràng buộc. Cần kiểm tra cỡ mẫu, bias, sự ổn định theo horizon, điều kiện hóa và coverage của phân vị. Không cần giả định chuẩn để định nghĩa điểm này, nhưng cũng không được suy rằng nó đã calibrated hoặc đảm bảo gain thực tế dương. Kết quả 148/672 và 153/645 ở mục 4.6 là **gain gộp theo giờ** của tập zone thay, không phải nhãn từng cặp; phải xác định quy tắc ghép cặp nhiều swap và thiết kế kiểm chứng riêng trước khi dùng công thức.
+
+**DETOUR-RC — tối ưu scenario với coverage-CVaR, ứng viên.** Cho $x$ là lịch thỏa cùng K, initialization, hourly cap và daily budget của mục 3.3. Một scenario có thể được xây từ forecast và residual lịch sử, nhưng cần kiểm tra calibration và ảnh hưởng việc đưa số âm về 0. Với xác suất scenario $p_s$, $\sum_s p_s=1$, và tổng số chuyến scenario $D_s>0$ cố định theo scenario, định nghĩa $C_s(x)=\sum_{t,z} y_{s,z,t}x_{z,t}/D_s$. Khi $\alpha$ là xác suất phần đuôi thấp, $0<\alpha\le1$, lower-tail CVaR của coverage là:
+
+$$
+L_\alpha(x)=\max_{\eta}\left\{\eta-\frac{1}{\alpha}\sum_s p_s\max(\eta-C_s(x),0)\right\}.
+$$
+
+Mục tiêu ứng viên là $\max_x (1-\lambda)\sum_s p_s C_s(x)+\lambda L_\alpha(x)$ với $0\le\lambda\le1$. Phải quy định trước cách xử lý scenario có $D_s=0$. Các biến phụ có thể tuyến tính hóa biểu thức đuôi khi scenario cố định, nhưng tối ưu trên scenarios không đảm bảo coverage thực tế tốt hơn. Đây là quyết định day-ahead chung cho các scenario; không mô tả là multistage recourse.
+
+**DETOUR-RR — ứng viên risk-aware theo regret.** Với feasible set $\mathcal X$ cố định theo thông tin trước origin và chung cho mọi scenario, bao gồm cùng $K$, initialization, cap và budget, đặt $C_s^*=\max_{u\in\mathcal X} C_s(u)$ và $R_s(x)=C_s^*-C_s(x)$. Oracle ở đây là nghiệm tốt nhất **trong scenario mô phỏng**, không dùng nhãn thực tế tương lai; phải báo solver status/gap và xử lý scenario không giải được tối ưu. Với $\alpha\in(0,1]$ là *tỷ lệ xác suất đuôi xấu*, ứng viên đối chiếu là
+
+$$
+\min_{x\in\mathcal X}(1-\lambda)\sum_s p_sR_s(x)+\lambda\min_{\eta}\left\{\eta+\frac{1}{\alpha}\sum_s p_s\max(R_s(x)-\eta,0)\right\}.
+$$
+
+Đây là upper-tail CVaR của regret; với phân phối rời rạc có hòa ở ngưỡng cần dùng định nghĩa tối ưu trên thay vì mặc định trung bình một số lượng scenario nguyên. Khi $\lambda=0$ và các $C_s^*$ là hằng số độc lập với $x$ trên cùng feasible set, tối thiểu expected regret tương đương tối đa expected coverage. Khi thêm tail risk, regret-CVaR và lower-tail coverage-CVaR không nhất thiết có cùng nghiệm vì các $C_s^*$ có thể khác giữa scenarios. Sự khác nhau này là động cơ để so sánh, không phải bằng chứng về tính mới hay ưu thế. Các scenario phải được đánh giá calibration và tính phụ thuộc trước; chẩn đoán q10–q90 ở mục 4.6 chưa đủ chứng nhận chất lượng joint scenario. Nghiên cứu CVaR-of-regret đã có [11].
+
+Để cô lập hiệu ứng, so nominal MILP tối ưu tổng forecast, MILP tối ưu mean scenario coverage, upper-tail regret-CVaR, lower-tail coverage-CVaR, risk-aware MILP tiêu chuẩn và các phương án ứng viên dưới cùng forecast, K, initialization, cap và budget. Mean scenario coverage có trọng số $1/D_s$ nên không nhất thiết bằng objective tổng forecast của V2 kể cả khi $\lambda=0$. Thiết kế xác nhận cần test brute force trên bài toán nhỏ, kiểm feasibility và solver, đánh giá calibration, ablation phụ thuộc không gian/thời gian, cùng một giai đoạn holdout mới chưa xem sau khi khóa protocol. Nếu không đủ residual hợp lệ hoặc không phân biệt được prior art thì thu hẹp hoặc dừng hướng phương pháp. Chi tiết tại [plan V2–V3](PLAN_TONG_HOP_V2_V3.md) và [plan V3](PLAN_V3_METHODOLOGICAL_RESEARCH.md).
+
+## 4. Results / Kết quả
+
+### 4.1 Sai số và coverage của forecast trên May
+
+| Forecast | MAE chuyến / zone–giờ | WAPE | P1 coverage |
+|---|---:|---:|---:|
+| F0 | 25,7251 | 23,8653% | 13,3802% |
+| F1 | 17,5932 | 16,3213% | 13,9275% |
+| F2 | 14,0945 | 13,0755% | 14,1399% |
+| F3 | 35,0108 | 32,4797% | 14,0677% |
+| F4 | 14,1059 | 13,0862% | 14,1614% |
+
+Các giá trị F0, F3 và F4 là kết quả hồi cứu trước khi phát hiện lag ngày trước dùng thông tin chuyến chưa kết thúc tại origin. Chúng không đủ điều kiện làm so sánh dự báo day-ahead hợp lệ. F1 và F2 chỉ dùng lịch sử từ bảy ngày trở lên theo audit thời điểm hoàn tất chuyến. F0/F3/F4 đã được sửa và kiểm tra tiếp trên June như trình bày ở mục 4.4. Giao thức June được khóa sau khi đã xem May.
+
+### 4.2 Đánh đổi coverage và churn
+
+| Policy | Coverage pooled | Churn tổng |
+|---|---:|---:|
+| P0 static | 12,9248% | 0 |
+| P1 hourly | 14,1399% | 1.381 |
+| P2 Cap-2 | 14,1101% | 1.164 |
+| P3 Lookahead-3 | 14,0495% | 913 |
+| P4 matched | 14,1370% | 1.129 |
+| O1 unrestricted | 14,5428% | 1.685 |
+| O2 constrained | 14,4888% | 1.161 |
+
+P2 giảm churn 15,71% so với P1, khoảng bootstrap 95% [13,85%; 17,57%]. Mất coverage 0,0298 điểm phần trăm, với khoảng cho P2−P1 là [−0,0440; −0,0186] điểm phần trăm. Ngưỡng giảm churn 20% không đạt trong kết quả này. Churn đầu ngày được đặt bằng 0 nên bảng không bao gồm các thay đổi qua đêm.
+
+P4 cao hơn P2 0,0270 điểm phần trăm coverage, khoảng bootstrap [0,0171; 0,0394]. Các lịch P4 dùng ngân sách không vượt P2 từng ngày, và hai bước MILP của P4 và O2 đều đạt trạng thái optimal trên 31 ngày. O2 cao hơn P4 0,3518 điểm phần trăm. Schedule O2 gốc không được lưu; một lượt audit hậu kiểm đã giải lại oracle và khớp objective từng ngày. Kết quả này mô tả lợi thế trong snapshot và forecast đã chọn, không chứng minh cải thiện vận hành ngoài thực tế.
+
+Biểu đồ [coverage–churn](../../../data/benchmarks/alternative_pickup_hotspots/may_description_20261129_01/coverage_churn.png) và bảng [phân tầng weekday/weekend và khung giờ](../../../data/benchmarks/alternative_pickup_hotspots/may_description_20261129_01/descriptive_strata.csv) được sinh từ schedule và panel đã lưu. Phân tầng mang tính mô tả.
+
+### 4.3 Phân bố không gian
+
+Bản đồ [tần suất chọn P2 và P4](../../../data/benchmarks/alternative_pickup_hotspots/may_spatial_20261129_01/selection_frequency.png) và [chênh lệch tần suất](../../../data/benchmarks/alternative_pickup_hotspots/may_spatial_20261129_01/selection_difference.png) dùng polygon Taxi Zone và biểu diễn phần trăm giờ được chọn. Chúng không phải bản đồ mật độ chuyến/km² hay bằng chứng về công bằng địa lý. Polygon được đọc với CRS EPSG:2263; kiểm tra kết hợp không phát hiện zone được chọn thiếu ID hình học.
+
+### 4.4 June — đánh giá theo thời gian sau khi sửa lag D-1
+
+Sau khi xem May và phát hiện lỗi thời điểm hoàn tất, mô hình được sửa, cấu hình June được khóa và F3/F4 được huấn luyện lại trên Jan–May. June gồm 30 ngày và 19.774.767 chuyến qua bộ lọc. Forecast từng ngày chỉ đọc lịch sử trước origin. Bộ dữ liệu trước origin vẫn giả định được cung cấp kịp thời. F0/F1/F2 được kiểm toán độc lập trên 189.360 zone–giờ, không có sai lệch. Kiểm toán dữ liệu June không phát hiện chuyến nào còn chưa hoàn tất sau bảy ngày tính từ ngày pickup, và 265.664 chuyến đón trong June có dropoff tại hoặc sau nửa đêm tiếp theo.
+
+| Forecast | MAE chuyến / zone–giờ | WAPE | P1 coverage |
+|---|---:|---:|---:|
+| F0, lag D-1 đã sửa | 25,3507 | 24,2754% | 13,2603% |
+| F1 | 18,2360 | 17,4625% | 13,7558% |
+| F2 | 14,4242 | 13,8124% | 14,0273% |
+| F3, lag D-1 đã sửa | 33,4614 | 32,0421% | 13,9148% |
+| F4, lag D-1 đã sửa | 14,3062 | 13,6994% | 14,0078% |
+
+F4 có WAPE thấp hơn F2 0,113 điểm phần trăm, còn coverage top-10 thấp hơn 0,0195 điểm phần trăm trên tháng này. Đây là số đo mô tả, chưa tính khoảng tin cậy cho chênh lệch giữa hai forecast.
+
+| Policy F2 | Coverage pooled | Churn tổng |
+|---|---:|---:|
+| P1 hourly | 14,0273% | 1.318 |
+| P2 Cap-2 | 14,0190% | 1.087 |
+| P4 matched | 14,0314% | 1.066 |
+| O1 unrestricted | 14,4527% | 1.620 |
+| O2 constrained | 14,3970% | 1.086 |
+
+P2 giảm churn 17,53%, với khoảng bootstrap ghép cặp 95% [16,38%; 19,19%], và coverage P2−P1 là −0,0083 điểm phần trăm [−0,0180; 0,0006]. Ngưỡng giảm churn 20% không đạt. Coverage P4−P2 là +0,0124 điểm phần trăm [−0,0020; 0,0230]. Khoảng này bao gồm 0 nên chưa đủ cơ sở kết luận P4 cải thiện realized coverage trong June. Hai lượt MILP của P4 và O2 đều optimal trên cả 30 ngày. May đã được xem trước khi sửa giao thức, vì vậy June là tháng kiểm tra sau lựa chọn có điều chỉnh dựa trên thông tin của May, không phải bằng chứng cho một giao thức được đăng ký trước toàn bộ nghiên cứu.
+
+Trong phân tích phụ dùng forecast F4 đã sửa, P1 đạt coverage 14,0078% với churn 1.352, P2 đạt 13,9877% với churn 1.101 và P4 đạt 14,0127% với churn 1.080. P2 giảm churn 18,57% so với P1. P4−P2 là +0,0250 điểm phần trăm, khoảng bootstrap block 7 ngày [0,0142; 0,0321]. Đây là so sánh phụ theo từng ngày với forecast F4, chưa có hiệu chỉnh cho nhiều phép so sánh. Mọi lượt giải P4/O2 đều đạt optimal.
+
+[Biểu đồ coverage–churn June](../../../data/benchmarks/alternative_pickup_hotspots/final_sprint_figures_20261129_04/june_f2_frontier.png), [biểu đồ forest coverage](../../../data/benchmarks/alternative_pickup_hotspots/final_sprint_figures_20261129_04/paired_effects_forest.png) và [biểu đồ forest giảm churn](../../../data/benchmarks/alternative_pickup_hotspots/final_sprint_figures_20261129_04/churn_reduction_forest.png) được tạo từ bảng metric đã lưu. Viền đen đánh dấu các điểm không bị chi phối trong số các policy đã thực nghiệm; các điểm không hàm ý kết quả tại các giá trị trung gian. P0 khởi tạo theo tổng forecast cả ngày, các policy theo giờ dùng top-K giờ đầu.
+
+Sensitivity bootstrap dùng block 1, 3 và 7 ngày cho June cho thấy khoảng P4−P2 phụ thuộc độ dài block. Block 1 và 7 ngày chứa 0, còn block 3 ngày cho cận dưới 0,00018 điểm phần trăm. Các khoảng được diễn giải như kiểm tra độ nhạy, với số ngày quan sát có hạn.
+
+### 4.5 Ablation đặc trưng trên April
+
+Sau khi đã xem June, một phân tích thăm dò so sánh F4 dùng A+B với A+B+C trên cùng 51 ngày train và 29 ngày validation April. Nhóm C gồm tổng D-1 của các chuyến đã hoàn tất trước origin và trung bình tổng ngày D-2 đến D-8. WAPE của A+B là 12,5027%, còn A+B+C là 12,5133%. Trên cấu hình và tập so sánh này chưa thấy C cải thiện WAPE. Kết quả hậu kiểm chưa được dùng để chọn lại mô hình hay chấm lại June. Chi tiết nằm trong `context_ablation_20261129_01/metrics.csv` và `config.json`.
+
+### 4.6 Phân tích thăm dò làm cơ sở cho V3
+
+**Phạm vi:** forecast F2 và snapshot May–June đã được xem. Kết quả dưới đây chỉ mô tả dữ liệu đã lưu, không phải holdout V3. Có 195.672 zone–giờ May và 189.360 zone–giờ June ghép được với forecast; kiểm tra metadata không phát hiện feature cutoff từ origin trở về sau. Thời điểm feed thực sự nhận nhãn chưa được xác minh, vì vậy các residual này chưa chứng minh điều kiện point-in-time của một hệ thống vận hành.
+
+Trong schedule P2 đã lưu, số giờ có tổng lượt đón thực tế ở các zone được thêm thấp hơn các zone bị bỏ là 148/672 giờ có thay vùng ở May và 153/645 giờ ở June. Đây là so sánh tổng hai tập trong giờ mục tiêu, không ghép các cặp một–một và không tính giờ không đổi. Nó gợi ý kiểm tra lợi ích dự báo khi chuyển vùng, nhưng không chứng minh heuristic UAS cải thiện kết quả.
+
+Một diagnostic rolling-origin giả định nhãn final ngày D có thể dùng tại 00:00 ngày D+8 (*R8*); giả định này không phải thời điểm nhận feed được đo. Trên cùng 26 origin có đủ cả ba cửa sổ residual F2, khoảng q10–q90 theo zone–giờ đạt coverage mô tả 68,91%, 71,63% và 73,50% tương ứng 14, 21 và 28 ngày lịch sử. Phép so sánh này chưa có khoảng bất định ghép cặp, các ngày đã được xem và không dùng để chọn cửa sổ cuối; khoảng marginal cũng không chứng minh scenario joint được hiệu chuẩn. Kiểm tra logic đã ghi nhận 0 vi phạm cutoff R8 trong 183 mục lịch sử; ba kiểm thử bao gồm thay residual chưa đủ tuổi đều đạt.
+
+Các thống kê tương quan residual ban đầu chỉ mang tính mô tả. Kiểm tra thêm trên dữ liệu AR(1) tổng hợp cho thấy hai biến thể bootstrap temporal có độ bao phủ thấp trong mô phỏng; các khoảng temporal cũ vì thế không được dùng làm bằng chứng xác nhận. Không suy tỷ lệ sai lệch trong mô phỏng sang toàn bộ dữ liệu taxi. Nguồn và protocol: [characterization](v3/CHARACTERIZATION.md), [rolling-origin và bootstrap](v3/ROLLING_BOOTSTRAP_REPORT.md), [quy tắc availability](v3/AVAILABILITY_SIMULATION_PROTOCOL.md) và [quyết định gate](v3/GAP_DECISION.md).
+
+Một diagnostic scenario riêng được khóa protocol trước khi chạy nhưng vẫn là phân tích retrospective trên May/June đã xem. Với 100 kịch bản và ba seed, joint-day có cell coverage q10–q90 trung bình 74,70–75,02%; daily total nằm trong khoảng 20, 20 và 21 trong 26 origin theo từng seed, nhưng mean daily interval width rất lớn (82.988–85.965 chuyến). Independent-cell đạt 0, 1 và 0/26 ngày với khoảng hẹp hơn (5.250–5.417); zone-shift đạt 1/26 mỗi seed. Sau sửa lỗi aggregation, within-hour group correlation của joint-day là 0,6159–0,6271 so với lịch sử 0,5952; independent-cell gần 0 và zone-shift âm. Kết quả cross-group cũ bị supersede vì lỗi loại giờ. Các tương quan là mô tả, không có kiểm định/CI dependence; cao hơn history không xác nhận calibration. Ba seed không phải ngày đánh giá độc lập. Kết quả không chứng minh phương pháp tốt hơn. Tám metric interval lõi được replay độc lập cho seed đầu: 624/624 so sánh khớp. R8 vẫn là giả định, không phải feed receipt đã đo. Chi tiết metrics, seed ranges, hashes và giới hạn ở [báo cáo scenario quality](v3/CHANG_C_SCENARIO_QUALITY_REPORT.md), [protocol đã sửa](v3/SCENARIO_QUALITY_PROTOCOL_20261129_03.md) và [manifest scenario cũ](../../../data/benchmarks/alternative_pickup_hotspots/v3/scenario_quality_audit_20261129_02/manifest.json).
+
+Một R8 development run sau đó tạo lại forecast/residual theo lags D−14/21/28/35, dùng cùng simulated availability rule. Run này vẫn trên May/June đã xem. Trên 61 origin với 28 residual days, ba scenario methods × ba seeds tạo 549 records. Joint-day clipped cell coverage trung bình là 72,76%, còn daily-total coverage 69,95% với khoảng daily interval trung bình 79.356 chuyến; independent-cell và zone-shift có aggregate metrics thấp hơn nhiều. Trên sensitivity 7 origin, scale21 làm cell interval hẹp hơn (40,80 xuống 36,32) nhưng cell coverage giảm (74,32% xuống 66,34%) và cell CRPS/normalized energy score xấu hơn. Implementation replay riêng khớp 9.120/9.120 interval comparisons, sai số tối đa `4,88×10⁻⁸`; không bao gồm energy score, CRPS, correlation hay toàn bộ scenario-generation pipeline, và không phải external audit. Trong joint-day summaries, clipping tăng mean daily total khoảng 624 pickups, giảm SD khoảng 254 và interval width từ khoảng 80.413 xuống 79.356; cell coverage thay đổi không đáng kể ở độ chính xác báo cáo. Dependence chỉ được tính sau clipping nên chưa có so sánh raw–clipped cho dependence. Những kết quả này là diagnostics mô tả, không xác nhận calibration hoặc adequacy cho policy.
+
+Một engineering policy smoke trên NYC tại 15/05 hoàn tất 8 schedules trong 45,98 giây; implementation audit riêng replay constraints và actual/scenario metrics. Đây không phải external audit. Actual coverage giữa các biến thể là 13,410–13,562% tại một origin; không có hindsight oracle nên constrained regret là NA. Pilot mở rộng bảy origin dừng tại origin đầu do MIP gap `7,6487×10⁻⁷` vượt tolerance `10⁻⁸`, dù solver status thông báo Optimal. Không có kết quả policy pilot nhiều origin hoặc bằng chứng superiority. Chi tiết metrics, hashes, failure và giới hạn ở [báo cáo đóng chặng C](v3/C_STAGE_CLOSURE_20261129_02.md), [protocol R8](v3/C_STAGE_C_R8_DEVELOPMENT_PROTOCOL_20261129_01.md), [báo cáo scenario quality](v3/CHANG_C_SCENARIO_QUALITY_REPORT.md), [protocol scenario](v3/SCENARIO_QUALITY_PROTOCOL_20261129_03.md) và [manifest R8 mới](../../../data/benchmarks/alternative_pickup_hotspots/v3/r8_development_20261129_01/manifest.json).
+
+## 5. Discussion / Thảo luận
+
+Mục tiêu ổn định phụ thuộc mức cap và phương pháp lập lịch. Với forecast F2 trong May, P4 tận dụng cùng ngân sách được suy từ P2 để tăng coverage thực tế. Lợi thế đó không tự động xuất hiện khi MILP tối đa forecast, do forecast có sai số. So sánh O2 cho thấy vẫn còn khoảng cách so với quyết định hindsight có cùng ràng buộc.
+
+Thứ hạng theo coverage và sai số forecast không nhất thiết giống nhau: tối ưu tổng dự báo có thể đạt objective dự báo tối ưu mà không cải thiện kết quả thực tế. Khoảng P4−P2 của May dương trong mẫu này, còn khoảng của June F2 chứa 0. Khác biệt đó phù hợp với việc objective forecast khác nhãn quan sát; không xác lập cơ chế nhân quả hay giá trị ngoại suy. Hai tháng đánh giá cần được đọc theo trình tự vì quyết định protocol June được đưa ra sau khi xem May.
+
+Với hướng mở rộng ở mục 3.6, cần kiểm tra trước liệu residual có cấu trúc đủ ổn định và có sẵn đúng thời điểm hay không. CVaR và stochastic optimization là các công cụ đã có; chỉ kết hợp chúng chưa xác lập đóng góp phương pháp mới. Các phân tích residual, rolling-origin, scenario và một engineering policy smoke ở mục 4.6 là bước thăm dò; chưa có policy validation nhiều origin, scenario calibration được xác nhận, hay kết quả holdout UAS/DETOUR-R.
+
+## 6. Limitations / Hạn chế
+
+Nguồn dữ liệu là snapshot lịch sử đã lọc. Các giá trị 0 và mẫu số coverage mô tả panel đã lưu, không nhất thiết bao gồm toàn bộ chuyến upstream hay nhu cầu chưa được đáp ứng. Nghiên cứu giả định bản ghi khả dụng tại origin sau khi áp dụng quy tắc hoàn tất; điều này không xác lập feed nội bộ thời gian thực. Lịch phát hành dữ liệu TLC công khai theo tháng và timestamp local-naive không xác minh metadata múi giờ của nhà cung cấp hay tính đầy đủ upstream.
+
+Kết quả gốc May của F0/F3/F4 với D−1 là hồi cứu sau khi audit phát hiện vấn đề. June dùng quy tắc đã sửa nhưng được chọn sau khi đã xem May. Mỗi kỳ đánh giá chỉ bao gồm một tháng; khoảng block-bootstrap phụ thuộc scheme lấy mẫu. So sánh policy F4 là phân tích phụ, chưa hiệu chỉnh đa so sánh. Ablation A+B+C là phân tích thăm dò trên April sau June. Lịch O2 gốc không được lưu; audit dùng lịch replay hậu kiểm.
+
+Bài không đo nhu cầu chưa được đáp ứng, điều xe, thời gian chờ, doanh thu, phản ứng tài xế hay tác động của chính sách thu phí. Churn không phải đại diện cho các kết quả đó. Tìm kiếm tài liệu là scoping review có giới hạn do một người thực hiện, không phải systematic review; các tuyên bố novelty và ưu tiên rộng vẫn chưa được xác minh.
+
+## 7. Conclusion / Kết luận
+
+Trong các snapshot được đánh giá, Cap-2 giảm số lần thay danh sách so với top-10 từng giờ nhưng không đạt mục tiêu churn 20% đặt sau pilot. MILP matched có realized coverage cao hơn greedy trong May; khoảng June F2 chứa 0. Các kết quả này hỗ trợ một so sánh thực nghiệm có giới hạn giữa các policy pickup-zone dựa trên forecast, không hỗ trợ tuyên bố thuật toán stable top-K mới, lợi ích vận hành hay tác động nhân quả. Muốn khái quát rộng hơn hoặc nói về novelty cần thêm evidence. Hướng tiếp theo là đặc tả cấu trúc sai số ngoài mẫu và kiểm định các phương án có xét bất định; hiện đây là đề xuất cần thực nghiệm, không phải kết luận V2.
+
+## 8. References / Tài liệu tham khảo
+
+1. Cohen, E., Cormode, G., Duffield, N., & Lund, C. (2016 online; 2017 print). On the Tradeoff between Stability and Fit. *ACM Transactions on Algorithms, 13*(1), Article 7. https://doi.org/10.1145/2963103. Preprint version examined: arXiv:1302.2137v1, §§3, 5.1, 6.
+2. Elmachtoub, A. N., & Grigas, P. (2022). Smart “Predict, then Optimize”. *Management Science, 68*(1), 9–26. https://doi.org/10.1287/mnsc.2020.3922. Full-text version examined: arXiv:1710.08005v5.
+3. Gupta, A., Talwar, K., & Wieder, U. (2014). Changing Bases: Multistage Optimization for Matroids and Matchings. In *ICALP 2014*, pp. 563–575. https://doi.org/10.1007/978-3-662-43948-7_47. arXiv:1404.3768v1.
+4. Huang, H., Suleiman, B., & Yaqub, W. (2022). Hotspots Recommender: Spatio-Temporal Prediction of Ride-Hailing and Taxicab Services. In *Web Information Systems Engineering – WISE 2022*, pp. 81–94. https://doi.org/10.1007/978-3-031-20891-1_7.
+5. Naji, Xue, & Li. (2024). A Distributed VMD-BiLSTM Model for Taxi Demand Forecasting with GPS Sensor Data. *Sensors, 24*(20), 6683. https://doi.org/10.3390/s24206683.
+6. Tziorvas, G., Theodoropoulos, G., & Theodoridis, Y. (2026). MoDE-Boost (arXiv v1). https://arxiv.org/abs/2602.16573v1.
+7. El Mallahi et al. (2026). A Spatio-Temporal Model for Intelligent Vehicle Navigation Using Big Data and SparkML LSTM. *World Electric Vehicle Journal, 17*(1), 54. https://doi.org/10.3390/wevj17010054.
+8. Panduman, Ito, & Onizuka. (2026). Flow-Join++. *IPSJ Journal of Information Processing, 34*, 671. https://doi.org/10.2197/ipsjjip.34.671.
+9. NYC Taxi and Limousine Commission. TLC Trip Record Data. https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page.
+
+
+10. Rockafellar, R. T., & Uryasev, S. (2000). Optimization of Conditional Value-at-Risk. *Journal of Risk, 2*(3), 21–41. https://doi.org/10.21314/JOR.2000.038.
+11. Mandi, J., Berden, S., Bucarey, V., Dominguez, C., & Guns, T. (2026). Risk-Averse Decision-Focused Learning: Minimizing CVaR of Regret. arXiv preprint. https://arxiv.org/abs/2611.19575. Đưa vào để đối chiếu; chưa tái lập phương pháp.
+
+12. Miao, F., Han, S., Lin, S., et al. (2019). Data-Driven Robust Taxi Dispatch Under Demand Uncertainties. *IEEE Transactions on Control Systems Technology, 27*(1), 175–191. https://doi.org/10.1109/TCST.2017.2766042. Bản tác giả: https://www.georgejpappas.org/wp-content/uploads/2024/04/Paper97.pdf.
+13. Li, C., Geng, M., Chen, Y., et al. (2024). Demand forecasting and predictability identification of ride-sourcing via bidirectional spatial-temporal transformer neural processes. *Transportation Research Part C, 158*, 104427. https://doi.org/10.1016/j.trc.2023.104427. Đã xem abstract; chưa kiểm tra toàn văn.
+14. Zhou, R., Chen, S., Han, Y., et al. (2024). Probabilistic spatiotemporal scenario generation method for dynamic optimal power flow in distribution networks. *International Journal of Electrical Power & Energy Systems, 155*, 109667. https://doi.org/10.1016/j.ijepes.2023.109667. Đã xem abstract; chưa kiểm tra toàn văn.
+
+Các tài liệu 5–8 và 12–14 là nguồn bối cảnh, không phải baseline hiệu năng trực tiếp. Phạm vi đọc của các nguồn V3 được ghi tại [prior-art matrix](v3/PRIOR_ART_MATRIX.csv).

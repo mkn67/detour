@@ -1,6 +1,12 @@
 # Chương 5 và Nội dung 5
 
-[Bản thảo Chương 5](manuscript/chapter5_conclusion.md) tổng hợp kết quả Chương 3–4 và mô tả công cụ tra cứu mật độ trả khách. [Bản Word Chương 5](manuscript/Chuong_5_Ket_luan_va_Huong_phat_trien.docx) dùng cùng định dạng với Chương 3. [Kết quả Chương 4](../04_results_tradeoffs/manuscript/chapter4_results.md) lưu bảng benchmark và phạm vi diễn giải.
+[Bản thảo Chương 5](manuscript/chapter5_conclusion.md) tổng hợp kết quả Chương 3–4 và mô tả công cụ tra cứu mật độ trả khách. Bản Word Chương 5 chưa có tại đường dẫn trong workspace; cần xác định nguồn trước khi sử dụng. [Kết quả Chương 4](../04_results_tradeoffs/manuscript/chapter4_results.md) lưu bảng benchmark và phạm vi diễn giải.
+
+[Plan thống nhất alternative paper mục 5.4](alternative_paper/PLAN_TONG_HOP_V2_V3.md) tổ chức kết quả V2, hướng nghiên cứu V3 và các bước hoàn thiện; [bản thảo paper](alternative_paper/PAPER_DRAFT.md) là tài liệu nghiên cứu chính. [Plan demo dự báo](plan_mllib_du_doan_hotspot.md) giữ phạm vi nhỏ cho đồ án IS405.
+
+## Alternative Paper: điểm bắt đầu
+
+[Notebook workflow](../../notebooks/chapter_05/01_alternative_paper_workflow.ipynb) hiển thị các kết quả V2 và diagnostic V3 đã lưu. [Hướng dẫn script](../../scripts/chapter_05/alternative_paper/README.md) mô tả vai trò của từng nhóm và cách giữ provenance.
 
 ## Tạo lại bản đồ và bảng xếp hạng
 

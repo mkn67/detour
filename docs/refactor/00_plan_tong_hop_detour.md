@@ -1,11 +1,11 @@
 # DETOUR — Kế hoạch tổng hợp và trạng thái thực hiện
 
-**Cập nhật:** 28/11/2026. Đây là đầu mối kế hoạch của đồ án và paper, gộp các kế hoạch Phase C, Chương 4 và thực nghiệm bổ sung. Phần đầu phản ánh trạng thái mới nhất; các bản cũ được giữ nguyên nội dung ở phụ lục để truy vết, không coi checklist lịch sử là công việc cần chạy lại.
+**Cập nhật:** 29/11/2026. Đây là đầu mối hoàn thiện đồ án IS405. Các kế hoạch Phase C, Chương 4 và thực nghiệm bổ sung được giữ ở phụ lục để truy vết; dùng phần đầu để xác định việc còn làm.
 
 ## 1. Mục tiêu và nguyên tắc
 
 - Hoàn thiện báo cáo IS405 5 chương về pipeline Spark, lệch tải aggregation/join, Airflow và phân tích Manhattan; bảo toàn evidence, mã và artifact đã có.
-- Chuẩn bị bản thảo paper dựa trên kết quả đã kiểm toán; chỉ khẳng định đóng góp trong phạm vi workload và tài nguyên đã đo.
+- Trình bày kết quả trong phạm vi dữ liệu và tài nguyên đã đo. Bài báo không thuộc đợt bàn giao này.
 - Không thay thuật toán, gộp các phiên khác giao thức, tự mở rộng sweep hoặc tạo thêm câu hỏi chỉ vì kết quả thú vị. Mọi phép chạy bổ sung cần câu hỏi, đối chứng, tài nguyên, protocol và tiêu chí dừng riêng.
 - Không thay số thiếu bằng 0. Mỗi claim định lượng cần nguồn dữ liệu, application ID, plan, protocol, phương pháp tính và correctness phù hợp.
 
@@ -31,19 +31,19 @@ Sổ thực nghiệm phân biệt tám nhóm: E1 official tháng 01, E2 các th�
 1. **Rà bản Word đầy đủ:** đối chiếu claim, bảng, hình và chú thích Chương 1–5 với artifacts và giữa các chương. Kiểm đặc biệt tài nguyên executor, phiên warm-up cũ/mới, phạm vi DuckDB, số lượng dataset, hình Gold và kết luận Chương 5.
 2. **Đồng bộ tài liệu tham khảo:** rà trích dẫn Malviya và các nghiên cứu liên quan theo bản/nguồn thực tế. Nêu khác biệt workload và thiết kế như đặc điểm của DETOUR; chưa khẳng định ưu thế hay độ mới tổng quát.
 3. **Hoàn thiện phát hành:** sửa mục lục và danh mục bảng/hình, trích dẫn, đánh số, đường dẫn, phân trang; xuất PDF mới và kiểm tra hiển thị. Lưu phiên bản kèm changelog.
-4. **Paper riêng:** chọn storyline dựa trên evidence, viết related work, phương pháp, kết quả và giới hạn. Nếu đóng góp chưa đủ khác biệt, cân nhắc case study hoặc một thiết kế nghiên cứu mới có kiểm soát; không chọn thí nghiệm để ép ra chiến thắng.
+4. **Demo Chương 5 nếu còn thời gian:** dự báo số chuyến đón theo zone–giờ, so với baseline theo ngày và theo tuần. Nếu chưa có kết quả, ghi ở mục 5.4.2 như hướng phát triển.
 
 ## 4. Các tùy chọn ngoài phạm vi hiện tại
 
 - E/C cùng block trên input khác hoặc thay matched hot-key fanout: chưa chạy; cần protocol, correctness, preflight cardinality và ngân sách riêng.
 - Nhiều application/host: chưa chạy; không dùng 16 lượt cùng plan làm bằng chứng khái quát qua hệ thống.
-- [Đề xuất MLlib dự đoán hotspot](../../chapters/05_conclusion_future_work/plan_mllib_du_doan_hotspot.md): hướng riêng, chưa triển khai; không tự đưa thành kết quả hoặc vào phạm vi benchmark hiện hành.
+- A0, đưa dự báo vào Selective Salting và benchmark join mới được để sau. Xem [plan demo Chương 5](../../chapters/05_conclusion_future_work/plan_mllib_du_doan_hotspot.md) để biết phần dự báo có thể làm riêng.
 
 ## 5. Tài liệu làm việc chính
 
 - [Bản thảo Chương 3](../../chapters/03_pipeline_skew_benchmarks/manuscript/chapter3_complete.md) · [Chương 4](../../chapters/04_results_tradeoffs/manuscript/chapter4_results.md) · [nhật ký thay đổi](CHANGELOG.md).
 - [Protocol Phase C lịch sử](../../chapters/03_pipeline_skew_benchmarks/docs/phase_c/implementation_protocol_v1.md) · [nhật ký bổ sung](09_paper_supplement_execution_log.md) · [audit 96](10_confirmation_evidence_audit.md) · [audit replication](11_replication_experiment_execution_20261128.md) · [audit cùng plan](19_same_plan_diagnostic_8blocks_20261128.md).
-- [Dàn ý paper](07_paper_outline.md) · [bản nháp phương pháp/kết quả](14_paper_draft_methods_results.md) · [đối chiếu nghiên cứu](12_related_work_comparison_20261128.md).
+- Tư liệu lưu để tham khảo: [dàn ý paper](07_paper_outline.md) · [bản nháp phương pháp/kết quả](14_paper_draft_methods_results.md) · [đối chiếu nghiên cứu](12_related_work_comparison_20261128.md).
 
 ---
 

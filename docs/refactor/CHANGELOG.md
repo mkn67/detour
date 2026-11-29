@@ -16,6 +16,7 @@
 
 ## 28/11/2026
 
+- Cập nhật plan mở rộng Chương 5 theo Markdown bản 2 của tác giả: forecast zone–giờ, cổng A0 và join có điều kiện; làm rõ DST, tránh rò rỉ, đơn vị thời gian của join và nguồn chưa xác minh. Lưu bản 1 trong `chapters/05_conclusion_future_work/archive/`; chưa chạy thí nghiệm ML.
 - Gộp các plan Phase C, Chương 4 và bổ sung paper vào `00_plan_tong_hop_detour.md`, giữ nội dung cũ trong phụ lục lịch sử; giữ protocol, audit, dữ liệu gốc và đề xuất MLlib riêng.
 - Sắp xếp script Chương 3 theo `analysis/` và `supplement_audit/`; 17 script được di chuyển nguyên byte. Chuyển mã tạo Hình 3.4 vào notebook artifact checks, dùng thư mục output riêng và bỏ script trùng ở thư mục gốc. Runner ND2/ND3, DAG, data, logs và manifest lịch sử không đổi; đường dẫn thực thi mới được ghi ở README.
 - Chạy diagnostic cùng plan 16 action qua terminal Fedora, audit Event Log, correctness, config, plan và task; bổ sung mô tả và giới hạn vào Chương 3–4 Markdown và bản thảo paper. Chi tiết `19_same_plan_diagnostic_8blocks_20261128.md`; chưa xuất Word/PDF mới.
@@ -23,3 +24,8 @@
 - Đọc lại contrast E/C và thống kê target-stage của phiên 96 lượt, ghi tại `17_ket_qua_kiem_tra_tiep_20261128.md`. Chuẩn bị pilot cùng plan B, 2 block × 2 action để kiểm tra kỹ thuật đo biến động; sau đó đã chạy theo mục ngay trên và không coi là xác nhận noise floor.
 - Đối chiếu repo Malviya tại commit `b62cc0ecfc275681a1052e3aa30f6a6778698d36`; cập nhật kế hoạch, related work và trạng thái paper theo 96/32 lượt đã audit, phân biệt claim trong paper, mã công khai và raw artifacts chưa có. Chưa chạy benchmark mới và chưa xuất Word/PDF mới.
 - Audit lại shuffle/spill 96 lượt theo task và SQL execution; chạy pilot và confirmation chi phí replication 32 lượt sau gate, giữ log hai lần khởi động lỗi. Cập nhật phương pháp và kết quả hai mức dimension ở Chương 3–4 Markdown. Đầu ra và giới hạn tại `11_replication_experiment_execution_20261128.md`; chưa xuất Word/PDF mới.
+
+## 29/11/2026
+
+- Thu gọn kế hoạch Chương 5 thành demo dự báo zone–giờ với hai baseline và một mô hình Spark ML. Ưu tiên bàn giao đồ án; để A0, benchmark join mới và bài báo ngoài phạm vi đợt này. Chưa chạy mô hình hay sửa Word/PDF.
+- Cập nhật bản thảo Chương 5 theo bốn bài tham khảo: thay hướng LightGBM bằng demo dự báo lượt đón, giải thích giới hạn so sánh với Flow-Join++, và đồng bộ kết luận với các phiên 96/32/16 lượt ở Chương 4. Không có kết quả ML mới.
