@@ -2,11 +2,22 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 import numpy as np
-from scenario_milp import ScenarioSolveError, solve
+from scenario_milp import ScenarioSolveError, solve, _is_proven_optimal, _solver_record
 from tiny_scenario_reference import analyze,tail
 
 
 class TestMILP(unittest.TestCase):
+    def test_certificate_requires_bound_incumbent_and_both_gaps(self):
+        good = SimpleNamespace(status=0, x=np.array([1.0]), fun=-0.1,
+                               mip_dual_bound=-0.100000001, mip_gap=1e-8)
+        self.assertTrue(_is_proven_optimal(good, 1e-8))
+        for change in ({"status": 1}, {"mip_dual_bound": None},
+                       {"fun": None}, {"mip_gap": 1e-5},
+                       {"mip_dual_bound": -0.10001}):
+            candidate = SimpleNamespace(**{**vars(good), **change})
+            self.assertFalse(_is_proven_optimal(candidate, 1e-8))
+        self.assertAlmostEqual(_solver_record(good)["absolute_gap"], 1e-9)
+
     def test_against_exhaustive_fixed_seeds_and_weighted_probabilities(self):
         rng = np.random.default_rng(173)
         probabilities = np.array([0.2, 0.3, 0.5])

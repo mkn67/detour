@@ -1,6 +1,6 @@
 # Claim–evidence matrix — Alternative Paper 5.4
 
-Updated 2026-11-29. “Verified” refers to the listed artifact and calculation, not upstream completeness, operational availability, external validity, or causal identification. Numeric intervals are paired block-bootstrap intervals, not a formal hypothesis test unless explicitly stated.
+Updated 2026-11-30. Historical C-stage snapshots below are superseded by the final current-state section. “Verified” refers to the listed artifact and calculation, not upstream completeness, operational availability, external validity, or causal identification. Numeric intervals are paired block-bootstrap intervals, not a formal hypothesis test unless explicitly stated.
 
 Artifact paths below are relative to the repository root.
 
@@ -57,8 +57,8 @@ Các đường dẫn artifact `v3/` trong bảng tương đối với `data/benc
 | §4.6: corrected within-hour group correlation là joint 0.6159–0.6271, independent-cell −0.0008–0.0006, zone-shift −0.0458–−0.0410; lịch sử 0.5952. | Run `_02` `summary_by_method_seed.csv`; protocol `_03`; correction code hash trong run manifest. Run `_01` cross-group metric bị superseded vì loại 5.592/5.616 slots. | Diagnostic mô tả, không có test/CI dependence; joint correlation cao hơn history không chứng minh calibrated. Hourly lag-1 gần history hơn controls trong mẫu này; energy score không đồng thuận. |
 | C1/C2: normalized scenario-CVaR MILP có test fixture và synthetic pilot, không phải hiệu quả NYC. | `FORMULATION_SOLVER_REVIEW_20261129_01.md`; 25/25 unit tests; pilot `_04` manifest với input/code hashes, SciPy/HiGHS versions, status/gap, oracle/main time. | Review do cùng agent, không độc lập; test 48 fixture/parameter/objective comparisons và synthetic 3/8/16 scenarios. C1 PARTIAL; chưa novelty, runtime scale hoặc policy benefit claim. |
 | Chặng C trước R8 follow-up: chưa có policy V3 run trên NYC. | Closure review và manifest trước R8 development. | Trạng thái lịch sử; superseded về việc đã chạy engineering smoke, không phải về kết luận calibration/holdout. |
-| Chặng C hiện hành: policy engineering smoke một origin trên NYC; chưa có policy pilot nhiều origin. | `v3/C_STAGE_CLOSURE_20261129_02.md`; run `r8_development_20261129_01/manifest.json`, `smoke_policy_metrics.csv`, `independent_audit.json`, `policy_expansion_failure.json`. | 8 schedules tại 15/05, audit feasibility/actual/scenario metrics PASS; actual coverage 13,410–13,562% chỉ là một origin; regret NA vì không hindsight oracle. Expansion dừng vì gap `7.6487e-7 > 1e-8`. Không claim policy benefit. |
-| Cross-check C hiện hành: C1 PARTIAL, C2 PASS synthetic, C3a PARTIAL, C3b NO-GO cho pilot mở rộng. | Closure `_02`; 30/30 tests; manifest/hash checks; 9.120 interval comparisons replay. | R8 simulated, May/June đã xem. Replay không bao gồm energy score, correlation hay toàn pipeline. |
+| Chặng C lịch sử trước exploratory: policy engineering smoke một origin trên NYC; sau đó có hai origin exploratory. | `v3/C_STAGE_CLOSURE_20261129_02.md`; run `r8_development_20261129_01/manifest.json`, `smoke_policy_metrics.csv`, `independent_audit.json`, `policy_expansion_failure.json`. | 8 schedules tại 15/05, audit feasibility/actual/scenario metrics PASS; actual coverage 13,410–13,562% chỉ là một origin; regret NA vì không hindsight oracle. Expansion dừng vì gap `7.6487e-7 > 1e-8`. Không claim policy benefit. |
+| Cross-check C lịch sử trước replay: C1 PARTIAL, C2 PASS synthetic, C3a PARTIAL, C3b từng NO-GO cho pilot mở rộng. | Closure `_02`; 30/30 tests; manifest/hash checks; 9.120 interval comparisons replay. | R8 simulated, May/June đã xem. Replay không bao gồm energy score, correlation hay toàn pipeline. |
 
 Seed replication, interval coverage, observed pickup và churn không được diễn giải thành độc lập thống kê, unmet demand hoặc số xe điều động. Chỉ cập nhật những claim thăm dò này; kết quả V2 C1–C23 vẫn theo giới hạn cũ.
 
@@ -97,3 +97,35 @@ Closure `_01` did not update `PAPER_DRAFT.md`; it had no new audited policy evid
 | Scenario quality diagnostics and scale sensitivity. | `scenario_quality_by_origin_method_seed.csv`, `scale_adjustment_sensitivity.csv`, `independent_scenario_interval_replay.csv`, `independent_audit.json`. | 9.120/9.120 interval comparisons match. Joint-day has wider daily totals; scale21 narrows cell width but lowers coverage and worsens cell CRPS/energy score in the 7-origin sensitivity. Descriptive only; no adequacy threshold/calibration claim; energy/correlation not replayed. |
 | NYC policy implementation reached engineering smoke but not an expanded pilot. | `smoke_policy_metrics.csv`, `policy_smoke_schedules.parquet`, `policy_smoke_solver.csv`, `independent_audit.json`, `policy_expansion_failure.json`. | 8 smoke schedules at 2026-05-15; audit replays feasibility and actual/scenario metrics. `constrained_regret=NA`; no hindsight oracle. Seven-origin expansion stopped at first origin by the configured MIP-gap gate. No policy performance claim. |
 | Current C-stage gate and Stage D. | `v3/C_STAGE_CLOSURE_20261129_02.md`, `SPRINT_STATUS.md`, current run manifest. | C1 PARTIAL; C2 PASS synthetic only; C3a PARTIAL; C3b NO-GO for expanded pilot; Stage D NO-GO until unseen period and pre-label freeze. |
+
+### R8 gap diagnostics 29/11
+
+| Claim | Evidence | Phạm vi / trạng thái |
+|---|---|---|
+| Policy gây dừng là coverage_cvar_scale21; primary abs gap 1,00170738e−7 | `data/benchmarks/alternative_pickup_hotspots/v3/r8_gap_diagnostic_20261129_01/result.json` | VERIFIED ở replay; cơ chế nội bộ solver chưa xác định. |
+| Nhân objective 1000 cho phép một replay hoàn tất | `data/benchmarks/alternative_pickup_hotspots/v3/r8_gap_diagnostic_20261129_02/` | Một origin, chưa lưu đầy đủ certificate tất cả stage; chưa đủ mở rộng policy. |
+| Raw/clipped là so sánh mô tả trên cùng sample | `r8_gap_diagnostic_20261129_02/raw_clipped_diagnostic.json` | Một origin, chưa đo spatial dependence hay tác động schedule; không kết luận calibration. |
+
+| Ba origin exploratory/diagnostic có 21/21 constrained schedules khả thi; 42 stage đủ certificate | `data/benchmarks/alternative_pickup_hotspots/v3/r8_gap_diagnostic_20261129_03/`, `r8_exploratory_20261129_01/`, `r8_exploratory_20261129_02/` | VERIFIED trong phạm vi các file audit; 01/05 là diagnostic; 11/05 và 21/05 là exploratory; regret NA. Không chứng minh calibration hay superiority. |
+
+| Claim | Evidence | Phạm vi / trạng thái |
+|---|---|---|
+| Joint-day có CRPS chênh lệch quanh forecast Top-10 là 35,09 so với 34,95 của independent-cell; thấp hơn ở 26/61 ngày. | `r8_boundary_20261130_01/paired_boundary_crps.csv`, `summary.csv`, `manifest.json`; [protocol và bảng](v3/SCENARIO_GATE_DECISION.md). | Mô tả trên 61 ngày May/June đã xem dưới R8. Ba seed được gộp theo ngày. 1.098 so sánh daily replay chỉ xác nhận khớp độ bao phủ/độ rộng cũ, không phải audit độc lập CRPS mới. Chưa suy hiệu quả policy hoặc calibration. |
+
+### Scenario draft và hindsight oracle 30/11
+
+| Claim | Artifact | Giới hạn |
+|---|---|---|
+| Oracle hindsight 11/05 đạt 88.416/586.257 pickup; 21/05 đạt 96.320/690.424; certificate primary và tie-break gap 0 | `data/benchmarks/alternative_pickup_hotspots/v3/r8_hindsight_oracle_20261130_01/`, `*_result.json`, `oracle_schedules.csv`, `constrained_regret.csv` | Retrospective hai origin đã xem; theo cùng K/init/cap/budget, status và numeric tolerance trong protocol. Không claim optimality ngoài certificate. |
+| 14 policy coverage khớp audit đã lưu | `r8_hindsight_oracle_20261130_01/coverage_crosscheck.json` | Sai khác tuyệt đối 0; không phải external audit. Hourly top-K không có regret do feasible set khác. |
+| Joint-day chưa được chọn cho holdout theo CRPS development | `v3/SCENARIO_GATE_DECISION.md`, `r8_boundary_20261130_01/` | Protocol DRAFT, thiếu ngưỡng thực hành và giới hạn width; scenario và policy là hai gate khác nhau. |
+
+## Trạng thái hiện hành sau cập nhật paper — 30/11
+
+- Abstract/§4.2: May F2 coverage/churn và P4−P2 dùng C1–C3 (31 ngày, protocol gốc); §4.4 June F2 dùng C4–C5 (30 ngày, protocol sửa sau khi xem May). Không gộp thành hai holdout độc lập; F0/F3/F4 May D−1 là hồi cứu.
+- Contributions và conclusion: so sánh thực nghiệm theo scope của C1–C5, C9–C11 và `PROTOCOL_HISTORY.md`; không claim novelty, causal, feed hay operational impact.
+- §3.6/4.6: V3 coverage/regret CVaR đã có prototype synthetic; policy coverage-CVaR thăm dò theo `C_STAGE_CLOSURE_20261129_02.md`, chưa là review toán độc lập hay policy validation. May/June dưới R8 simulated.
+- §4.6 Top-10: output hashes của `r8_boundary_20261130_01` khớp; 61 paired rows, joint−independent mean 0,1391478699, joint tốt hơn 26 ngày. Điều này không chứng nhận independent calibrated; 1.098 replay chỉ kiểm daily coverage/width, không xác minh CRPS.
+- §4.6 oracle: output hashes của `r8_hindsight_oracle_20261130_01` khớp; 14 regret rows, 7 mỗi ngày; replay schedule/label bằng `review_saved_oracle.py` khớp. Hai ngày chỉ thăm dò, hindsight chứng chỉ số theo tolerance, không superiority/holdout.
+- Gate: C1 PARTIAL, C2 synthetic PASS, C3a PARTIAL, C3b PARTIAL exploratory, D NO-GO. [Protocol DRAFT và inventory](PLAN_TONG_HOP_V2_V3.md) §12; review chuyên môn đang chờ.
+- Gói reviewer `release/DETOUR_V3_REVIEW_TOAN_20261130.zip`: 68/68 hashes, 33/33 synthetic tests và replay 14 policy khớp khi giải nén và dùng `.venv` hiện tại. Không xác nhận cài đặt từ mạng sạch; chưa có phản hồi reviewer độc lập.

@@ -9,7 +9,7 @@ from scipy.optimize import Bounds, LinearConstraint, milp
 from scipy.sparse import coo_matrix, lil_matrix, vstack
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from decision import optimize
+from decision_certified import optimize
 
 
 class ScenarioSolveError(RuntimeError):
@@ -59,6 +59,8 @@ def _probability_tail(values, probabilities, alpha, upper=False):
 
 
 def _solver_record(result):
+    fun = getattr(result, "fun", None)
+    fun = float(fun) if fun is not None and np.isfinite(fun) else None
     gap = getattr(result, "mip_gap", None)
     if gap is not None and not np.isfinite(gap):
         gap = None
@@ -70,6 +72,8 @@ def _solver_record(result):
         "message": str(getattr(result, "message", "")),
         "mip_gap": None if gap is None else float(gap),
         "mip_dual_bound": None if dual_bound is None else float(dual_bound),
+        "incumbent_objective": fun,
+        "absolute_gap": (None if fun is None or dual_bound is None else float(abs(fun - dual_bound))),
         "mip_node_count": (
             None
             if getattr(result, "mip_node_count", None) is None
@@ -80,12 +84,17 @@ def _solver_record(result):
 
 def _is_proven_optimal(result, gap_tolerance):
     gap = getattr(result, "mip_gap", None)
+    fun = getattr(result, "fun", None)
+    bound = getattr(result, "mip_dual_bound", None)
     return (
         result.status == 0
         and result.x is not None
         and gap is not None
         and np.isfinite(gap)
         and gap <= gap_tolerance
+        and fun is not None and np.isfinite(fun)
+        and bound is not None and np.isfinite(bound)
+        and abs(fun - bound) <= gap_tolerance
     )
 
 
@@ -193,6 +202,8 @@ def solve(
         "time_limit_per_milp_seconds": float(time_limit),
         "objective_tolerance": float(objective_tolerance),
         "mip_gap_tolerance": float(mip_gap_tolerance),
+        "absolute_gap_tolerance": float(mip_gap_tolerance),
+        "main_solver_options": {"time_limit": float(time_limit), "mip_rel_gap": 0.0, "mip_abs_gap": 1e-10, "primary_objective_scale": 1000.0},
         "oracle_scenario_calls": 0,
         "oracle_milp_calls": 0,
         "oracle_seconds": 0.0,
@@ -387,13 +398,14 @@ def solve(
     main_start = time.perf_counter()
 
     def run_stage(name, stage_objective, stage_matrix, stage_lower, stage_upper):
+        scale = 1000.0 if name == "primary" else 1.0
         try:
             result = milp(
-                stage_objective,
+                stage_objective * scale,
                 integrality=integrality,
                 bounds=Bounds(lower_bounds, upper_bounds),
                 constraints=LinearConstraint(stage_matrix, stage_lower, stage_upper),
-                options={"time_limit": float(time_limit), "mip_rel_gap": 0.0},
+                options={"time_limit": float(time_limit), "mip_rel_gap": 0.0, "mip_abs_gap": 1e-10},
             )
         except (RuntimeError, ValueError) as error:
             diagnostics["main_seconds"] = time.perf_counter() - main_start
@@ -409,8 +421,15 @@ def solve(
             raise ScenarioSolveError(
                 f"main solver raised an error at stage {name}", diagnostics
             ) from error
+        # Positive scaling preserves the argmin; certificates are reported in
+        # original objective units, while relative gap is scale invariant.
+        for field in ("fun", "mip_dual_bound"):
+            value = getattr(result, field, None)
+            if value is not None:
+                setattr(result, field, float(value) / scale)
         diagnostics["main_solver_calls"] += 1
         record = {"name": name, **_solver_record(result)}
+        record["objective_scale"] = scale
         diagnostics["main_solver_stages"].append(record)
         if not _is_proven_optimal(result, mip_gap_tolerance):
             diagnostics["main_seconds"] = time.perf_counter() - main_start
@@ -504,6 +523,24 @@ def solve(
         regret_objective_value = float(
             (1 - lam) * expected_regret + lam * upper_tail_regret
         )
+
+    # Convert the research objective to the minimized solver representation.
+    # Expected regret omits its schedule-independent oracle constant in MILP.
+    research_value = ((1 - lam) * mean_coverage + lam * lower_tail_coverage
+                      if objective == "coverage" else regret_objective_value)
+    omitted_constant = 0.0 if objective == "coverage" else float((1 - lam) * (probabilities @ oracle))
+    recomputed_solver_value = (-research_value if objective == "coverage"
+                               else research_value - omitted_constant)
+    diagnostics["objective_recomputation"] = {
+        "research_objective": float(research_value),
+        "omitted_oracle_constant": omitted_constant,
+        "solver_value_from_schedule": float(recomputed_solver_value),
+        "primary_incumbent": float(primary_result.fun),
+        "primary_dual_bound": float(primary_result.mip_dual_bound),
+    }
+    if recomputed_solver_value > float(primary_result.fun) + objective_tolerance + 1e-8:
+        diagnostics["failure"] = {"stage": "objective_recomputation", "message": "tie-break schedule violates primary objective tolerance"}
+        raise ScenarioSolveError("recomputed objective exceeds tie-break tolerance", diagnostics)
 
     return {
         "schedule": schedule,

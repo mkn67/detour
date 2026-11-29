@@ -95,3 +95,8 @@ Sửa miền thời gian/biến churn và diễn giải mỗi kỳ trong paper; 
 - Chạy lại V3 tests: 30/30 PASS; `py_compile` PASS. Không suy synthetic tests sang NYC.
 - Tạo `v3/C_STAGE_CLOSURE_20261129_02.md`, đồng bộ status/gap/claim/plan/changelog, cập nhật paper §4.6 với giới hạn smoke và cập nhật notebook làm navigator cho run hiện hành. Giữ closure `_01` và các artifacts cũ nguyên vẹn.
 - C1 PARTIAL; C2 PASS synthetic; C3a PARTIAL; C3b NO-GO cho pilot mở rộng; Stage D NO-GO. Chặng C chỉ đóng nội bộ về evidence đã kiểm tra và quyết định dừng.
+
+- 2026-11-29: diagnostic origin 01/05 theo hai cấu hình; bổ sung ghi bound/abs gap, objective recompute và thử nhân objective; replay 02 hoàn tất một origin nhưng chưa đủ gate mở rộng do thiếu certificate từng stage và nominal/oracle chưa fail closed trước tie-break. Kết quả, audit clipping và trạng thái được ghi tại `v3/C_STAGE_CLOSURE_20261129_02.md`.
+- 2026-11-29: thêm optimizer certificate riêng V3, kiểm primary trước tie-break; replay 03 và hai origin exploratory hoàn tất. 33 test synthetic, 42 stage có certificate và 21 lịch constrained qua audit; C3b PARTIAL, chưa validation.
+- 2026-11-30: bổ sung protocol scenario DRAFT, retrospective hindsight oracle có certificate cho lịch 11/05 và 21/05; tính 14 constrained regrets và đối chiếu audit coverage. Không mở holdout hoặc đổi artifacts cũ.
+- 2026-11-30: rà paper V2/V3 với CRPS, hindsight oracle và claim matrix; chuẩn bị gói reviewer, inventory kỳ theo metadata và protocol D draft. Không mở holdout. Review độc lập đang chờ.

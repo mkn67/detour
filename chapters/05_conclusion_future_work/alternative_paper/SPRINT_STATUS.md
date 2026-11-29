@@ -93,3 +93,22 @@ Coverage/regret CVaR scenario MILP so với vét cạn trên 48 fixture/paramete
 | C3b — policy pilot | **NO-GO** | Không chạy policy pilot: C3a chưa GO; May/June đã xem, R8 không phải receipt được xác minh và không có kỳ chưa xem. |
 
 Đóng C ở mức nội bộ về kiểm tra/quyết định dừng tại `v3/C_STAGE_CLOSURE_20261129_01.md`; scenario gate riêng tại `v3/SCENARIO_GATE_DECISION.md`. Đây không phải hoàn tất evidence cho claim phương pháp hoặc policy. Điều kiện trước chặng D: review toán chuyên môn bên ngoài, scenario criteria có căn cứ, kỳ chưa xem đủ điều kiện, receipt/availability evidence cho claim vận hành, và protocol/input/method/config/metric/seed được khóa trước khi đọc nhãn.
+
+### Cập nhật diagnostic gap 29/11 (sau R8 closure)
+Replay 01 xác định policy `coverage_cvar_scale21`, primary absolute gap 1,00170738e−7; solver status 0 không đủ gate. Replay 02 objective scale 1000 hoàn tất một origin với 8 schedule, nhưng thiếu full bound log ở stage thành công và nominal/oracle vẫn gọi optimizer V2 có tie-break trước kiểm gap của caller. C3b vẫn NO-GO mở rộng; xem `v3/C_STAGE_CLOSURE_20261129_02.md`. C1 PARTIAL, C2 31/31 synthetic PASS, C3a PARTIAL, D NO-GO.
+
+**Trạng thái mới hơn:** replay 03 và hai origin exploratory 11/05, 21/05 hoàn tất; mỗi origin 8 schedules, 14 stage có certificate; 21/21 constrained schedules khả thi theo audit. C3b **PARTIAL exploratory**, không phải validation; regret NA, R8 simulated và C3a chưa calibrated. C2: 33/33 synthetic tests PASS. Xem cập nhật cuối `v3/C_STAGE_CLOSURE_20261129_02.md`.
+
+## 30/11/2026 — Chấm scenario tại ranh giới Top-K
+
+Trên 61 ngày development dưới R8 mô phỏng, joint-day có CRPS chênh lệch zone 35,09 vs 34,95 của independent-cell và tốt hơn ở 26/61 ngày; độ bao phủ tổng ngày cao hơn nhưng khoảng rộng hơn. Không có bằng chứng mô tả để ưu tiên joint-day theo điểm chính này. C3a vẫn PARTIAL, C3b vẫn PARTIAL exploratory, D NO-GO. Protocol và bảng: [SCENARIO_GATE_DECISION.md](v3/SCENARIO_GATE_DECISION.md).
+
+## 30/11 — protocol scenario DRAFT và hindsight oracle
+
+Đã khóa định nghĩa candidate/baseline, CRPS theo ngày, coverage/width phụ, xử lý missing và yêu cầu freeze trước nhãn; chưa có căn cứ practical threshold hoặc width limits, nên protocol còn DRAFT. Hindsight oracle hai origin 11/05 và 21/05 có certificate gap 0; 14 policy coverage khớp audit hiện có, regret lưu theo điểm phần trăm. Đây là retrospective exploratory, không lựa chọn policy. C3a/C3b PARTIAL; D NO-GO. Xem `v3/SCENARIO_GATE_DECISION.md` và `r8_hindsight_oracle_20261130_01/`.
+
+## 30/11 — paper scope, reviewer và D draft
+
+Đã cập nhật `PAPER_DRAFT.md`: V2 là kết quả chính, V3 prototype/61 ngày scenario/hai ngày oracle được trình bày exploratory. `CLAIM_EVIDENCE.md` gắn nguồn và giới hạn. Gói tại `reviewer/` chuẩn bị để tác giả tự gửi; **chưa có review độc lập**. Inventory theo metadata ở canonical plan §12: Jan–June đã dùng; Raw trong repo chỉ thấy Jan–June, kỳ sau June và lịch sử ngoài repo chưa xác minh. Protocol D DRAFT vì thiếu kỳ chưa xem được xác nhận, threshold/width có căn cứ, uncertainty được kiểm và review; **D NO-GO**, chưa tạo freeze manifest hay đọc nhãn kỳ mới.
+
+Reviewer package `release/DETOUR_V3_REVIEW_TOAN_20261130.zip`, SHA-256 `ee3a6caac1908113a8af7b7fed7178aaba4406b42efc66308fd37479c2a1fdd0`: đã giải nén thư mục tạm, xác nhận 68/68 content hashes, 33/33 synthetic tests và replay schedule oracle 14 policy khớp bằng môi trường `.venv` hiện tại. Chưa kiểm cài dependencies từ mạng sạch; không bao gồm Raw/Silver, full rerun pipeline hoặc kết luận expert. Chưa gửi reviewer.

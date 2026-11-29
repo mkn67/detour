@@ -17,8 +17,9 @@ HERE = Path(__file__).resolve().parent
 PAPER_SCRIPTS = HERE.parent
 sys.path.insert(0, str(PAPER_SCRIPTS))
 
-from decision import churn, greedy, optimize
-from scenario_milp import ScenarioSolveError, solve as solve_scenarios
+from decision import churn, greedy
+from decision_certified import optimize
+from scenario_milp import ScenarioSolveError, solve as solve_scenarios, _solver_record
 from scenario_quality_audit import (
     GROUPS,
     METHODS,
@@ -717,6 +718,8 @@ def _solver_summary(result: dict, policy: str, origin: pd.Timestamp) -> dict:
         "solver_stages": len(stages),
         "stage_statuses": json.dumps(statuses),
         "stage_gaps": json.dumps(gaps),
+        "stage_diagnostics": json.dumps(stages),
+        "objective_recomputation": json.dumps(result.get("diagnostics", {}).get("objective_recomputation")),
         "mip_gap": max(gaps),
         "main_seconds": float(result.get("main_seconds", 0.0)),
         "oracle_seconds": float(result.get("oracle_seconds", 0.0)),
@@ -853,6 +856,7 @@ def _run_policy_origin(
                 "solver_stages": 2,
                 "stage_statuses": json.dumps([result.status, secondary.status]),
                 "stage_gaps": json.dumps([result.mip_gap, secondary.mip_gap]),
+                "stage_diagnostics": json.dumps([_solver_record(result), _solver_record(secondary)]),
                 "mip_gap": max(result.mip_gap, secondary.mip_gap),
                 "main_seconds": float(elapsed),
                 "oracle_seconds": 0.0,
@@ -877,20 +881,19 @@ def _run_policy_origin(
     )
     for regime, policy, lam in policy_specs:
         started = time.perf_counter()
-        result = solve_scenarios(
-            scenario_sets[regime],
-            np.full(scenario_count, 1.0 / scenario_count),
-            K,
-            initial,
-            ADD_CAP,
-            budget,
-            ALPHA,
-            lam,
-            objective="coverage",
-            time_limit=stage_limit(3),
-            objective_tolerance=OBJECTIVE_TOLERANCE,
-            mip_gap_tolerance=GAP_TOLERANCE,
-        )
+        try:
+            result = solve_scenarios(
+                scenario_sets[regime],
+                np.full(scenario_count, 1.0 / scenario_count),
+                K, initial, ADD_CAP, budget, ALPHA, lam,
+                objective="coverage", time_limit=stage_limit(3),
+                objective_tolerance=OBJECTIVE_TOLERANCE,
+                mip_gap_tolerance=GAP_TOLERANCE,
+            )
+        except ScenarioSolveError as error:
+            error.diagnostics["policy"] = policy
+            error.diagnostics["scenario_regime"] = regime
+            raise
         elapsed = time.perf_counter() - started
         rows.extend(_schedule_rows(origin, policy, result["schedule"]))
         solver_row = _solver_summary(result, policy, origin)
