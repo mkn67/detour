@@ -15,7 +15,7 @@ Phần kết luận và bản đồ Kepler 3D hiện có vẫn giữ vai trò t�
 | [Flow-Join++](https://doi.org/10.2197/ipsjjip.34.671) | Nhận diện heavy hitter dựa trên ước lượng cardinality và lựa chọn cách join. | Công trình dùng cơ chế và workload khác; dự án không triển khai Scardina, push-down hay planner của bài. |
 | [ImRP](https://www.sciencedirect.com/science/article/abs/pii/S0167819120300892) | Tham khảo ý tưởng dùng phân bố lịch sử dự đoán đợt xử lý kế tiếp. | Bài nghiên cứu Spark Streaming và EWMA; thử nghiệm này là batch và không tái lập ImRP. |
 | CIBPartitioner, PDF của dự án | Động cơ cân nhắc tải tính toán, không chỉ số bản ghi. | Spatial join và thiết kế partitioner khác; frequency prediction là proxy, chưa đo cường độ tính toán theo khóa. |
-| Malviya, đối chiếu [repo và paper đã pin](../../docs/refactor/15_malviya_comparison_20261128.md) | Mốc so sánh AQE, Salting, coalescing và kiểm soát thực nghiệm. | Raw/Event Log của tác giả chưa có để đối chiếu độc lập; không coi thiết kế AQE–Salting là novelty chung. |
+| Malviya, đối chiếu [repo và paper đã pin](../../../docs/refactor/15_malviya_comparison_20261128.md) | Mốc so sánh AQE, Salting, coalescing và kiểm soát thực nghiệm. | Raw/Event Log của tác giả chưa có để đối chiếu độc lập; không coi thiết kế AQE–Salting là novelty chung. |
 | [Spark ML 3.5.9: classification và regression](https://spark.apache.org/docs/3.5.9/ml-classification-regression.html) | Công cụ VectorAssembler, GBTRegressor và pipeline DataFrame. | Tài liệu công cụ, không chứng minh mô hình có lợi cho workload này. |
 
 Cần đọc đầy đủ đoạn dùng trích dẫn và ghi trang/phiên bản trước khi đưa vào báo cáo; bảng trên là định hướng, không khẳng định tính mới. Không sửa các kết luận đã có của 96/32 action hoặc so ghép lượt khác phiên.

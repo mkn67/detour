@@ -1,27 +1,29 @@
 # Final Research Sprint — review status
 
-## Current C-stage follow-up — R8 development run (29/11/2026)
+## Current state — synchronized 30/11/2026
 
-This section supersedes the earlier C-stage status lower in this file. The
-earlier closure remains historical at `v3/C_STAGE_CLOSURE_20261129_01.md`.
+The current gate decision is [`v3/GAP_DECISION.md`](v3/GAP_DECISION.md). Older dated sections below are retained as history and do not override that file. Latest artifacts checked: `r8_boundary_20261130_01`, `r8_hindsight_oracle_20261130_01`, and `c3b_full_20261130_01`.
 
-| Sub-gate | Current status | Result |
+| Sub-gate | Current status | Evidence and boundary |
 |---|---|---|
-| C1 — formulation | **PARTIAL** | This re-review is self-review. An earlier separate AI-agent review is documented, but no external mathematical expert review is available. No concrete defect found in the reviewed scope; bounded prior-art search, no novelty claim. |
-| C2 — prototype | **PASS (synthetic only)** | V3 suite rerun: **30/30 PASS**, compile PASS. Includes R8 cutoff/missing regressions and solver failure handling. No NYC efficacy/runtime inference. |
-| C3a — scenarios | **PARTIAL** | R8-consistent run: 61 May/June origins × 3 methods × 3 seeds = 549 records; independent replay **9,120/9,120** interval comparisons. No defensible practical adequacy threshold; energy score, correlation and full scenario generation not replayed. Not calibrated. |
-| C3b — policy | **NO-GO for expanded pilot** | NYC engineering smoke at one origin (15 May), 8 schedules, 45.98 seconds; feasibility/actual/scenario metrics replayed. Constrained regret is NA. Seven-origin expansion stopped at first origin: MIP gap `7.6487e-7 > 1e-8`. |
-| Stage D / holdout | **NO-GO** | May/June are viewed; no new period with protocol/input/method/config/metrics/seeds frozen before labels. |
+| C1 — formulation/research gap | **PARTIAL** | Internal code/formulation reviews exist; no external mathematical reviewer and prior-art search is bounded. No novelty claim. |
+| C2 — prototype | **PASS, synthetic and development integration** | 39/39 tests pass after UAS-Q; three NYC integration checks and residual/future-label checks pass. No inference to production scale or external solver review. |
+| C3a — scenario | **NO-GO joint-day primary; PARTIAL overall** | 61 viewed origins: joint CRPS 35.09 vs independent 34.95; paired bootstrap/sign tests inconclusive and joint interval score worse. |
+| C3b — policy | **CONDITIONAL development validation** | 61 origins, 488 policy-origin rows, nominal/mean/oracle certificates pass. Nominal MILP leads coverage/regret; UAS-Q lowers churn/negative-gain. |
+| Stage D — unseen period | **NO-GO** | No period verified both eligible and unseen; protocol remains DRAFT, no freeze manifest and no labels opened. |
 
-Pipeline development ran from forecast through residuals, scenarios, one-origin
-policy smoke and a separate implementation replay, but not through a completed
-policy pilot. This replay is not an external audit.
-Internal C closure and limits are in
-[`v3/C_STAGE_CLOSURE_20261129_02.md`](v3/C_STAGE_CLOSURE_20261129_02.md);
-the run manifest is
-`data/benchmarks/alternative_pickup_hotspots/v3/r8_development_20261129_01/manifest.json`.
+The earlier solver-gap stop at 01/05 remains an unchanged historical run. The completed C3 focused sprint adds a 61-origin development policy comparison and promotes C3b from exploratory-only to **conditional development validation**. This does not mean independent/holdout validation. The 30/11 oracle and full policy run do not change the C3a or Stage D gates. See [`GAP_DECISION.md`](v3/GAP_DECISION.md), [`C3B_FULL_DEVELOPMENT_REPORT.md`](v3/C3B_FULL_DEVELOPMENT_REPORT.md), [`SCENARIO_GATE_DECISION.md`](v3/SCENARIO_GATE_DECISION.md), and [`CLAIM_EVIDENCE.md`](CLAIM_EVIDENCE.md).
 
-Updated 2026-11-29 after artifact cross-check and literature-source review. The previous “4/8 complete” statement is superseded; this status records outcomes by workstream rather than carrying forward that unverified count.
+Earlier Stage C remediation snapshot 30/11: formulation and prior-art reports, joint boundary root-cause
+and calibration reports, a 36-test integration suite, C3b ablation/method selection,
+holdout eligibility audit and freeze draft were added under
+`c_stage_remediation_20261130_01`. The later focused sprint suite is 39/39; use the
+current gate table above for the active count and C3b state. Neither test count nor
+development comparison replaces external expert review or holdout validation.
+
+### Historical workstream snapshot — 29/11/2026 (superseded for current gate state)
+
+Updated 2026-11-29 after artifact cross-check and literature-source review. The previous “4/8 complete” statement is superseded; this status records outcomes by workstream rather than carrying forward that unverified count. For current gates, use the synchronized status at the top and `v3/GAP_DECISION.md`.
 
 | Workstream | Status | Outcome and remaining blocker |
 |---|---|---|
@@ -99,13 +101,13 @@ Replay 01 xác định policy `coverage_cvar_scale21`, primary absolute gap 1,00
 
 **Trạng thái mới hơn:** replay 03 và hai origin exploratory 11/05, 21/05 hoàn tất; mỗi origin 8 schedules, 14 stage có certificate; 21/21 constrained schedules khả thi theo audit. C3b **PARTIAL exploratory**, không phải validation; regret NA, R8 simulated và C3a chưa calibrated. C2: 33/33 synthetic tests PASS. Xem cập nhật cuối `v3/C_STAGE_CLOSURE_20261129_02.md`.
 
-## 30/11/2026 — Chấm scenario tại ranh giới Top-K
+## Snapshot 30/11 trước C3 focused — Chấm scenario tại ranh giới Top-K
 
-Trên 61 ngày development dưới R8 mô phỏng, joint-day có CRPS chênh lệch zone 35,09 vs 34,95 của independent-cell và tốt hơn ở 26/61 ngày; độ bao phủ tổng ngày cao hơn nhưng khoảng rộng hơn. Không có bằng chứng mô tả để ưu tiên joint-day theo điểm chính này. C3a vẫn PARTIAL, C3b vẫn PARTIAL exploratory, D NO-GO. Protocol và bảng: [SCENARIO_GATE_DECISION.md](v3/SCENARIO_GATE_DECISION.md).
+Trên 61 ngày development dưới R8 mô phỏng, joint-day có CRPS chênh lệch zone 35,09 vs 34,95 của independent-cell và tốt hơn ở 26/61 ngày; độ bao phủ tổng ngày cao hơn nhưng khoảng rộng hơn. Không có bằng chứng mô tả để ưu tiên joint-day theo điểm chính này. C3a vẫn PARTIAL. C3b/D trong snapshot này đã được cập nhật sau đó; dùng bảng Current state ở đầu file. Protocol và bảng: [SCENARIO_GATE_DECISION.md](v3/SCENARIO_GATE_DECISION.md).
 
-## 30/11 — protocol scenario DRAFT và hindsight oracle
+## Snapshot 30/11 trước full C3b — protocol scenario DRAFT và hindsight oracle
 
-Đã khóa định nghĩa candidate/baseline, CRPS theo ngày, coverage/width phụ, xử lý missing và yêu cầu freeze trước nhãn; chưa có căn cứ practical threshold hoặc width limits, nên protocol còn DRAFT. Hindsight oracle hai origin 11/05 và 21/05 có certificate gap 0; 14 policy coverage khớp audit hiện có, regret lưu theo điểm phần trăm. Đây là retrospective exploratory, không lựa chọn policy. C3a/C3b PARTIAL; D NO-GO. Xem `v3/SCENARIO_GATE_DECISION.md` và `r8_hindsight_oracle_20261130_01/`.
+Đã khóa định nghĩa candidate/baseline, CRPS theo ngày, coverage/width phụ, xử lý missing và yêu cầu freeze trước nhãn; chưa có căn cứ practical threshold hoặc width limits, nên protocol còn DRAFT. Hindsight oracle hai origin 11/05 và 21/05 có certificate gap 0; 14 policy coverage khớp audit hiện có, regret lưu theo điểm phần trăm. Đây là retrospective exploratory, không lựa chọn policy. C3a vẫn PARTIAL; C3b và D trong snapshot này đã được cập nhật sau đó. Xem bảng Current state đầu file, `v3/SCENARIO_GATE_DECISION.md` và `r8_hindsight_oracle_20261130_01/`.
 
 ## 30/11 — paper scope, reviewer và D draft
 

@@ -100,3 +100,20 @@ Sửa miền thời gian/biến churn và diễn giải mỗi kỳ trong paper; 
 - 2026-11-29: thêm optimizer certificate riêng V3, kiểm primary trước tie-break; replay 03 và hai origin exploratory hoàn tất. 33 test synthetic, 42 stage có certificate và 21 lịch constrained qua audit; C3b PARTIAL, chưa validation.
 - 2026-11-30: bổ sung protocol scenario DRAFT, retrospective hindsight oracle có certificate cho lịch 11/05 và 21/05; tính 14 constrained regrets và đối chiếu audit coverage. Không mở holdout hoặc đổi artifacts cũ.
 - 2026-11-30: rà paper V2/V3 với CRPS, hindsight oracle và claim matrix; chuẩn bị gói reviewer, inventory kỳ theo metadata và protocol D draft. Không mở holdout. Review độc lập đang chờ.
+- 2026-11-30: Stage C remediation run `c_stage_remediation_20261130_01` added C1 mathematical/prior-art reports, C3a root-cause/calibration reports, 3 NYC integration tests (36/36 total pass), C3b ablation/validation reports, method selection, holdout eligibility audit and freeze draft. No holdout labels were read and external expert review remains missing.
+- 2026-11-30: C3 focused sprint added UAS-Q residual-difference analysis, 39/39 tests, 61-origin full development policy run (488 policy-origin rows), paired C3a uncertainty/interval-score replay and matched C3b ablation. Joint-day remains unsupported for the primary scenario method; nominal MILP is development-primary and UAS-Q is a comparator.
+
+
+## 2026-11-30 — đồng bộ trạng thái Alternative Paper V2–V3
+
+- Đặt `v3/GAP_DECISION.md` làm điểm đọc duy nhất cho claim, trạng thái C1/C2/C3a/C3b và quyết định D; tổng hợp lại boundary scenario 61 ngày và hindsight oracle hai ngày từ các artifact đã lưu.
+- Đồng bộ phần đầu `SPRINT_STATUS.md`, bảng gate/checklist trong plan, claim–evidence matrix và diễn giải V3 trong paper. Các test totals/cổng C3b cũ được đánh dấu là snapshot lịch sử; không dùng làm trạng thái hiện hành.
+- Giữ nguyên các run/artifact cũ và `SCENARIO_GATE_DECISION.md` đã dùng làm protocol snapshot đầu vào cho hindsight oracle; không mở nhãn holdout, không chạy policy/benchmark mới.
+- Trạng thái tại thời điểm ghi chú cũ (superseded): C1 PARTIAL; C2 PASS synthetic only; C3a PARTIAL; C3b PARTIAL exploratory; D NO-GO.
+
+## 2026-11-30 — đồng bộ sau sprint C3 focused
+
+- Cập nhật `v3/GAP_DECISION.md` làm trạng thái hiện hành: C1 PARTIAL; C2 39/39 PASS trong phạm vi synthetic/development integration; C3a NO-GO cho joint-day làm primary và PARTIAL tổng thể; C3b CONDITIONAL development validation; Stage D NO-GO.
+- Đồng bộ C3b full development result vào `PAPER_DRAFT.md`, `ALT_PAPER_REPORT_FOR_REVIEW.md`, `CLAIM_EVIDENCE.md`, `SPRINT_STATUS.md`, `PLAN_TONG_HOP_V2_V3.md`, scenario gate banner và reviewer README. Historical snapshots và run cũ được giữ nguyên, nhưng không dùng làm trạng thái hiện hành.
+- Tạo lại riêng `ALT_PAPER_REPORT_FOR_REVIEW.docx` từ report Markdown bằng `scripts/chapter_05/alternative_paper/build_alt_paper_report_docx.py`; render toàn bộ 7 trang để kiểm tra layout. Không sửa DOCX đồ án chính.
+- C3b: 61 origin May/June đã xem, 488 policy-origin rows, 183 solver-certificate rows. Nominal MILP là primary trong development; UAS-Q comparator giảm churn/negative-gain nhưng coverage thấp hơn. Không claim holdout, calibration, novelty hoặc policy superiority ngoài mẫu.

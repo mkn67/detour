@@ -58,10 +58,18 @@ def score(samples, actual, inside, outside):
     realized = actual[hours, inside[:, :, None]] - actual[hours, outside[:, None, :]]
     pair_interval = scenario.interval_metrics(differences, realized)
     day_interval = scenario.interval_metrics(samples.sum(axis=(1, 2)), actual.sum())
+    pair_lower, pair_upper = np.quantile(differences, [0.10, 0.90], axis=0)
+    pair_width = pair_upper - pair_lower
+    pair_interval_score = float(
+        np.mean(pair_width)
+        + 10.0 * np.mean(np.maximum(pair_lower - realized, 0))
+        + 10.0 * np.mean(np.maximum(realized - pair_upper, 0))
+    )
     return {
         "boundary_crps": r8._crps_ensemble(differences, realized),
         "boundary_coverage": pair_interval["coverage"],
         "boundary_width": pair_interval["width"],
+        "boundary_interval_score": pair_interval_score,
         "boundary_brier": float(np.mean(((differences < 0).mean(axis=0) - (realized < 0)) ** 2)),
         "daily_coverage": day_interval["coverage"],
         "daily_width": day_interval["width"],

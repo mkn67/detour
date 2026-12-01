@@ -2,6 +2,10 @@
 
 **Trạng thái: CHỜ REVIEW ĐỘC LẬP.** Đây là gói chuẩn bị bởi tác giả/công cụ, không phải phản hồi của reviewer. Đề nghị rà toán và code; không yêu cầu reviewer kết luận về novelty hoặc hiệu quả vận hành. V2 là kết quả chính; V3 mô phỏng R8 là exploratory. May/June đã xem; không mở holdout từ gói này.
 
+## Cập nhật sau sprint C3 focused — 30/11/2026
+
+C3 focused đã hoàn tất sau khi một số artifact review trước đó được đóng gói. C3b hiện có so sánh development 61 origin May/June, 488 policy-origin rows; Nominal MILP là phương pháp development chính, UAS-Q là comparator giảm churn/negative-gain nhưng đánh đổi coverage. C3a không ủng hộ joint-day làm primary theo CRPS chính; Stage D vẫn NO-GO. Các origin May/June đã xem theo R8 mô phỏng, nên đây không phải holdout hay hiệu quả ngoài mẫu. Dùng [`../v3/GAP_DECISION.md`](../v3/GAP_DECISION.md), [`../v3/C3B_FULL_DEVELOPMENT_REPORT.md`](../v3/C3B_FULL_DEVELOPMENT_REPORT.md), [`../v3/METHOD_SELECTION_FINAL.md`](../v3/METHOD_SELECTION_FINAL.md) và [`../ALT_PAPER_REPORT_FOR_REVIEW.md`](../ALT_PAPER_REPORT_FOR_REVIEW.md) làm trạng thái hiện hành; bản ZIP reviewer cũ là snapshot, không bao gồm mặc định mọi cập nhật sau đóng gói.
+
 ## 1. Formulation cần review
 
 Với lịch nhị phân `x[t,z]` trong cùng tập khả thi X, scenario s có xác suất `p_s>0`, tổng bằng 1, `D_s=sum y_s>0` và coverage `C_s(x)=sum y_s*x/D_s`. Các scenario có tổng 0 bị từ chối. Quy ước `alpha` là **khối lượng xác suất đuôi**, không phải mức tin cậy:

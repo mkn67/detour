@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Map May selection frequency from saved schedules; no actual labels required."""
+"""Map selection frequency from saved schedules for a selected evaluation month."""
 import argparse
 import hashlib
 import json
@@ -20,7 +20,11 @@ def sha(path):
 
 
 def main():
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--schedules',required=True,type=Path);p.add_argument('--output',required=True,type=Path);a=p.parse_args()
+ p=argparse.ArgumentParser(description=__doc__)
+ p.add_argument('--schedules',required=True,type=Path)
+ p.add_argument('--month',required=True,choices=['2026-05','2026-06'],help='Evaluation month represented by the schedules')
+ p.add_argument('--output',required=True,type=Path)
+ a=p.parse_args()
  a.output.mkdir(parents=True,exist_ok=False)
  g=gpd.read_file(ROOT/'data/zones/shp/taxi_zones.shp')
  if g.crs is None or g.LocationID.duplicated().any():raise ValueError('Invalid polygon CRS or duplicate ID')
@@ -38,7 +42,8 @@ def main():
  for ax,col,title in zip(axes,['p2_pct','p4_pct'],['Greedy Cap-2','MILP matched budget']):
   merged.plot(column=col,ax=ax,cmap='viridis',vmin=0,vmax=limit,edgecolor='white',linewidth=.08,legend=True,legend_kwds={'label':'% giờ được chọn','shrink':.55})
   ax.set_title(title);ax.set_axis_off()
- fig.suptitle('Tần suất chọn pickup zone trong holdout tháng 05')
+ month_label = a.month[-2:]
+ fig.suptitle(f'Tần suất chọn pickup zone trong kỳ đánh giá tháng {month_label}')
  fig.savefig(a.output/'selection_frequency.png',dpi=180);plt.close(fig)
  fig,ax=plt.subplots(figsize=(8,8),layout='constrained')
  bound=max(abs(merged.difference_pp.min()),abs(merged.difference_pp.max()),.01)

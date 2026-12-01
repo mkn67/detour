@@ -4,6 +4,8 @@ Updated 2026-11-30. Historical C-stage snapshots below are superseded by the fin
 
 Artifact paths below are relative to the repository root.
 
+> **Current gate state:** use [`v3/GAP_DECISION.md`](v3/GAP_DECISION.md) as the single current read point. Historical C-stage rows and dated snapshots below are retained for provenance. C3b is **CONDITIONAL development validation** on 61 viewed May/June origins; it is not independent validation. C3a is NO-GO for joint-day as primary. D1 is FROZEN and D2 is COMPLETE as a July–September locked descriptive evaluation; see [`v3/STAGE_D2_RESULTS.md`](v3/STAGE_D2_RESULTS.md) and [`v3/STAGE_D3_SYNTHESIS.md`](v3/STAGE_D3_SYNTHESIS.md). D2 is not a statistical-superiority or operational-effectiveness claim.
+
 | ID | Paper location and claim | Claim type | Evidence and check | Status and interpretation limit |
 |---|---|---|---|---|
 | C1 | Abstract; Results §4.2: May F2 P1 coverage is 14.1399%; P2 is 14.1101%, with churn 1,381 and 1,164. | Descriptive | `data/benchmarks/alternative_pickup_hotspots/may_backtest_20261129_01/{metrics.csv,daily_metrics.csv,schedules.parquet}`; `final_sprint_audit_20261129_01/audit.json`; `bootstrap_recomputed.json`. Recomputed coverage from covered/total and churn from schedules. | Verified for the stored May F2 protocol. May preceded the availability correction and was observed before June protocol selection; do not call it an untouched holdout. |
@@ -88,15 +90,15 @@ Seed replication, interval coverage, observed pickup và churn không được d
 
 Closure `_01` did not update `PAPER_DRAFT.md`; it had no new audited policy evidence. The R8 follow-up below supersedes that status while keeping all interpretations exploratory.
 
-## C-stage follow-up evidence — R8 development run, 29/11/2026
+## Historical snapshot — R8 development run, 29/11/2026 (before boundary scoring and hindsight oracle)
 
 | Claim / scope | Evidence | State and limits |
 |---|---|---|
 | F2-R8 follows a single simulated availability rule; source lags are D−14/21/28/35, not D−7. | Protocol `v3/C_STAGE_C_R8_DEVELOPMENT_PROTOCOL_20261129_01.md`; run manifest input/code hashes; forecast replay in `independent_audit.json`. | 142 origins, 896.304 zone-hours, exactly 4 source labels each, max independent forecast error 0. R8 is an assumption, not verified feed receipt or source completeness. |
 | Residual/scenario development used eligible history under that same R8 rule. | `scenario_history_by_origin.csv`, `scenario_quality_by_origin_method_seed.csv`; protocol and R8 tests. | 61 May/June origins, 28 eligible history days, 549 method-seed records. May/June are viewed development; seed repeats are not independent days. |
 | Scenario quality diagnostics and scale sensitivity. | `scenario_quality_by_origin_method_seed.csv`, `scale_adjustment_sensitivity.csv`, `independent_scenario_interval_replay.csv`, `independent_audit.json`. | 9.120/9.120 interval comparisons match. Joint-day has wider daily totals; scale21 narrows cell width but lowers coverage and worsens cell CRPS/energy score in the 7-origin sensitivity. Descriptive only; no adequacy threshold/calibration claim; energy/correlation not replayed. |
-| NYC policy implementation reached engineering smoke but not an expanded pilot. | `smoke_policy_metrics.csv`, `policy_smoke_schedules.parquet`, `policy_smoke_solver.csv`, `independent_audit.json`, `policy_expansion_failure.json`. | 8 smoke schedules at 2026-05-15; audit replays feasibility and actual/scenario metrics. `constrained_regret=NA`; no hindsight oracle. Seven-origin expansion stopped at first origin by the configured MIP-gap gate. No policy performance claim. |
-| Current C-stage gate and Stage D. | `v3/C_STAGE_CLOSURE_20261129_02.md`, `SPRINT_STATUS.md`, current run manifest. | C1 PARTIAL; C2 PASS synthetic only; C3a PARTIAL; C3b NO-GO for expanded pilot; Stage D NO-GO until unseen period and pre-label freeze. |
+| NYC policy implementation reached engineering smoke but not an expanded pilot. | `smoke_policy_metrics.csv`, `policy_smoke_schedules.parquet`, `policy_smoke_solver.csv`, `independent_audit.json`, `policy_expansion_failure.json`. | 8 smoke schedules at 2026-05-15; audit replays feasibility and actual/scenario metrics. `constrained_regret=NA` in this run because it preceded the later two-day hindsight oracle. Seven-origin expansion stopped at the first origin in that run by the configured MIP-gap gate. No policy performance claim from this smoke. |
+| Gate snapshot at the time of the 29/11 closure. | `v3/C_STAGE_CLOSURE_20261129_02.md`, `SPRINT_STATUS.md`, R8 run manifest. | This row records the state before later exploratory replay and the 30/11 hindsight oracle; it is historical, not the current gate. See the current-state section below and `v3/GAP_DECISION.md`. |
 
 ### R8 gap diagnostics 29/11
 
@@ -106,7 +108,7 @@ Closure `_01` did not update `PAPER_DRAFT.md`; it had no new audited policy evid
 | Nhân objective 1000 cho phép một replay hoàn tất | `data/benchmarks/alternative_pickup_hotspots/v3/r8_gap_diagnostic_20261129_02/` | Một origin, chưa lưu đầy đủ certificate tất cả stage; chưa đủ mở rộng policy. |
 | Raw/clipped là so sánh mô tả trên cùng sample | `r8_gap_diagnostic_20261129_02/raw_clipped_diagnostic.json` | Một origin, chưa đo spatial dependence hay tác động schedule; không kết luận calibration. |
 
-| Ba origin exploratory/diagnostic có 21/21 constrained schedules khả thi; 42 stage đủ certificate | `data/benchmarks/alternative_pickup_hotspots/v3/r8_gap_diagnostic_20261129_03/`, `r8_exploratory_20261129_01/`, `r8_exploratory_20261129_02/` | VERIFIED trong phạm vi các file audit; 01/05 là diagnostic; 11/05 và 21/05 là exploratory; regret NA. Không chứng minh calibration hay superiority. |
+| Ba origin exploratory/diagnostic có 21/21 constrained schedules khả thi; 42 stage đủ certificate | `data/benchmarks/alternative_pickup_hotspots/v3/r8_gap_diagnostic_20261129_03/`, `r8_exploratory_20261129_01/`, `r8_exploratory_20261129_02/` | VERIFIED trong phạm vi các file audit; 01/05 là diagnostic; 11/05 và 21/05 là exploratory; khi được lập, regret chưa có; hindsight oracle bổ sung sau đó cho riêng 11/05 và 21/05. Không chứng minh calibration hay superiority. |
 
 | Claim | Evidence | Phạm vi / trạng thái |
 |---|---|---|
@@ -120,12 +122,55 @@ Closure `_01` did not update `PAPER_DRAFT.md`; it had no new audited policy evid
 | 14 policy coverage khớp audit đã lưu | `r8_hindsight_oracle_20261130_01/coverage_crosscheck.json` | Sai khác tuyệt đối 0; không phải external audit. Hourly top-K không có regret do feasible set khác. |
 | Joint-day chưa được chọn cho holdout theo CRPS development | `v3/SCENARIO_GATE_DECISION.md`, `r8_boundary_20261130_01/` | Protocol DRAFT, thiếu ngưỡng thực hành và giới hạn width; scenario và policy là hai gate khác nhau. |
 
-## Trạng thái hiện hành sau cập nhật paper — 30/11
+## Snapshot trước C3 focused — trạng thái sau cập nhật paper, 30/11
+
+Phần này ghi lại bản paper trước khi full C3b development run hoàn tất; dòng gate ở đây đã được supersede. Dùng phần **Current C3b full development result** ngay bên dưới và `v3/GAP_DECISION.md` cho trạng thái hiện hành.
 
 - Abstract/§4.2: May F2 coverage/churn và P4−P2 dùng C1–C3 (31 ngày, protocol gốc); §4.4 June F2 dùng C4–C5 (30 ngày, protocol sửa sau khi xem May). Không gộp thành hai holdout độc lập; F0/F3/F4 May D−1 là hồi cứu.
 - Contributions và conclusion: so sánh thực nghiệm theo scope của C1–C5, C9–C11 và `PROTOCOL_HISTORY.md`; không claim novelty, causal, feed hay operational impact.
 - §3.6/4.6: V3 coverage/regret CVaR đã có prototype synthetic; policy coverage-CVaR thăm dò theo `C_STAGE_CLOSURE_20261129_02.md`, chưa là review toán độc lập hay policy validation. May/June dưới R8 simulated.
 - §4.6 Top-10: output hashes của `r8_boundary_20261130_01` khớp; 61 paired rows, joint−independent mean 0,1391478699, joint tốt hơn 26 ngày. Điều này không chứng nhận independent calibrated; 1.098 replay chỉ kiểm daily coverage/width, không xác minh CRPS.
 - §4.6 oracle: output hashes của `r8_hindsight_oracle_20261130_01` khớp; 14 regret rows, 7 mỗi ngày; replay schedule/label bằng `review_saved_oracle.py` khớp. Hai ngày chỉ thăm dò, hindsight chứng chỉ số theo tolerance, không superiority/holdout.
-- Gate: C1 PARTIAL, C2 synthetic PASS, C3a PARTIAL, C3b PARTIAL exploratory, D NO-GO. [Protocol DRAFT và inventory](PLAN_TONG_HOP_V2_V3.md) §12; review chuyên môn đang chờ.
+- Gate tại snapshot trước full development: C1 PARTIAL, C2 synthetic PASS, C3a PARTIAL, C3b PARTIAL exploratory, D NO-GO. Trạng thái này đã supersede; xem bảng current C3b phía dưới và `v3/GAP_DECISION.md`.
+
+## C3 focused sprint — 30/11
+
+| Claim | Evidence | State |
+|---|---|---|
+| P2 candidate switches contain negative realized gains | `c3_decision_20261130_01/candidate_pairs.csv`, `DECISION_RELEVANT_UNCERTAINTY.md` | 22.70% negative; descriptive, not causal |
+| UAS-Q passes synthetic and development integration | 39/39 tests; `c3b_full_20261130_01`, `UAS_Q_VERIFICATION.md` | PASS implementation; calibration and holdout not proven |
+| Joint-day improves boundary CRPS or interval score | `r8_boundary_replay_20261130_01`, `c3a_paired_20261130_01` | NOT SUPPORTED |
+| Nominal MILP improves full-development coverage | `c3b_full_20261130_01`, `c3b_ablation_20261130_01` | Development-only paired evidence |
+| UAS-Q is superior | UAS-Q and ablation reports | NOT SUPPORTED; lower churn/negative-gain, lower coverage than nominal |
+
+## Current C3b full development result — 30/11
+
+| Claim | Evidence | State and limit |
+|---|---|---|
+| Full development policy comparison covers 61 eligible May/June origins and 488 policy-origin rows. | Original run plus cap-corrected metrics in `data/benchmarks/alternative_pickup_hotspots/v3/c3b_hourly_cap_regression_20261130_03/`; [`v3/C3B_FULL_DEVELOPMENT_REPORT.md`](v3/C3B_FULL_DEVELOPMENT_REPORT.md) | CONDITIONAL development validation. Four switching policies were corrected; May/June were already viewed and use simulated R8 availability. Not holdout or external validation. |
+| Nominal MILP has coverage 14.08013%, churn 36.197, mean regret 0.372437 pp; Greedy Cap-2 has 14.05879%, 37.082, 0.393782 pp. | Cap-corrected full metrics and [`v3/C3B_MATCHED_ABLATION.md`](v3/C3B_MATCHED_ABLATION.md) | Matched development comparison is unchanged: coverage delta +0.021345 pp, positive at 46/61 origins. Nominal remains highest in mean coverage and lowest mean regret among frozen policies after correction. This supports the existing method selection only within development; it does not support out-of-sample superiority. Nominal MILP is existing V2/P4, not a V3 novelty. |
+| UAS-Q coverage is 14.01679%, churn 28.754, regret 0.435781 pp, negative-gain fraction 11.618%. | Cap-corrected full metrics; [`v3/C3B_FULL_DEVELOPMENT_REPORT.md`](v3/C3B_FULL_DEVELOPMENT_REPORT.md); [`v3/C3B_MATCHED_ABLATION.md`](v3/C3B_MATCHED_ABLATION.md) | Versus Nominal: −0.063344 pp coverage, +0.063344 pp regret, −7.443 churn additions, −13.828 pp negative-gain. Comparator trade-off, not winner or policy efficacy claim. Supersedes the uncorrected C3b summary. |
+| The hourly-cap fix restores the frozen maximum of two additions per transition without changing objective, forecast, thresholds, initialization, or budget rule. | `audit_c3b_hourly_cap_regression_20261130_03/`; [`v3/STAGE_D_REGRESSION_REPORT.md`](v3/STAGE_D_REGRESSION_REPORT.md) | 242/244 affected policy-origin replays corrected; 937 legacy violations; corrected schedules obey cap 2. Original schedule arrays were not retained, so legacy replay was checked against saved metrics. |
+| C3b gate was promoted from exploratory-only to conditional development validation. | `v3/GAP_DECISION.md`, `SPRINT_STATUS.md`, full-run manifest and audit | Promotion is limited to the completed 61-origin development run. It does not promote C3a, establish independent validation, or open Stage D. |
+
+## Stage C remediation update — 30/11
+
+This dated remediation section records an earlier artifact snapshot and is retained for provenance. Its “36/36” test count is not the current suite count; the current synchronized C2 result is 39/39 as recorded in `v3/GAP_DECISION.md` and `SPRINT_STATUS.md`.
+
+| Claim | Evidence | State |
+|---|---|---|
+| 36/36 V3 tests including NYC integration pass | `c_stage_remediation_20261130_01/test_suite.log`, [integration report](v3/C2_INTEGRATION_TEST_REPORT.md) | PASS synthetic/development integration only |
+| Joint-day is not shown to improve boundary CRPS | [root-cause report](v3/C3A_ROOT_CAUSE_ANALYSIS.md), [calibration report](v3/C3A_CALIBRATION_REPORT.md), `r8_boundary_20261130_01/` | Negative/inconclusive development finding |
+| C1 formulation is mathematically reviewed | [mathematical review](v3/C1_MATHEMATICAL_REVIEW.md), [prior-art update](v3/C1_PRIOR_ART_UPDATE.md) | Self-review/PARTIAL; external expert review absent |
+| Holdout period is ready | [eligibility audit](v3/HOLDOUT_ELIGIBILITY_AUDIT.md), [freeze draft](v3/FREEZE_PROTOCOL_DRAFT.md) | NO-GO; period eligibility and outside viewing unverified |
 - Gói reviewer `release/DETOUR_V3_REVIEW_TOAN_20261130.zip`: 68/68 hashes, 33/33 synthetic tests và replay 14 policy khớp khi giải nén và dùng `.venv` hiện tại. Không xác nhận cài đặt từ mạng sạch; chưa có phản hồi reviewer độc lập.
+
+## Current Stage D evidence — 30/11/2026
+
+| Claim / scope | Evidence | State and limit |
+|---|---|---|
+| D2 July–September locked evaluation completed for 92/92 calendar dates, with schedules committed before target scoring. | `v3/STAGE_D2_RESULTS.md`; `v3/STAGE_D2_EXECUTION_MANIFEST.json`; D2 run result manifest | 368 policy-date results, no date exclusions, 92/92 hindsight-oracle certificates. Descriptive frozen-snapshot evaluation. |
+| Primary Nominal MILP−Greedy Cap-2 pooled coverage difference is +0.02241 pp; +13,314 observed pickup records are covered. | D2 daily rows, pooled contrast and `STAGE_D2_RESULT_MANIFEST.json` | Paired daily difference positive 71/92 and negative 21/92; no statistical-superiority or operational-effectiveness claim. |
+| Secondary policies trade coverage, churn and negative-gain differently. | D2 report and canonical result JSON | UAS-Q and Fixed gain10 do not dominate every metric; descriptive only. |
+
+The original D1 protocol and freeze remain unchanged. The result manifest preserves raw, code, configuration and panel checksums and links to the pre-score schedule commitment. External expert review remains PENDING.

@@ -81,7 +81,7 @@ Dữ liệu không gian quan sát một tháng. Taxi Zone là đơn vị tổng 
 
 Bài nghiên cứu thay thế dùng dữ liệu HVFHV để hỏi: với danh sách chỉ theo dõi 10 vùng mỗi giờ của ngày kế tiếp, có thể giảm số lần thay vùng mà vẫn giữ phần lớn độ phủ lượt đón hay không? Câu hỏi thuộc phân tích không gian–thời gian và có thể đánh giá bằng backtest, độc lập với benchmark Spark join ở Chương 3–4. Mở rộng nhiều máy, chọn chiến lược join và Selective Broadcast vẫn là các hướng hệ thống riêng của DETOUR.
 
-Hướng này được tổ chức thành một lộ trình thống nhất: V2 đánh giá các mô hình dự báo và chính sách chọn vùng đã triển khai; V3 dự kiến khảo sát cấu trúc sai số dự báo để phát triển và kiểm định phương pháp ra quyết định có xét bất định. UAS và DETOUR-R hiện chỉ là ứng viên, chưa được triển khai hoặc chứng minh có độ mới và hiệu quả. Việc tiếp tục phụ thuộc kết quả rà soát nghiên cứu liên quan, tính hợp lệ của dữ liệu tại thời điểm dự báo và các kiểm định được mô tả trong [kế hoạch V2–V3](../alternative_paper/PLAN_TONG_HOP_V2_V3.md).
+Hướng này được tổ chức thành một lộ trình thống nhất: V2 đánh giá các mô hình dự báo và chính sách chọn vùng đã triển khai; V3 khảo sát cấu trúc sai số dự báo và quyết định có xét bất định ở mức prototype/thăm dò. Coverage-CVaR đã có prototype kiểm tra trên synthetic và kết quả exploratory; Regret-CVaR hiện là comparator synthetic, còn UAS chưa được triển khai. Chưa có bằng chứng xác nhận novelty hoặc hiệu quả policy của các phương pháp này. Việc tiếp tục phụ thuộc kết quả rà soát nghiên cứu liên quan, tính hợp lệ của dữ liệu tại thời điểm dự báo và các kiểm định được mô tả trong [kế hoạch V2–V3](../alternative_paper/PLAN_TONG_HOP_V2_V3.md).
 
 ### 5.4.2. Demo dự báo số chuyến đón theo vùng và giờ
 
@@ -106,11 +106,61 @@ Demo dự báo có thể dùng ít vùng để kiểm tra luồng; nghiên cứu
 
 ### 5.4.4. Đánh giá độ phủ và độ ổn định
 
-Nghiên cứu thay thế dùng tỷ lệ chuyến đón quan sát nằm trong danh sách, số vùng mới được thêm giữa các giờ và khoảng cách tới các oracle hồi cứu. Trong kết quả F2 tháng 06, Cap-2 giảm 17,53% số lượt thay so với top-10 mỗi giờ. MILP cùng ngân sách cao hơn Cap-2 0,0124 điểm phần trăm coverage; khoảng bootstrap 95% [−0,0020; 0,0230] bao gồm 0. Tháng 06 được bổ sung và khóa giao thức sau khi xem tháng 05 và sửa lỗi thời điểm hoàn tất chuyến trong lag D-1; do đó đây là đánh giá theo thời gian sau điều chỉnh, không phải holdout độc lập được đăng ký trước toàn bộ nghiên cứu. Diagnostic scenario exploratory trên May/June cho thấy joint-day bao phủ daily total 20–21/26 origin nhưng có khoảng q10–q90 rất rộng. Sau sửa phép tính correlation, within-hour group correlation joint-day là 0,6159–0,6271 so với lịch sử 0,5952; đây chỉ là thống kê mô tả, không xác nhận calibration. Availability và hiệu quả policy cũng chưa được xác minh. Các số liệu là kết quả nghiên cứu riêng trên snapshot; số vùng thay không đại diện số xe điều động. Giả định dữ liệu lịch sử sẵn có tại origin, tính đầy đủ của nguồn và giới hạn được trình bày trong [bản thảo alternative paper](../alternative_paper/PAPER_DRAFT.md).
+Nghiên cứu thay thế đo hai khía cạnh riêng: tỷ lệ pickup quan sát được trong danh sách (coverage) và số zone mới được thêm giữa các giờ (churn). Trên May với forecast F2, Cap-2 giảm churn 15,71% so với chọn top-10 từng giờ (1.164 so với 1.381 lần thêm zone), đồng thời coverage thấp hơn 0,0298 điểm phần trăm. MILP matched có coverage cao hơn Cap-2 0,0270 điểm phần trăm trong mẫu May. Trên June, Cap-2 giảm churn 17,53% (1.087 so với 1.318); coverage thấp hơn 0,0083 điểm phần trăm. MILP matched cao hơn Cap-2 0,0124 điểm phần trăm, nhưng khoảng bootstrap 95% [−0,0020; 0,0230] chứa 0. Vì vậy, kết quả June chưa phân định được khác biệt coverage giữa hai policy.
+
+June được chạy sau khi đã xem May và sau khi sửa quy tắc availability cho lag D−1. Đây là đánh giá theo thời gian sau điều chỉnh, không phải holdout độc lập được đăng ký trước toàn bộ nghiên cứu. Hai tháng cho thấy Cap-2 giảm churn trong các snapshot đã đo, nhưng chưa đạt mục tiêu giảm churn 20%; số lần thêm zone cũng không đại diện số xe điều động. Các kết quả chi tiết và khoảng bất định được trình bày trong [bản thảo Alternative Paper](../alternative_paper/PAPER_DRAFT.md).
 
 Trong bước nghiên cứu tiếp theo, có thể phân tích sự phụ thuộc theo không gian và thời gian của sai số dự báo, độ ổn định của hotspot và lợi ích thực tế khi thay vùng. Nếu dữ liệu cho phép, các phân tích này sẽ làm cơ sở đề xuất và đối chiếu phương pháp chọn vùng có xét bất định dưới cùng các ràng buộc với V2. Tháng 05 và tháng 06 đã được xem, vì vậy chỉ dùng để phát triển hoặc phân tích khám phá V3; đánh giá xác nhận cần một giai đoạn dữ liệu mới chưa sử dụng và protocol được khóa trước.
 
-### 5.4.5. Dữ liệu không gian và ranh giới CRZ
+### 5.4.5. Thăm dò scenario và quyết định có xét rủi ro
+
+V3 kiểm tra xem cách lấy mẫu scenario theo cả ngày (joint-day) có mô tả tốt hơn đối chứng lấy mẫu độc lập từng zone–giờ (independent-cell) đối với các zone cạnh ranh giới top-10 hay không. Phép chấm dùng forecast F2-R8, 28 ngày residual đủ điều kiện, 100 scenario và 61 ngày May/June đã xem. R8 là giả định mô phỏng thời điểm dữ liệu sẵn có, không phải timestamp nhận feed đã xác minh.
+
+**Bảng 5.3. Chất lượng scenario quanh ranh giới Top-10 trên 61 ngày đã xem**
+
+| Phương pháp scenario | CRPS chênh nhu cầu quanh hạng 10 ↓ | Ngày bao phủ tổng pickup trong khoảng q10–q90 | Độ rộng trung bình khoảng tổng ngày (chuyến) |
+|---|---:|---:|---:|
+| Independent-cell | 34,9475 | 8,74% | 4.965 |
+| Joint-day | 35,0867 | 69,95% | 79.356 |
+
+CRPS được tính cho chênh lệch pickup giữa các cặp zone hạng 8–10 và 11–13 theo forecast, rồi gộp theo ngày. Joint-day có CRPS cao hơn independent-cell 0,1391 pickup/cặp-giờ và tốt hơn ở 26/61 ngày; do đó kết quả chính không cho thấy joint-day dự báo chênh lệch tốt hơn trong tập development này. Joint-day bao phủ tổng pickup ngày thường xuyên hơn, nhưng khoảng dự báo trung bình rộng hơn khoảng 16 lần. Hai chỉ số này mô tả trade-off giữa độ bao phủ và độ rộng; không xác nhận phương pháp nào được calibration hoặc hữu ích hơn cho policy. Chi tiết protocol và giới hạn nằm trong [quyết định gate scenario](../alternative_paper/v3/SCENARIO_GATE_DECISION.md).
+
+Prototype Coverage-CVaR kết hợp coverage scenario trung bình với coverage ở phần đuôi thấp. Với lịch lựa chọn zone x và coverage C_s(x) trong scenario s, lower-tail CVaR được định nghĩa như sau:
+
+$$
+C_s(x)=\frac{\sum_{t,z} y_{s,t,z}x_{t,z}}{D_s},\qquad
+L_\alpha(x)=\max_\eta\left[\eta-\frac{1}{\alpha}\sum_s p_s\max\left(\eta-C_s(x),0\right)\right].
+$$
+
+Trong đó y là pickup của scenario, D_s là tổng pickup scenario (phải dương), p_s là xác suất scenario, α là xác suất phần đuôi thấp và λ là trọng số rủi ro. Mục tiêu prototype là:
+
+$$
+\max_x\ (1-\lambda)\sum_s p_s C_s(x)+\lambda L_\alpha(x),
+$$
+
+với cùng số zone được chọn, khởi tạo, giới hạn thay đổi mỗi giờ và ngân sách ngày. Tối ưu trên scenario không bảo đảm coverage thực tế cao hơn. Regret-CVaR hiện chỉ là comparator đã kiểm tra trên synthetic; UAS chưa được triển khai. Vì vậy các công thức và test prototype là nền cho hướng nghiên cứu tiếp, không phải bằng chứng novelty hoặc hiệu quả trên NYC.
+
+Một hindsight oracle đã được giải cho hai lịch exploratory đã lưu ngày 11/05 và 21/05. Với từng ngày, oracle tối đa hóa pickup thực tế theo cùng K=10, khởi tạo, cap=2 và ngân sách ngày của policy constrained. Regret tính bằng điểm phần trăm:
+
+$$
+\operatorname{Regret}_{d}(\pi)=100\times\left[\operatorname{Coverage}_{d}(\text{oracle})-\operatorname{Coverage}_{d}(\pi)\right].
+$$
+
+**Bảng 5.4. Regret hindsight của các policy có cùng ràng buộc trên hai ngày exploratory**
+
+| Policy có ràng buộc | Regret 11/05 (điểm %) | Regret 21/05 (điểm %) |
+|---|---:|---:|
+| Greedy Cap-2 | 0,3908 | 0,5683 |
+| Lookahead-3 | 0,4246 | 0,5492 |
+| Nominal MILP | 0,3691 | 0,5752 |
+| Mean-scenario raw28 | 0,2917 | 0,5563 |
+| Coverage-CVaR raw28 | 0,2779 | 0,5668 |
+| Mean-scenario scale21 | 0,2965 | 0,5410 |
+| Coverage-CVaR scale21 | 0,2978 | 0,5518 |
+
+Các nghiệm có certificate số theo tolerance và coverage được đối chiếu lại với audit đã lưu. Đây là hindsight trên hai ngày development đã xem, không phải đánh giá holdout; không dùng hai ngày này để xếp hạng hoặc chọn policy. Hourly top-10 không xuất hiện trong bảng regret do khác tập ràng buộc khả thi. Trạng thái hiện tại là C1 PARTIAL, C2 PASS trên synthetic, C3a PARTIAL, C3b PARTIAL ở mức exploratory và Chặng D NO-GO. Cần review toán độc lập, căn cứ thực tế cho tiêu chí adequacy của scenario và một kỳ chưa xem với protocol khóa trước nhãn trước khi đưa ra kết luận xác nhận. Xem [điểm đọc hiện hành](../alternative_paper/v3/GAP_DECISION.md) và artifacts của [hindsight oracle](../../../data/benchmarks/alternative_pickup_hotspots/v3/r8_hindsight_oracle_20261130_01/).
+
+### 5.4.6. Dữ liệu không gian và ranh giới CRZ
 
 Dùng polygon Taxi Zone để minh họa các vùng **đón khách** được chọn theo giờ và những giờ mất nhiều độ phủ. Tầng Gold **trả khách** có thể mở rộng theo tháng như một phân tích mô tả riêng, với mật độ chuẩn hóa theo diện tích và số giờ quan sát. Đánh giá tác động của ranh giới thu phí cần kỳ trước/sau, cách gán mức tiếp xúc và nhóm đối chứng phù hợp; không suy từ bản đồ hoặc kết quả chọn vùng.
 
@@ -121,3 +171,5 @@ Dùng polygon Taxi Zone để minh họa các vùng **đón khách** được ch
 Các phép đo cho thấy giảm lệch tác vụ có thể đi kèm thời gian thực thi cao hơn. Chiến lược Spark tự chọn cho kết quả nhanh nhất trong phiên S3 khi bảng OD có thể broadcast. Kết luận áp dụng trong phạm vi workload, cụm và giao thức đã đo.
 
 Hướng mở rộng gần nhất là dự báo lượt đón theo vùng–giờ và kiểm tra mức đánh đổi giữa độ phủ lượt đón với số lần thay vùng theo dõi. Kiểm chứng chiến lược nối trên workload đa dạng hơn, chạy nhiều máy và đánh giá tác động chính sách là các hướng riêng, cần dữ liệu và thiết kế thực nghiệm phù hợp.
+
+Với hướng Alternative Paper, kết quả hiện có cho thấy Cap-2 giảm churn trên hai snapshot đã đánh giá, nhưng chưa thiết lập hiệu quả ngoài mẫu. Phần scenario và CVaR mới ở mức prototype/thăm dò; chưa có căn cứ để tuyên bố calibration, novelty hoặc một policy có thể triển khai. Các claim này chỉ được nâng mức khi hoàn tất gate nghiên cứu và có kỳ đánh giá mới được khóa trước khi xem nhãn.

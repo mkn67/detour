@@ -1,6 +1,6 @@
 # DETOUR — Kế hoạch thống nhất Alternative Paper V2 → V3
 
-**Cập nhật:** 29/11/2026 · **Phạm vi:** hướng nghiên cứu độc lập từ mục 5.4; không thay thế Chương 3–4 hoặc các hướng phát triển hệ thống khác.
+**Cập nhật:** 30/11/2026 · **Phạm vi:** hướng nghiên cứu độc lập từ mục 5.4; không thay thế Chương 3–4 hoặc các hướng phát triển hệ thống khác. Trạng thái/gate hiện hành được quyết định duy nhất tại [GAP_DECISION.md](v3/GAP_DECISION.md); các snapshot lịch sử trong plan này không ghi đè trạng thái đó.
 
 **Mục tiêu chung:** dự báo lượt đón ghi nhận theo Taxi Zone và giờ, rồi chọn danh sách top-K cho ngày kế tiếp dưới giới hạn thay đổi. Dùng V2 làm nền thực nghiệm và đối chứng; khảo sát V3 để xác định liệu đặc điểm sai số dự báo có thể dẫn tới một phương pháp ra quyết định có cơ sở toán học và đóng góp rõ ràng hay không. Không mặc định V3 mới hơn hay hiệu quả hơn.
 
@@ -9,10 +9,12 @@
 | Nội dung | V2 — nền thực nghiệm | V3 — hướng nghiên cứu phương pháp |
 |---|---|---|
 | Câu hỏi | Đánh đổi coverage và số lần thay vùng; so sánh dự báo và chính sách chọn. | Có thể cải thiện quyết định khi xét cấu trúc sai số và bất định dự báo hay không? Tính khác biệt về phương pháp là gì? |
-| Tình trạng | Đã xây dựng và kiểm toán trong phạm vi artifact; bản thảo ở mức review nội bộ. | Mới là đề xuất; chưa có kết quả hay phương pháp được chứng minh. |
+| Tình trạng | Đã xây dựng và kiểm toán trong phạm vi artifact; bản thảo ở mức review nội bộ. | Có prototype, diagnostics scenario và C3b full-development comparison; C3b conditional development validation, chưa có kết quả holdout hay phương pháp mới được chứng minh. |
 | Phương án | Forecast F0–F4; hourly top-K, greedy, lookahead, MILP, hindsight oracle. | Kế thừa đối chứng V2; khảo sát UAS và DETOUR-R nếu dữ liệu và literature ủng hộ. |
 | Đánh giá | Coverage, churn, regret/oracle, bootstrap, chẩn đoán solver, audit. | Thêm kiểm tra residual, calibration scenario, lower-tail coverage, downside regret và chi phí tính toán. |
 | Sử dụng May/June | Phiên V2 cần đọc đúng lịch sử protocol. | Đều đã xem, chỉ dùng phát triển hoặc khám phá, không phải holdout mới. |
+
+> **Trạng thái sau C3 focused — 30/11/2026:** Phần so sánh policy C3b đã chạy trên 61 origin/488 policy-origin rows. Nominal MILP là primary trong development, UAS-Q là comparator đánh đổi coverage để giảm churn/negative-gain. C3b được ghi **CONDITIONAL development validation**, không phải holdout. C3a không chọn joint-day làm primary; C1 PARTIAL, C2 39/39 PASS trong phạm vi synthetic/development integration, Stage D NO-GO. Dùng [`v3/GAP_DECISION.md`](v3/GAP_DECISION.md) làm trạng thái duy nhất; các checklist dưới đây là lịch sử/kế hoạch còn lại, không thể ghi đè gate.
 
 Một storyline: **dữ liệu → dự báo → chọn vùng ổn định → phân tích hạn chế của quyết định → xây dựng và kiểm chứng phương pháp ứng viên**. Forecast F0–F4 đo nhu cầu ghi nhận chứ không đo nhu cầu bị bỏ lỡ. Churn là số vùng thêm vào danh sách giữa giờ, không phải số xe điều động.
 
@@ -26,7 +28,7 @@ Một storyline: **dữ liệu → dự báo → chọn vùng ổn định → p
 
 ## 3. Câu hỏi nghiên cứu thống nhất
 
-Các câu hỏi V2 đã được xem dữ liệu và vẫn thuộc phạm vi bản thảo V2; các câu hỏi V3 dưới đây là **dự kiến**, chưa được freeze thành protocol xác nhận.
+Các câu hỏi V2 đã được xem dữ liệu và vẫn thuộc phạm vi bản thảo V2. Câu hỏi V3 đã được khảo sát bằng development May/June; đây là phân tích phát sinh sau khi xem dữ liệu, không được freeze thành protocol xác nhận.
 
 1. **Forecast–decision:** Khi giữ chính sách và điều kiện đánh giá, sai số dự báo thay đổi liên quan thế nào tới coverage và regret của quyết định?
 2. **Stability trade-off:** Giới hạn thay vùng đánh đổi coverage và churn ra sao trên cùng forecast và tập thời gian?
@@ -183,26 +185,15 @@ Thời lượng dưới đây là **ước lượng ngày công thực làm vi�
 - Đánh giá paired daily coverage/churn, constrained regret và lower-tail outcome; định nghĩa chính xác cách tính, block CI và xử lý multiple comparisons. Đây là validation/exploratory, không lấy làm holdout.
 - **Gate C3:** đầy đủ artifact, baselines và diagnostic, không leakage, CI/tail sample size được báo. Nếu hiệu ứng không rõ hoặc không ổn định, báo không phân định; không tuning theo kỳ test để cứu kết quả.
 
-## 9.4 Chặng D — Đánh giá ngoài mẫu và paper chung (ước tính 2–5 ngày công, chưa tính chờ dữ liệu)
+## 9.4 Chặng D — đánh giá ngoài mẫu và paper chung
 
-### D1. Chọn và khóa holdout mới — 0,5–1 ngày
+Protocol tại [kế hoạch Chặng D](v3/FREEZE_PROTOCOL_DRAFT.md), trạng thái tại [Stage D Readiness](v3/STAGE_D_READINESS.md). Đề xuất sau C3 focused dùng Nominal MILP/P4 so với Greedy Cap-2/P2 trên cùng forecast và ngân sách. UAS-Q và Fixed gain10 là các đối chứng phụ.
 
-- Tìm kỳ chưa xem và đủ dữ liệu; chỉ kiểm tra metadata/tính sẵn có trước freeze, không xem label/outcome để chọn kỳ, feature hay phương pháp. Không mặc định tháng 07 đã có hoặc dùng được.
-- Freeze forecast/model, thông tin nguồn và cutoff, hypotheses, comparator, target, primary comparison, α/λ, seed, công thức, xử lý missing, CI và kế hoạch thống kê. Lưu bản protocol và hash trước khi đọc nhãn holdout.
-- **Gate D1:** có kỳ mới, chronology và nguồn dữ liệu hợp lệ. Nếu thiếu, ghi `NO-GO independent holdout`; hoàn tất review exploratory mà không đợi vô hạn hoặc trình bày June là holdout V3.
-
-### D2. Đánh giá và audit — 1–2 ngày
-
-- Chỉ chạy sau D1: xuất forecast trước labels; sinh schedule, lưu manifest, scenario provenance, solver status/gap và thời gian; ghép nhãn chấm sau. Không điều chỉnh protocol theo kết quả.
-- Đối chiếu schedule/coverage/churn/oracle, tái tính paired CI và claim matrix; báo số observation trong tail, điểm ước lượng, khoảng bất định, mọi thất bại và giới hạn.
-- **Gate D2:** checks PASS và bằng chứng traceable; không yêu cầu V3 thắng mới được công bố nội bộ. Sai lệch hoặc missing quan trọng làm dừng claim liên quan.
-
-### D3. Paper thống nhất và release — 1–2 ngày
-
-- Sửa bản thảo theo kết quả thực: V2 empirical results riêng; V3 methodology, tests, results và limits chỉ chuyển từ đề xuất sang đã thực hiện khi có artifact tương ứng. Nếu V3 dừng, giữ đề xuất hoặc nêu kết quả âm; không khẳng định novelty/superiority tự động.
-- Cập nhật claim–evidence matrix, references, figures, protocol history, status, changelog, reproducibility và mục 5.4 liên quan; venue format khi biết. Mỗi câu kết luận chính có nguồn và phạm vi.
-- Tạo package mới không ghi đè v10, checksum, kiểm giải nén và chạy lại các checks phù hợp. Ghi rõ raw/Silver có được kèm hay không và phần nào không tái lập được.
-- **Gate D3:** review độc lập, checklist, test và nguồn đạt mức venue yêu cầu; blocker được xử lý hoặc giới hạn claim tương ứng. Nếu chưa đạt, đánh dấu bản review, không đóng băng bản nộp.
+| Bước | Điều kiện và đầu ra |
+|---|---|
+| D1 — Xác minh kỳ và khóa thiết kế | Kiểm metadata và lịch sử kỳ 07–09/2026. Khóa phép đo, quy tắc thiếu/lỗi, phạm vi suy luận và manifest trước nhãn. D1 hiện NO-GO. |
+| D2 — Chạy và audit | Sau khi D1 GO, lưu forecast/lịch trước nhãn. Chấm coverage và churn, hậu kiểm regret bằng oracle có certificate, ghi toàn bộ ngày và lỗi. |
+| D3 — Paper và gói tái lập | Cập nhật claim–evidence theo kết quả đã audit. Bàn giao giao thức, mã, hash, hướng dẫn và giới hạn của dữ liệu nguồn. |
 
 ## 9.5 Ưu tiên ngay và phân công gợi ý
 
@@ -221,7 +212,7 @@ Không chạy benchmark Spark lớn, không thay Chương 1–4, không dùng d�
 
 # 10. Lộ trình tiếp theo sau chặng C — cập nhật 29/11/2026
 
-**Cập nhật sau R8 development run `r8_development_20261129_01`:** information set F2-R8, residual history, scenario, one-origin policy smoke và implementation replay riêng đã được thực thi xuyên suốt; đây không phải external audit. C1 vẫn PARTIAL; C2 PASS synthetic với 30/30 tests; C3a PARTIAL; C3b NO-GO cho pilot mở rộng sau khi MIP gap vượt tolerance ở origin đầu. May/June đã xem; R8 là giả định mô phỏng, không phải feed receipt; Stage D vẫn NO-GO. Báo cáo hiện hành: `v3/C_STAGE_CLOSURE_20261129_02.md`. Chi tiết artifact và giới hạn tại run manifest mới.
+**Snapshot lịch sử 29/11 sau R8 development run `r8_development_20261129_01` (đã được trạng thái 30/11 supersede):** information set F2-R8, residual history, scenario, one-origin policy smoke và implementation replay riêng đã được thực thi xuyên suốt; đây không phải external audit. C1 vẫn PARTIAL; C2 PASS synthetic với 30/30 tests; C3a PARTIAL; C3b NO-GO cho pilot mở rộng sau khi MIP gap vượt tolerance ở origin đầu. May/June đã xem; R8 là giả định mô phỏng, không phải feed receipt; Stage D vẫn NO-GO. Báo cáo hiện hành: `v3/C_STAGE_CLOSURE_20261129_02.md`. Chi tiết artifact và giới hạn tại run manifest mới.
 
 **Snapshot trước follow-up:** correlation cross-group của run `_01` bị superseded; run `_02` theo protocol `_03` vẫn là evidence cũ hợp lệ trong phạm vi của nó. Không mặc định một kỳ mới hoặc feed vận hành đã tồn tại.
 
@@ -285,9 +276,9 @@ Không chạy benchmark Spark lớn, không thay Chương 1–4, không dùng d�
 | Hạng mục | Đã có | Việc còn lại |
 |---|---|---|
 | C1 | Formulation, self-review, second-agent review đã ghi và đối chiếu prior art bounded. | Reviewer toán chuyên môn độc lập; xử lý bất đồng và giữ giới hạn novelty. |
-| C2 | Prototype, synthetic pilot `_04`, 30/30 tests PASS và R8 no-lookahead regressions. | Nếu code đổi, tái chạy suite và lưu run mới; chưa có blocker validity test đã xác nhận. |
+| C2 | Prototype và suite 39/39 test PASS, gồm synthetic và development integration. | Không suy rộng sang quy mô production hoặc review solver độc lập; xem điểm đọc hiện hành `v3/GAP_DECISION.md`. |
 | C3 scenario | Protocol `_03`/run `_02`; protocol R8 development mới, 61 origin, 549 rows, 9.120 interval comparisons replayed. | C3a PARTIAL: practical adequacy criterion có căn cứ, replay score/dependence liên quan và data/inference đủ; chưa claim calibrated. |
-| C3 policy | Engineering smoke NYC một origin (8 schedules) audit PASS; expansion dừng ở solver gap vượt tolerance. | C3b NO-GO cho pilot mở rộng; giải quyết solver gate bằng protocol có lý do trước kết quả, không nới tolerance hậu nghiệm. |
+| C3 policy | Run `c3b_full_20261130_01`: 61 origin, 488 policy-origin rows; paired ablation và certificate/audit tương ứng. | C3b CONDITIONAL development validation, không phải holdout/ngoài mẫu. Nominal MILP development-primary; UAS-Q comparator; không claim winner ngoài mẫu. Xem `v3/GAP_DECISION.md`. |
 
 ## C1 — Review độc lập và khóa đối chứng
 
@@ -316,14 +307,14 @@ Không chạy benchmark Spark lớn, không thay Chương 1–4, không dùng d�
 
 **Đầu ra:** protocol mới, `SCENARIO_GATE_DECISION.md`, run/audit mới. **GO pilot có điều kiện:** tiêu chí pilot định trước được đáp ứng, tính đúng/no-lookahead/feasibility được kiểm, R8 ghi rõ, chi phí giới hạn. **PARTIAL:** tính được metrics nhưng thiếu tiêu chí hoặc lực mẫu. **NO-GO:** leakage, input lỗi hoặc scenario không phù hợp mục đích đã khóa. Không thay đổi nhãn GO sau khi thấy kết quả.
 
-## C3b — Pilot policy exploratory, chỉ sau C3a
+## C3b — Kết quả full development và giới hạn còn lại
 
 1. Khóa trước tối đa hai ứng viên, baselines, split, origin, metrics và tiêu chí thực hành. So greedy cap, lookahead, nominal MILP và mean-scenario; thêm coverage-CVaR nếu được gate. Nếu dùng UAS cần gain-only threshold, pairing và residual eligibility được chốt. Hourly top-K khác feasible set, oracle dùng nhãn chỉ để chấm hậu kiểm.
 2. Tất cả policy constrained dùng cùng forecast, zone universe, K, init, cap, budget có sẵn trước origin và cùng giờ. Sử dụng data May/June dưới R8 chỉ là exploratory; không coi đó là holdout mới hoặc evidence production.
 3. Chạy pilot nhỏ, dừng ở timeout/validation failure theo protocol; lưu forecast, scenario provenance, lịch, solver status/gap, số oracle solves, runtime main/oracle, coverage, churn, regret và tail metrics. Không yêu cầu ứng viên thắng.
 4. Tái tính độc lập từ schedule/labels; kiểm no-lookahead, same feasible set, rounding, missing, hashes và status. Báo số ngày, sự phụ thuộc, bất định và giới hạn multiple comparisons. Không chọn phương án dựa trên pilot rồi gọi cùng kỳ là xác nhận.
 
-**Đầu ra:** protocol, metrics, schedules, solver logs, audit và `POLICY_PILOT_REPORT.md`. Nếu C3a chưa GO, giữ C3b NO-GO, không ép chạy policy để tạo kết quả.
+**Đầu ra đã có:** protocol/run manifest, metrics, schedules, solver certificates, audit, full-development report, matched ablation, UAS-Q verification and method selection. Run `c3b_full_20261130_01` covers 61 viewed May/June origins and 488 policy-origin rows. C3b is **CONDITIONAL development validation**: the comparison and implementation checks are complete for this development scope, while independent validation, unseen-period evidence, feed receipt and external review remain unavailable. Do not reopen C3b merely to find a winner; any new run requires a separately justified protocol. Stage D stays NO-GO until period and protocol gates pass.
 
 ## Đóng chặng C và bàn giao sang D
 
@@ -332,38 +323,28 @@ Không chạy benchmark Spark lớn, không thay Chương 1–4, không dùng d�
 - **GO D:** protocol, code/config/input hashes, nguồn dữ liệu, policy, primary outcome, seed và assumptions được khóa trước khi xem nhãn của kỳ mới; có kỳ dữ liệu đủ điều kiện, solver và scenario phù hợp mục đích, no-lookahead và review cần thiết hoàn thành.
 - **NO-GO D:** không có kỳ chưa xem, thiếu validity cần thiết hoặc chưa khóa protocol. Vẫn có thể hoàn thiện V2 empirical paper và báo V3 như nghiên cứu thăm dò. Nếu nghiên cứu theo R8 thì mô tả rõ giả định; receipt/completeness cần bằng chứng riêng cho claim vận hành.
 
-**Trạng thái thực hiện:** protocol và run R8 development mới đã tạo; issue matrix, scenario diagnostics, one-origin smoke và implementation replay riêng được tổng hợp trong `v3/C_STAGE_CLOSURE_20261129_02.md` (không phải external audit). Expansion đã dừng theo solver gate, không có pilot C3b nhiều origin. Việc tiếp theo là giải quyết blocker solver theo protocol mới nếu có căn cứ, giữ C1/C3a PARTIAL và không mở Stage D trước khi có kỳ chưa xem. Không chạy benchmark Spark lớn, không mở V4, không bổ sung forecasting model hoặc công thức thứ năm.
+**Snapshot lịch sử 29/11:** protocol/run R8, issue matrix, scenario diagnostics, one-origin smoke và implementation replay được tổng hợp trong `v3/C_STAGE_CLOSURE_20261129_02.md` (không phải external audit). Expansion ban đầu đã dừng theo solver gate. Sau đó có replay kỹ thuật, hai ngày exploratory và hindsight oracle 30/11; tham khảo [GAP_DECISION.md](v3/GAP_DECISION.md) cho trạng thái hiện hành. Không mở Stage D trước khi xác minh kỳ chưa xem và freeze protocol. Không chạy benchmark Spark lớn, không mở V4, không bổ sung forecasting model hoặc công thức thứ năm.
 
 ### Trạng thái kỹ thuật bổ sung C3b (29/11)
 Origin 01/05 đã được replay với objective scale 1000 và có 8 schedule; audit khả thi đạt cho 7 policy constrained. Chưa coi gate mở rộng đạt: thiếu lưu đủ certificate các stage thành công và nominal/oracle V2 có tie-break trước kiểm gap của caller. Cần wrapper V3 riêng, test và replay có diagnostics đầy đủ; giữ calibration và holdout NO-GO. Xem `v3/C_STAGE_CLOSURE_20261129_02.md`.
 
-**Trạng thái C3b mới hơn:** Replay 03 cùng hai origin 11/05 và 21/05 đã hoàn tất sau khi bổ sung kiểm certificate trước tie-break trong mã riêng V3; 21/21 constrained schedules khả thi. Báo exploratory, regret NA và C3a chưa calibrated; C3b PARTIAL, không mở D. Chi tiết và artifact ở cuối `v3/C_STAGE_CLOSURE_20261129_02.md`.
+**Snapshot kỹ thuật 29/11, được cập nhật sau đó:** Replay 03 cùng hai origin 11/05 và 21/05 đã hoàn tất; 21/21 constrained schedules khả thi. Khi ghi snapshot này regret còn NA. Hindsight oracle ngày 30/11 đã bổ sung regret cho hai ngày; xem `v3/GAP_DECISION.md` và `v3/SCENARIO_GATE_DECISION.md` để biết trạng thái hiện hành.
 
-**Bước tiếp theo sau chẩn đoán C3a (30/11):** [Run chấm chênh lệch quanh Top-K](v3/SCENARIO_GATE_DECISION.md#protocol-chấm-chênh-lệch-nhu-cầu-quanh-top-k--30112026) chưa cho lý do ưu tiên joint-day theo điểm chính. Giữ independent-cell làm đối chứng; trước kỳ chưa xem, chốt mức cải thiện có ý nghĩa cho CRPS chênh lệch, giới hạn bao phủ/độ rộng của tổng ngày và phương án bất định theo ngày. Không mở thêm pilot policy để giải quyết câu hỏi scenario. Nếu giữ regret trong phạm vi nghiên cứu, hindsight oracle có thể được kiểm riêng trên hai lịch pilot đã có; vẫn cần cùng feasible set và certificate.
+**Bước tiếp theo hiện hành:** boundary score trên [run Top-K](v3/SCENARIO_GATE_DECISION.md#protocol-chấm-chênh-lệch-nhu-cầu-quanh-top-k--30112026) chưa cho thấy lợi thế CRPS của joint-day; hindsight oracle đã được chạy cho hai lịch pilot 11/05 và 21/05, có certificate cùng feasible set và regret trong hai ngày đã xem. Không mở thêm policy run để biến kết quả này thành validation. Chặng D vẫn bị chặn bởi kỳ chưa xem, ngưỡng thực tế/độ rộng và freeze trước nhãn; xem `v3/GAP_DECISION.md`.
 
-### 30/11 — draft scenario decision và hindsight oracle hai ngày
+### 30/11 — draft scenario decision và hindsight oracle hai ngày (snapshot before C3 focused)
 
-Protocol hiện hành ở `v3/SCENARIO_GATE_DECISION.md`: independent-cell đối chứng, joint-day ứng viên, CRPS chênh hạng 8–10/11–13 theo ngày; coverage và width tổng ngày báo riêng. Chưa có cơ sở ngưỡng thực hành/width, nên DRAFT; không đọc holdout. Hindsight oracle trên hai lịch 11/05, 21/05 có certificate và regret của 7 policy constrained, lưu `r8_hindsight_oracle_20261130_01`; hourly top-K khác feasible set được loại. Hai ngày chỉ mô tả, không chọn policy; C3a/C3b PARTIAL, D NO-GO.
+Protocol scenario giữ independent-cell làm đối chứng, joint-day là ứng viên; kết quả 61 ngày không ủng hộ joint-day theo CRPS chính. Hindsight oracle trên hai lịch 11/05, 21/05 có certificate và regret cho 7 policy constrained, lưu `r8_hindsight_oracle_20261130_01`; hourly top-K khác feasible set được loại. Trạng thái C3b trong snapshot này đã được supersede bởi full development run; xem `v3/GAP_DECISION.md`.
 
-## 12. Chặng D — inventory và protocol trước nhãn, DRAFT 30/11
+## 12. Chặng D — kiểm kê dữ liệu trước khi khóa kỳ
 
-**Quyết định: NO-GO.** Không có kỳ mới được xác minh chưa xem, chưa có ngưỡng scenario có căn cứ hoặc review toán độc lập. Không tạo freeze manifest chính thức và không mở/chấm nhãn kỳ mới trong lượt này. Bảng dưới chỉ dựa trên tên file trong `data/raw/`, manifest và [lịch sử protocol](PROTOCOL_HISTORY.md), không đọc nhãn kỳ ứng viên.
+| Kỳ | Bằng chứng dùng dữ liệu | Trạng thái |
+|---|---|---|
+| 01–03/2026 | Pilot/phát triển và huấn luyện V2, lịch sử R8 | Đã dùng |
+| 04/2026 | Validation chọn forecast và ablation | Đã dùng |
+| 05/2026 | V2 evaluation, V3 development | Đã xem |
+| 06/2026 | V2 evaluation sau sửa availability và sau khi xem May, V3 development | Đã xem |
+| 07–09/2026 | Có tên tệp Raw trong repo. Lịch sử ngoài repo chưa xác minh. | Ứng viên, chưa đủ căn cứ mở |
+| Sau 09/2026 | Chưa có nguồn ứng viên được xác minh trong kiểm kê hiện tại | Chưa xác minh |
 
-| Kỳ | Metadata nguồn trong repo | Lịch sử sử dụng được ghi | Điều kiện kỳ chưa xem cho V3 |
-|---|---|---|---|
-| 01/2026 | Raw tháng 01, Silver/panel Jan–May | Pilot V2 và dữ liệu phát triển/training | Không đủ: đã dùng. |
-| 02–03/2026 | Raw tháng 02–03, Silver/panel Jan–May | Phát triển/training V2, history R8 V3 | Không đủ: đã dùng; 08/03 thiếu giờ DST theo quy tắc panel. |
-| 04/2026 | Raw tháng 04, Silver/panel Jan–May | Validation chọn forecast; ablation hậu kiểm sau June | Không đủ: nhãn đã dùng. |
-| 05/2026 | Raw tháng 05, Silver/panel Jan–May | V2 đánh giá đầu; V3 development/diagnostics/policy | Không đủ: đã xem. |
-| 06/2026 | Raw tháng 06, June panel/manifest | V2 đánh giá sau sửa D−1 và sau xem May; V3 development | Không đủ cho holdout V3; không phải protocol đăng ký trước toàn nghiên cứu. |
-| Sau 06/2026 | Không thấy file `fhvhv_tripdata_2026-07` đến `2026-12` trong `data/raw/` khi liệt kê tên | Chưa có manifest sử dụng trong hồ sơ đã rà; tính khả dụng, provenance và lịch sử xem ở ngoài repo **chưa xác minh** | Không kỳ nào được xác nhận; cần metadata nguồn, kiểm tra lịch sử thực tế với tác giả trước khi chọn. Không khẳng định dữ liệu không tồn tại ở nơi khác. |
-
-### Khung protocol trước nhãn — chưa freeze
-
-1. **Kỳ/origin:** chọn kỳ thật sự sẵn có và xác minh chưa xem theo lịch sử tác giả; chỉ dùng metadata trước freeze. Ghi danh sách ngày đủ 24 giờ × 263 zone và quy trình xác định eligibility không dùng nhãn kỳ đánh giá. Đối với ngày target, chỉ phát hiện thiếu target sau khi freeze và ghi loại theo rule; không chọn ngày theo outcome. DST, ngày thiếu giờ, cold start, thiếu forecast/residual, duplicate hoặc input không hợp lệ được ghi lý do; không điền zero thay missing, không impute bí mật.
-2. **Availability:** trên nhánh mô phỏng R8, forecast F2-R8 dùng D−14/21/28/35 và residual history chỉ dùng nhãn d với d+8≤D; giả định này không phải receipt feed. Mọi feature/snapshot, kể cả OD, init/budget, phải có trước origin. Nếu muốn claim vận hành, cần timestamp receipt/completeness được xác minh riêng; chưa có thì chỉ báo mô phỏng.
-3. **Scenario:** candidate joint-day và baseline independent-cell, cùng F2-R8, 28 residual days, 100 scenario và 3 seed root 20261129/20261209/20261219 cộng index origin được cố định trước; clip âm về zero, log clipping, history và failures. Chọn 9 cặp forecast-ranked 8–10 × 11–13 theo giờ với tie ID trước nhãn. Primary là CRPS chênh pickup/cặp-giờ, trung bình các cặp–giờ và seed trong ngày, paired joint-minus-independent theo ngày. Secondary là daily-total q10–q90 coverage và width, báo riêng.
-4. **Policy:** đây là gate khác, không suy từ scenario CRPS. Trước kỳ mới phải khóa có chạy hay không; ứng viên coverage-CVaR và baseline mean-scenario/greedy/nominal, `K=10`, init forecast top-10 giờ đầu, hourly additions cap=2, budget số additions của greedy từ forecast, horizon 24; alpha=0,2, lambda=0,5 là cấu hình development **đề xuất chưa freeze**, cần quyết định trước. Scenario count/seed của policy và các đối chứng cần được xác định trước; 20 trong pilot không tự áp thành protocol xác nhận. Hourly top-10 và hindsight oracle chỉ làm mốc tách biệt, không gộp feasible set.
-5. **Solver và lỗi:** version/code hash và options, absolute/relative bound acceptance, objective scale, tie-break, tối đa runtime, số origin và failure/stop rules phải khóa trước; feasibility và objective recompute độc lập sau giải. Timeout, infeasible, missing/nonfinite certificate hoặc vi phạm ràng buộc để NA và báo failure rate, không tự retry hoặc nới tolerance theo kết quả. Không gán oracle regret nếu không có chứng chỉ cùng feasible set.
-6. **Đơn vị bất định và threshold:** ngày là đơn vị so sánh paired; seed, zone và task không độc lập. Báo số ngày đủ/thiếu, phân bố paired; một CI temporal phải được kiểm bằng simulation phù hợp trước khi freeze, bootstrap cũ under-cover không dùng làm bằng chứng xác nhận. Cần người ra quyết định xác định mức pickup/cặp-giờ quan trọng, giới hạn daily coverage/width, policy improvement và churn/cost tolerance; các giá trị này chưa có, không suy từ +0,139 của May/June. Không tuyên bố PASS nếu thiếu ngưỡng/độ bất định hoặc quá ít ngày.
-7. **Điều kiện freeze chính thức:** kỳ đủ điều kiện được xác minh và chưa đọc nhãn; nhận diện source/inputs và hashes, code/config/solver/version hashes, time, eligibility, methods, seeds, primary/secondary metrics, thresholds/CI/failure rules, lưu manifest trước khi chấm. Đồng thời review toán chuyên môn và scenario gate phù hợp mục tiêu; hiện các mục này chưa đạt, nên không tạo manifest.
+Dùng [kiểm toán kỳ ứng viên](v3/HOLDOUT_ELIGIBILITY_AUDIT.md) và [lịch sử protocol](PROTOCOL_HISTORY.md) để xác minh trước nhãn. Chi tiết cutoff F2-R8, setup policy, metric, bất định và nghiệm thu nằm trong [protocol DRAFT](v3/FREEZE_PROTOCOL_DRAFT.md). Protocol chấm scenario được lưu ở [scenario gate](v3/SCENARIO_GATE_DECISION.md). **D hiện NO-GO.**

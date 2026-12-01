@@ -1,50 +1,80 @@
-# V3 — gap decision sau chặng B
+# Alternative Paper V2–V3 — điểm đọc hiện hành
 
-## Trạng thái hiện hành sau R8 development run — 29/11/2026
+**Cập nhật trạng thái:** 30/11/2026
+**Phạm vi:** mục 5.4, V2–V3. Tài liệu này là entrypoint duy nhất cho quyết định về research gap và các gate hiện hành. Không dùng các snapshot lịch sử phía dưới trong `SPRINT_STATUS.md`, plan hoặc closure để thay trạng thái tại đây.
 
-- **C1 PARTIAL:** bản rà lại hiện tại là self-review; review AI agent riêng được ghi trong báo cáo trước nhưng chưa có reviewer toán chuyên môn bên ngoài. Không claim novelty.
-- **C2 PASS, synthetic only:** 30/30 tests pass và compile pass. Không suy hiệu quả hoặc runtime NYC từ tests.
-- **C3a PARTIAL:** protocol R8 mới tạo forecast F2-R8 và 61 origin scenario diagnostics; 9.120 interval checks replay PASS. Chưa có practical adequacy criterion có căn cứ, scenario calibration chưa xác nhận, energy score/correlation/full pipeline chưa independent replay.
-- **C3b NO-GO cho pilot mở rộng:** engineering smoke một origin NYC (15/05), 8 schedules, được audit; không chạy hindsight oracle. Expansion dừng tại 01/05 do MIP gap `7.6487e-7` vượt gate `1e-8`. Đây là solver gate, không phải evidence candidate thắng/thua.
-- **Stage D NO-GO:** May/June đã xem, chưa có kỳ mới chưa xem và freeze trước nhãn. R8 là simulated availability, không phải verified feed receipt.
+## Quyết định hiện tại
 
-Báo cáo hiện hành: [`C_STAGE_CLOSURE_20261129_02.md`](C_STAGE_CLOSURE_20261129_02.md).
-Manifest run:
-`data/benchmarks/alternative_pickup_hotspots/v3/r8_development_20261129_01/manifest.json`.
+- **V2 là phần kết quả thực nghiệm chính của paper.** Các claim V2 vẫn giới hạn theo kỳ, protocol và artifacts được liệt kê trong [PAPER_DRAFT.md](../PAPER_DRAFT.md) và [CLAIM_EVIDENCE.md](../CLAIM_EVIDENCE.md). May là kỳ đánh giá đầu; June được chạy sau khi đã xem May và sửa availability, vì vậy không gọi May/June là hai holdout độc lập.
+- **V3 là nghiên cứu phát triển và đánh giá mô tả, chưa phải bằng chứng về novelty hay operational effectiveness.** Sprint C3 focused chạy so sánh trên 61 origin May/June theo R8 mô phỏng. D1 sau đó được freeze ở chế độ descriptive, và D2 chạy July–September sau khi amendment được duyệt. Nominal MILP vẫn là primary policy; các D2 kết quả mô tả trade-off với Greedy Cap-2, UAS-Q và Fixed gain10. Chúng không chứng minh ưu thế thống kê, source-feed availability, hiệu quả vận hành hay novelty.
+- **Top-10 scenario result:** trên 61 ngày May/June development đã xem, CRPS chênh nhu cầu trung bình là 35,09 với `joint_day` và 34,95 với `independent_cell`; `joint_day` tốt hơn ở 26/61 ngày. `joint_day` bao phủ tổng nhu cầu ngày thường xuyên hơn nhưng khoảng q10–q90 rộng hơn nhiều. Không suy ra independent-cell calibrated, joint-day tốt hơn, hoặc policy nào có hiệu quả cao hơn.
+- **Hindsight oracle:** có certificate số và audit cho hai ngày pilot 11/05 và 21/05; regret của bảy policy constrained mỗi ngày được tính theo cùng feasible set. Đây là hậu kiểm trên hai ngày development đã xem, không phải holdout hay đánh giá hiệu quả policy tổng quát. Hourly Top-K bị loại khỏi regret vì khác feasible set.
+- **Không claim novelty hoặc xác nhận độc lập.** Literature search còn bounded; chưa có reviewer toán chuyên môn bên ngoài. Gói reviewer đã chuẩn bị nhưng chưa gửi và chưa có phản hồi.
 
-**Quyết định:** tiếp tục theo hướng đánh giá có kiểm soát, chưa tuyên bố methodological novelty và chưa chạy DETOUR-R/UAS. B1 xác định được câu hỏi có thể bác bỏ; B2/B3 chỉ đạt điều kiện cho khám phá, chưa đạt production point-in-time và stability/scenario calibration.
+## Trạng thái gate duy nhất
 
-Câu hỏi ứng viên: trong cùng forecast day-ahead và cùng K, init, hourly cap và daily budget, các scenario residual được xây dựng chỉ từ thông tin hợp lệ trước origin có cải thiện lower-tail realized coverage hoặc giảm constrained regret so với scenario independent và nominal MILP trên một kỳ đánh giá mới chưa xem không? Không giả định câu trả lời là có. Khác biệt dự kiến là bối cảnh lựa chọn danh sách theo dõi hotspot có ràng buộc ổn định, không phải phát minh uncertainty của taxi, correlated scenarios, CVaR hoặc switching constraints.
+| Gate | Trạng thái hiện hành | Căn cứ và giới hạn |
+|---|---|---|
+| C1 — formulation và research gap | **PARTIAL** | Mathematical review and prior-art update are complete only as self-review; bounded prior art remains. External mathematical reviewer is missing. |
+| C2 — prototype | **PASS, synthetic and development integration** | 39/39 tests pass after UAS-Q, including future-label perturbation, residual replay and saved NYC schedule K=10 checks. This does not prove NYC production scale or independent solver correctness. |
+| C3a — chất lượng scenario | **NO-GO for joint-day primary; PARTIAL overall** | Negative boundary finding: joint-day did not improve CRPS or interval score in 61 viewed origins. Paired/bootstrap/sign tests do not establish benefit. |
+| C3b — lịch/policy | **CONDITIONAL development validation — sprint focused complete** | Run `c3b_full_20261130_01`: 61 origin May/June, 488 policy-origin rows; 183 certificate rows for nominal/mean/oracle. Nominal MILP has the highest development coverage and lowest mean regret among listed constrained policies. UAS-Q lowers churn/negative-gain against nominal, with lower coverage and higher regret. This is not independent validation or a holdout result. |
+| Chặng D1 — freeze | **FROZEN** | Researcher declaration, period eligibility, protocol, configuration và descriptive mode đã khóa trước target access. Amendment D-EXEC-001 được duyệt sau khi các điều kiện remediation đạt. |
+| Chặng D2 — July–September | **COMPLETE, descriptive** | 92/92 ngày, 368 policy-date rows, 0 exclusion; schedule-first commitment; 92/92 hindsight oracle certificates. Nominal−Greedy pooled coverage +0,02241 pp (+13.314 pickup records), không claim statistical superiority. Xem `STAGE_D2_RESULTS.md`. |
+| Chặng D3 — synthesis | **COMPLETE** | `STAGE_D3_SYNTHESIS.md`; không thay đổi protocol hay chọn lại policy sau khi xem target. |
 
-Điểm gần nhất cần đối chiếu: Miao et al. xây uncertainty set nhu cầu có cấu trúc không gian–thời gian cho taxi NYC và giải robust dispatch (mục II–III, author-hosted IEEE PDF). Biến quyết định là luồng xe với vị trí/số xe, không giống danh sách top-K theo dõi; điều này không tự chứng minh V3 mới. Li et al. dự báo bất định theo vùng–giờ; Zhou et al. sinh scenarios không gian–thời gian ở hệ điện; Cohen et al. xử lý stable top-K; Mandi et al. xử lý risk-sensitive decision-focused training; residual-block scenario đã xuất hiện trong energy scheduling. Xem matrix và read scope. Không khẳng định chưa ai kết hợp mọi thành phần khi chưa có tìm kiếm rộng hơn.
+## Evidence mới nhất đã kiểm
 
-**Gate:**
-- B1: PASS ở mức câu hỏi và bounded scoping; NO-GO novelty claim.
-- B2: PASS retrospective join và audit keys; NO-GO thực tế point-in-time vì 0 dòng có verified receipt timestamp.
-- B3: PASS mô tả F2 theo protocol; NO-GO coi dependence ước lượng đã ổn định hoặc calibrated. Chưa kiểm null/CI cho correlation, heteroscedasticity chính thức, ground-truth rank volatility và drift dài hạn.
+### Boundary scenario score — `r8_boundary_20261130_01`
 
-Đường đi tiếp: (1) chốt giả định availability bảo thủ có cơ sở và kiểm residual ở từng forecast origin, hoặc lấy chứng cứ feed; (2) thiết kế validation ổn định/correlation và negative controls, so UAS với greedy; (3) nếu dữ liệu đủ, chốt formulation + scenario ablations, prototype nhỏ, brute force; (4) khóa protocol trước holdout mới chưa xem. Nếu không có evidence timing, chỉ nghiên cứu mô phỏng dưới assumption rõ ràng hoặc dừng claim vận hành; không tạo sự chắc chắn giả bằng cách điền timestamp.
+Manifest xác nhận scope là May/June development đã xem dưới R8 mô phỏng, nguồn từ `r8_development_20261129_01`, 61/61 origin đã chấm và 732 dòng method × seed × origin. Các output đã đối chiếu SHA-256 với manifest. Kết quả:
 
-## Cập nhật sau chặng C — 29/11/2026
+| Method | CRPS chênh lệch ↓ | Bao phủ tổng ngày | Độ rộng tổng ngày |
+|---|---:|---:|---:|
+| Independent-cell | 34,9475 | 8,74% | 4.965 |
+| Joint-day | 35,0867 | 69,95% | 79.356 |
 
-- **C1 PARTIAL:** `C1_FORMULATION.md` khóa information set theo giả định R8, feasible set, bốn nhãn làm việc, objective và cách fail-closed. Coverage-CVaR là ứng viên duy nhất được giữ cho prototype; Regret-CVaR chỉ là comparator synthetic; UAS-SD/UAS-Q chưa được chọn. Algebra/counterexample có test, nhưng chưa có review toán độc lập và không có cơ sở claim novelty.
-- **C2 PASS trong phạm vi synthetic:** 25/25 tests pass; pilot `_04` có code/input hashes, solver status/gap, oracle/main time và resource note. Review hiện tại là cùng agent, không phải review toán độc lập. Không chứng minh runtime/hiệu quả trên NYC.
-- **C3 PARTIAL cho diagnostic, NO-GO cho policy pilot:** run `_02` trên 26 origin đủ lịch sử theo R8 và 35 cold starts. Interval metrics được replay độc lập 624/624; correlation cross-group của `_01` bị supersede do lỗi lọc giờ. Sau sửa, joint-day group correlation 0,6159–0,6271 so với history 0,5952; đây là diagnostic mô tả, không xác nhận calibration. Daily interval rộng (82.988–85.965), coverage/dependence metrics khác nhau, chưa có scenario acceptance threshold được khóa và May/June đã xem. Vì vậy không chạy risk-aware policy pilot dựa trên scenario ở NYC, kể cả exploratory theo R8.
+Hiệu paired trung bình `joint_day − independent_cell` là **+0,1391 pickup/cặp-giờ**; joint-day thấp hơn ở 26 ngày và cao hơn ở 35 ngày. Vì vậy không có lợi thế theo metric CRPS chính trong mẫu development này. Coverage và width tổng ngày là hai đại lượng riêng; khoảng joint-day rộng hơn khoảng 16 lần. Kết quả mô tả trade-off, không phải kết luận calibration hoặc hiệu quả policy. Xem [SCENARIO_GATE_DECISION.md](SCENARIO_GATE_DECISION.md) và manifest của run.
 
-May/June đã xem và receipt timestamp chưa xác minh; không đánh giá UAS/CVaR policies trên NYC, không dùng những tháng này làm holdout và không chuyển kết quả thành claim vận hành. C3 tiếp theo chỉ được mở sau reviewer toán độc lập, scenario criteria có thể bác bỏ được khóa trước, verified availability hoặc giả định mô phỏng được minh bạch, và một kỳ chưa xem với protocol/config/hash freeze trước khi đọc nhãn. Chi tiết gate và hash ở `CHANG_C_SCENARIO_QUALITY_REPORT.md`, `C_STAGE_REVIEW_20261129_01.md` cùng manifest run.
+### Hindsight oracle — `r8_hindsight_oracle_20261130_01`
 
-## Bổ sung 29/11/2026 — gate sau kiểm tra ổn định
+Run đọc lại lịch policy đã lưu cho **11/05** và **21/05**, không chạy lại policy. Cả primary solve và tie-break có solver status 0, incumbent/bound hữu hạn, absolute/relative gap bằng 0 trong artifact; schedule được kiểm lại theo `K`, initialization, hourly cap và daily budget. Actual pickup được tính lại từ nhãn; 14 policy coverage khớp audit đã lưu. Đây là certificate số theo tolerance của protocol, không phải review toán độc lập.
 
-`STABILITY_AVAILABILITY_REPORT.md` bổ sung bootstrap và đối chứng phá dependence; do temporal bootstrap có dấu hiệu lệch và chỉ hai tháng, NO-GO kết luận covariance đã ổn định. Giả định R8 đã được kiểm logic trên 61 origin F2; PASS cho inventory mô phỏng, NO-GO xác minh feed receipt. Không có bằng chứng production, không thể gọi B đã xác nhận hoàn toàn. Literature bổ sung vẫn chưa có full text Li/Zhou.
+Regret = `100 × (oracle pickups − policy pickups) / tổng pickups ngày`, đơn vị điểm phần trăm:
 
-## Bổ sung — rolling R8 và bootstrap diagnosis
+| Policy constrained | 11/05 | 21/05 |
+|---|---:|---:|
+| Greedy Cap-2 | 0,3908 | 0,5683 |
+| Lookahead-3 | 0,4246 | 0,5492 |
+| Nominal MILP | 0,3691 | 0,5752 |
+| Mean-scenario raw28 | 0,2917 | 0,5563 |
+| Coverage-CVaR raw28 | 0,2779 | 0,5668 |
+| Mean-scenario scale21 | 0,2965 | 0,5410 |
+| Coverage-CVaR scale21 | 0,2978 | 0,5518 |
 
-`ROLLING_BOOTSTRAP_REPORT.md` ghi phép kiểm AR(1) cho thấy bootstrap temporal cũ và biến thể fixed-center đều có coverage thấp trong fixture, không dùng làm CI xác nhận. Kiểm thử rolling F2 R8 không vi phạm cutoff trong manifest và đã qua fixture no-lookahead; coverage marginal q10–q90 mô tả thấp hơn 80% trong các origin đã xem. GO cho thiết kế validation mô phỏng có điều kiện; NO-GO claim scenario calibrated, feed thực tế, covariance ổn định hoặc novelty.
+Hourly Top-K không có regret trong bảng vì nó không cùng feasible set. Hai ngày đều đã xem và chỉ dùng làm development/exploratory; không so hạng như kết quả xác nhận. Artifact, output hashes và lệnh replay nằm trong `data/benchmarks/alternative_pickup_hotspots/v3/r8_hindsight_oracle_20261130_01/` và `scripts/chapter_05/alternative_paper/v3/review_saved_oracle.py`.
 
-## Đóng nội bộ chặng C — 29/11/2026
+### Policy development comparison — `c3b_full_20261130_01`
 
-- **C1 PARTIAL:** một AI agent khác đã rà source/code/test trong context riêng, báo cáo không thấy defect cụ thể trong dấu CVaR, weighted tails, normalization, feasible set/oracle và fail-closed. Đây là second-agent review, không phải reviewer toán chuyên môn bên ngoài. Đã thêm Mandi et al. vào `LITERATURE_COMPARISON.csv` theo đúng phạm vi đọc §§3.4–3.7; literature search vẫn bounded và novelty NO-GO.
-- **C2 PASS, synthetic only:** suite hiện tại 26/26 pass; thêm regression test α=10⁻⁴ và 10⁻⁶ trên coverage/regret với probabilities không đều và reference vét cạn. Source hashes pilot `_04` khớp. Không có benchmark lớn hoặc NYC policy test.
-- **C3a PARTIAL:** protocol `_03`/run `_02` và 624/624 interval replay được provenance-check lại; không có practical acceptance threshold có căn cứ được khóa trước. Không tạo run mới hoặc đặt ngưỡng hậu nghiệm. Decision: `v3/SCENARIO_GATE_DECISION.md`.
-- **C3b NO-GO:** không chạy policy pilot vì C3a chưa GO; May/June đã xem và R8 không phải verified feed receipt.
-- **Chặng D NO-GO:** chưa có kỳ dữ liệu chưa xem cùng protocol/input/method/config/metric/seed được freeze trước nhãn. Chặng C chỉ đóng nội bộ về các phép kiểm/decisions; xem `v3/C_STAGE_CLOSURE_20261129_01.md`.
+Run đầy đủ trên 61 origin May/June đã xem gồm 488 dòng policy–origin. Đây là kết quả phát triển có điều kiện, không phải đánh giá độc lập hay holdout. Nominal MILP đạt coverage trung bình 14,08013% và regret 0,372437 điểm phần trăm; Greedy Cap-2 đạt lần lượt 14,05879% và 0,393782 điểm. Chênh lệch ghép cặp Nominal−Greedy là +0,021345 điểm coverage, dương ở 46/61 origin; báo cáo ablation ghi khoảng bootstrap ghép cặp dương. Không diễn giải thành lợi thế ngoài mẫu.
+
+UAS-Q đạt coverage 14,04697%, churn 31,148, regret 0,405604 điểm phần trăm và tỷ lệ negative-gain 12,616%; so với Nominal, churn giảm 5,049 lượt thêm và negative-gain giảm 12,830 điểm phần trăm, nhưng coverage thấp hơn 0,033167 điểm và regret cao hơn cùng lượng. Do đó UAS-Q là comparator thận trọng về thay đổi danh sách, không phải phương pháp thắng. Nominal MILP là phương pháp chính trong development; đây là P4/V2 đã có, không phải novelty V3. Chi tiết: [C3B_FULL_DEVELOPMENT_REPORT.md](C3B_FULL_DEVELOPMENT_REPORT.md), [C3B_MATCHED_ABLATION.md](C3B_MATCHED_ABLATION.md), [C3B_ABLATION_REPORT.md](C3B_ABLATION_REPORT.md), [METHOD_SELECTION_FINAL.md](METHOD_SELECTION_FINAL.md) và [UAS_Q_VERIFICATION.md](UAS_Q_VERIFICATION.md).
+
+## Kỳ dữ liệu và điều kiện mở Chặng D — trạng thái đã cập nhật
+
+Inventory hiện có trong repo cho thấy Raw Jan–Sep 2026. Jan–Mar đã được dùng cho development/training; April cho validation/ablation; May là V2 evaluation và V3 development; June được xem sau khi May đã được xem và protocol availability được sửa. Vì vậy không kỳ nào trong sáu tháng Jan–Jun hiện có đủ điều kiện làm holdout mới. Raw July–Sep tồn tại, nhưng việc từng xem dữ liệu ngoài repository **chưa xác minh**; không chọn kỳ chỉ từ tên file hoặc đọc nhãn để quyết định.
+
+Researcher declaration và eligibility audit được lưu trong `HOLDOUT_ELIGIBILITY_AUDIT.md`; D1 manifest được freeze trước khi chấm target. Amendment `D-EXEC-001` chuyển trạng thái APPROVED sau khi audit hourly cap C3b, kiểm tra policy freeze, runner hỗ trợ đúng kỳ July–September, schedule-first safeguards, solver verification và checksum đạt. Sau đó D2 mở target đúng protocol: lịch đã commit trước khi evaluator đọc target. D2 hoàn tất 92 ngày với 0 exclusions; chi tiết provenance và kết quả ở [STAGE_D2_RESULTS.md](STAGE_D2_RESULTS.md) và [STAGE_D2_EXECUTION_MANIFEST.json](STAGE_D2_EXECUTION_MANIFEST.json). External expert review vẫn PENDING.
+
+**Current D result:** Nominal MILP pooled coverage 14,0587%, Greedy Cap-2 14,0363%, chênh +0,02241 điểm phần trăm. Kết quả này là descriptive trên snapshot và simulated R8 assumptions, không chứng minh superiority, feed availability, production effectiveness hoặc causal effect. D3 synthesis complete; không đổi policy sau khi đọc kết quả.
+
+## Phân biệt kết quả lịch sử với trạng thái hiện hành
+
+Các run cũ được giữ nguyên. Đặc biệt, việc expansion dừng tại 01/05 do gap vượt tolerance vẫn là kết quả lịch sử của run trước khi wrapper/certificate V3 được bổ sung. Sprint C3 focused sau đó đã chạy so sánh policy trên 61 origin; vì vậy C3b hiện là **conditional development validation**, thay cho nhãn exploratory-only trước đó. Nhãn mới chỉ áp dụng cho run và phạm vi hiện hành; không biến May/June thành holdout, không nâng C3a, và không mở Stage D. Chi tiết theo thời điểm được giữ trong [closure Chặng C 29/11](C_STAGE_CLOSURE_20261129_02.md), [protocol/gate scenario](SCENARIO_GATE_DECISION.md), [plan tổng hợp](../PLAN_TONG_HOP_V2_V3.md), [sprint status](../SPRINT_STATUS.md) và [claim–evidence matrix](../CLAIM_EVIDENCE.md).
+
+## Cần làm tiếp
+
+1. Giữ paper V2 làm kết quả chính; mọi claim V3/D2 phải trỏ về artifacts và nêu rõ descriptive mode, simulated R8, kỳ dữ liệu cùng giới hạn.
+2. Duy trì gói reviewer ở trạng thái **chờ review độc lập**; tác giả tự gửi khi sẵn sàng. Chưa ghi nhận phản hồi reviewer.
+3. Không diễn giải D2 thành kiểm định statistical superiority, novelty, causal effect hay operational effectiveness.
+4. Giữ protocol và artifacts D2 bất biến; mọi phân tích mới phải được xem là nghiên cứu mới với protocol riêng, không sửa kết quả D2.
