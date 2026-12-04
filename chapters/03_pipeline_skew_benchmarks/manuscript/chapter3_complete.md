@@ -1,6 +1,6 @@
 # CHƯƠNG 3. PIPELINE, TỐI ƯU HÓA LỆCH TẢI VÀ THIẾT KẾ THỰC NGHIỆM
 
-Chương này trình bày kiến trúc pipeline, phương pháp xử lý lệch tải và quy trình kiểm chứng trên dữ liệu chuyến đi HVFHV của New York. Hai bài toán thực nghiệm gồm tổng hợp chuyến theo vùng đón (ND2) và nối dữ liệu chuyến với bảng chiều nguồn–đích (ND3). Sau khi xác định cách đo và kiểm soát các phương án, chương mô tả phần mở rộng Phase C trên dữ liệu NYC S3 và dữ liệu tổng hợp. Phần cuối trình bày cách xây dựng tầng Gold phục vụ phân tích mật độ trả khách quanh đường tham chiếu phố 60th tại Manhattan.
+Chương này trình bày kiến trúc pipeline, phương pháp xử lý lệch tải và quy trình kiểm chứng trên dữ liệu chuyến đi HVFHV của New York. Hai bài toán thực nghiệm gồm tổng hợp chuyến theo vùng đón (ND2) và nối dữ liệu chuyến với bảng chiều nguồn–đích (ND3). Thiết kế thực nghiệm không giả định trước phương án nào tối ưu hơn, mà kiểm chứng đồng thời phân bố tải tác vụ, chi phí bổ sung và thời gian toàn phần để xác định điều kiện áp dụng của từng kỹ thuật. Sau khi xác định cách đo và kiểm soát các phương án, chương mô tả phần mở rộng Phase C trên dữ liệu NYC S3 và dữ liệu tổng hợp. Phần cuối trình bày cách xây dựng tầng Gold phục vụ phân tích mật độ trả khách quanh đường tham chiếu phố 60th tại Manhattan.
 
 ## 3.1. Kiến trúc pipeline và mô hình hóa bài toán lệch tải
 
@@ -117,7 +117,7 @@ ND3 nối chuyến đi với bảng chiều OD bằng cặp khóa `(PULocationID
 
 Phân tích đa giác Taxi Zone ở mục 3.6 là một nhánh địa lý khác. Việc hai vùng có quan hệ không gian không phải điều kiện của ND3; join OD dựa trên khóa đã có trong dữ liệu. Nêu rõ khác biệt này giúp tránh gọi phép OD key join là “spatial join”.
 
-CIBPartitioner của Yang và cộng sự ước lượng cường độ tính toán bằng histogram dạng lưới để cân bằng phân hoạch cho phép nối hình học. Đồ án vận dụng câu hỏi về sự khác nhau giữa số lượng bản ghi và khối lượng công việc. ND3 dùng khóa ghép OD và đo công việc qua các chỉ số task của Spark. [Yang và cộng sự, CIBPartitioner](https://doi.org/10.1080/10095020.2025.2510364)
+CIBPartitioner của Yang và cộng sự ước lượng cường độ tính toán bằng histogram dạng lưới để cân bằng phân hoạch cho phép nối hình học. Đồ án vận dụng câu hỏi về sự khác nhau giữa số lượng bản ghi và khối lượng công việc. ND3 dùng khóa ghép OD và đo công việc qua các chỉ số task của Spark [[3]](https://doi.org/10.1080/10095020.2025.2510364).
 
 Flow-Join++ [7] giải quyết skew trong distributed OLAP joins bằng cách ước lượng cardinality/fanout để nhận diện heavy hitter; bài còn đề xuất Heavy Hitter Push-Down và Broadcast Fast-Path, với thực nghiệm Phone Bill/TPC-H trên cụm Spark EMR nhiều nút (*Journal of Information Processing*, 34, 671–685, DOI: [10.2197/ipsjjip.34.671](https://doi.org/10.2197/ipsjjip.34.671)). Điểm liên quan là bài đặt ra câu hỏi chiến lược join nên xét cả fanout khóa và khả năng broadcast, không chỉ cân bằng số bản ghi. Phạm vi của đồ án khác: ND3 là một phép inner equi-join hai bảng trên khóa OD, so sánh AQE và salting có quy tắc P95 trên dữ liệu taxi; project chưa có mô hình Scardina, cardinality prediction hay Heavy Hitter Push-Down. Câu hỏi thực nghiệm trong phạm vi đề tài là: trên workload OD thực và một cụm Spark cùng host, các nhánh AQE/Selective Salting biểu hiện thế nào so với baseline có kiểm soát và chiến lược Spark tự chọn. Đây là đối chiếu thực nghiệm theo workload, không phải triển khai hoặc tái lập Flow-Join++.
 
@@ -242,7 +242,7 @@ Một phiên chẩn đoán độc lập dùng hai nhãn X/Y gọi cùng nhánh B
 
 DAG `chapter4_nd4_march_2026_benchmark` dùng Silver tháng 03 đã chuẩn bị. DAG gọi ND2, ND3 rồi kiểm chứng và đóng gói các kết quả. Thời gian benchmark lấy từ job group Spark. Mỗi lượt lưu DAG run ID, application ID, CSV đo, audit và fingerprint đầu vào. Phiên ngày 20/11 dùng runner ND3 cũ. Hai phiên ngày 22/11 xác nhận action warm-up và dùng cùng manifest Silver trong các lượt đo lặp.
 
-Khi tái lập, xác nhận hai Worker đã đăng ký và chọn Silver, OD cùng danh sách hotspot đúng phạm vi. Đối chiếu job warm-up, application ID, số core cấp phát, final plan và audit DuckDB. [Hồ sơ tái lập](../docs/chapter3_artifact_audit.md) và [sổ thực nghiệm](../../../docs/detour-consolidation/experiment_registry.md).
+Khi tái lập, xác nhận hai Worker đã đăng ký và chọn Silver, OD cùng danh sách hotspot đúng phạm vi. Đối chiếu job warm-up, application ID, số core cấp phát, final plan và audit DuckDB; chi tiết xem tại [hồ sơ tái lập](../docs/chapter3_artifact_audit.md) và [sổ thực nghiệm](../../../docs/detour-consolidation/experiment_registry.md).
 
 ## 3.6. Phương pháp phân tích mật độ trả khách quanh ranh giới thu phí Manhattan
 

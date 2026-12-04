@@ -407,7 +407,11 @@ def aggregate_with_duckdb(silver_path: Path) -> tuple[pd.DataFrame, dict]:
 # Vẽ biểu đồ mật độ điểm trả khách (figure_3_1)
 # ---------------------------------------------------------------------------
 
-def plot_density_figure(gold_gdf: gpd.GeoDataFrame, fig_path: Path) -> None:
+def plot_density_figure(
+    gold_gdf: gpd.GeoDataFrame,
+    fig_path: Path,
+    figure_label: str = "Hình 3.1",
+) -> None:
     """Vẽ choropleth mật độ điểm trả khách theo thời gian và lưu PNG.
 
     Chỉ vẽ các vùng Manhattan (không bao gồm OUTSIDE_MANHATTAN) để bản đồ
@@ -421,7 +425,7 @@ def plot_density_figure(gold_gdf: gpd.GeoDataFrame, fig_path: Path) -> None:
 
     fig, axes = plt.subplots(1, 2, figsize=(14, 8))
     fig.suptitle(
-        "Hình 3.1 — Mật độ điểm trả khách (chuyến/km²) theo vùng Taxi Zone Manhattan\n"
+        f"{figure_label} — Mật độ điểm trả khách (chuyến/km²) theo vùng Taxi Zone Manhattan\n"
         "Tháng 1/2026 | EPSG:4326 | Cùng thang màu: P95 gộp Daytime/Nighttime",
         fontsize=11, y=1.01,
     )

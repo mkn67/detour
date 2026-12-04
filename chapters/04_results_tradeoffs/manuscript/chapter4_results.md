@@ -2,6 +2,8 @@
 
 Phiên S3 gồm 10 block ghép cặp là bằng chứng chính cho so sánh ND3. Các phiên theo tháng, S1–S3 bổ trợ, dữ liệu tổng hợp và lượt Airflow có phạm vi suy luận riêng. [Sổ thực nghiệm](../../../docs/refactor/01_experiment_registry.md) liên kết từng application với giao thức, Event Log và dữ liệu cấp lượt.
 
+Trọng tâm của chương không phải chứng minh một kỹ thuật xử lý lệch tải (như Salting hay AQE) luôn đạt thời gian ngắn nhất trên mọi workload, mà là kiểm chứng thực nghiệm có đối chứng để xác định **điều kiện mà lợi ích cân bằng tải thực sự bù đắp được chi phí phát sinh** (băm khóa, tổng hợp hai giai đoạn, nhân bản bảng chiều và chi phí nhận diện hotspot). Do đó, việc các phương án bản địa của Spark (tổng hợp cục bộ trong ND2, `BroadcastHashJoin` trong ND3) đạt thời gian thấp hơn Salting trên dữ liệu NYC không phải là thất bại của tối ưu hóa, mà là bằng chứng thực nghiệm làm cơ sở xây dựng **ma trận ra quyết định kỹ thuật (Bảng 4.21)** nhằm tránh áp dụng Salting theo cảm tính; phần lưới dữ liệu tổng hợp Phase C (mục 4.7.4) tiếp tục khảo sát các điều kiện biên khi độ lệch khóa và kích thước bảng chiều thay đổi.
+
 **Bảng 4.A. Tóm tắt phát hiện và phạm vi bằng chứng**
 
 | Phát hiện | Quan sát và bằng chứng | Giải thích trong phạm vi đã đo | Mục chi tiết |
@@ -594,6 +596,8 @@ Hai Worker cùng chạy trên một máy vật lý. Số liệu shuffle phản �
 Ở NYC S3 và lưới synthetic v3 gốc, các final plan AQE đã đối chiếu cho thấy gộp phân vùng nhưng chưa có marker skew split. Phiên bổ sung quan sát được skew split trên workload synthetic 10 triệu dòng; kết quả đó không chứng minh cơ chế đã kích hoạt trên NYC S3. Các workload tổng hợp dùng cùng bộ sinh và cụm máy; confirmation chỉ có tám block mỗi workload trong một application, và DuckDB được kiểm tra theo phương án. Tầng Gold dùng Taxi Zone và đường tham chiếu xấp xỉ 60th Street để mô tả phân bố trong tháng 01/2026. Kết luận về tác động chính sách cần một thiết kế nghiên cứu riêng.
 
 ## 4.8. Tổng kết chương
+
+Kết quả thực nghiệm của chương khẳng định một nguyên tắc quan trọng trong tối ưu hóa Spark: **giảm tỷ số lệch tải (TSR/PSR) không đồng nghĩa với giảm thời gian thực thi toàn phần**, và không nên áp dụng Salting khi cơ chế tổng hợp cục bộ hoặc chiến lược Broadcast bản địa của Spark đã xử lý hiệu quả; Bảng 4.21 chuyển hóa các quan sát này thành quy trình kiểm tra theo tín hiệu workload trước khi can thiệp cấu trúc dữ liệu.
 
 Baseline có trung vị thấp nhất trong các phép đo ND2. Trên NYC S3 10 block, Spark tự chọn BroadcastHashJoin đứng đầu (6,788 giây). AQE và SMJ chưa phân định theo ngưỡng 5%, còn Salting giảm một số tỷ số lệch task nhưng làm tăng thời gian và công việc executor. Chi phí quét P95 nâng ước lượng thời gian Salting lần đầu lên 36,298 giây. Final plan AQE của phiên NYC S3 cho thấy gộp phân vùng, chưa quan sát thấy skew split.
 

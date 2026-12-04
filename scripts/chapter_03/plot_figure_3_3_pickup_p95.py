@@ -147,7 +147,7 @@ def plot_figure(counts: pd.DataFrame, threshold: int, rank: int, output: Path) -
     ax_hot.legend(loc="lower right")
 
     fig.suptitle(
-        "Hình 3.3 — Phân bố chuyến theo vùng pickup và nhận diện khóa nóng P95\n"
+        "Phân bố chuyến theo vùng pickup và nhận diện khóa nóng P95\n"
         f"Silver tháng 01/2026 | n = {len(counts)} vùng | nearest-rank hạng {rank} | "
         f"T95 = {threshold:,} chuyến | |H| = {len(hot)}",
         fontsize=13,

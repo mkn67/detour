@@ -835,6 +835,51 @@ def join_aqe_skew(
     )
 
 
+def join_aqe_coalesce(
+    spark: SparkSession,
+    df_trips: DataFrame,
+    df_od: DataFrame,
+) -> DataFrame:
+    """Run AQE with shuffle coalescing enabled and skew-join splitting disabled."""
+    spark.conf.set("spark.sql.adaptive.enabled", "true")
+    spark.conf.set("spark.sql.adaptive.coalescePartitions.enabled", "true")
+    spark.conf.set("spark.sql.adaptive.skewJoin.enabled", "false")
+    spark.conf.set("spark.sql.autoBroadcastJoinThreshold", "-1")
+    return df_trips.hint("merge").join(
+        df_od.hint("merge"),
+        ["PULocationID", "DOLocationID"],
+        "inner",
+    )
+
+
+def join_partial_broadcast_direct(
+    spark: SparkSession,
+    df_trips: DataFrame,
+    df_od: DataFrame,
+    hotspot_ids: List[int],
+) -> DataFrame:
+    """Broadcast hot-key dimension rows and merge-join the remaining rows without caching."""
+    spark.conf.set("spark.sql.adaptive.enabled", "false")
+    spark.conf.set("spark.sql.adaptive.skewJoin.enabled", "false")
+    spark.conf.set("spark.sql.autoBroadcastJoinThreshold", "-1")
+
+    hot_trips = df_trips.filter(F.col("PULocationID").isin(hotspot_ids))
+    cold_trips = df_trips.filter(~F.col("PULocationID").isin(hotspot_ids))
+    hot_od = df_od.filter(F.col("PULocationID").isin(hotspot_ids))
+    cold_od = df_od.filter(~F.col("PULocationID").isin(hotspot_ids))
+    hot_join = hot_trips.join(
+        F.broadcast(hot_od),
+        ["PULocationID", "DOLocationID"],
+        "inner",
+    )
+    cold_join = cold_trips.hint("merge").join(
+        cold_od.hint("merge"),
+        ["PULocationID", "DOLocationID"],
+        "inner",
+    )
+    return hot_join.unionByName(cold_join)
+
+
 def join_salting(
     spark: SparkSession,
     df_trips: DataFrame,

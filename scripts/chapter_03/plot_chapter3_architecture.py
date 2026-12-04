@@ -51,7 +51,7 @@ def pipeline_figure(output_dir):
     arrow(ax, (.67, .12), (.67, .18))
     box(ax, (.82, .22), (.15, .18), "Audit CSVs, plans,\nbenchmark summaries,\nGold GeoParquet/CSV", fc="#f4eafa", ec="#74518c")
     arrow(ax, (.76, .29), (.82, .29))
-    ax.text(.5, .96, "Hình 3.1 — Kiến trúc pipeline và luồng dữ liệu Chương 3",
+    ax.text(.5, .96, "Kiến trúc pipeline và luồng dữ liệu Chương 3",
             ha="center", va="center", fontsize=15, weight="bold")
     ax.text(.5, .045, "Spark thực thi ND2 và ND3. DuckDB và GeoPandas xây dựng dữ liệu Gold không gian.",
             ha="center", fontsize=10, color="#444")
@@ -70,7 +70,7 @@ def cluster_figure(output_dir):
     arrow(ax, (.57, .78), (.68, .65))
     arrow(ax, (.40, .27), (.28, .43), color="#9b6c27")
     arrow(ax, (.60, .27), (.72, .43), color="#9b6c27")
-    ax.text(.5, .96, "Hình 3.2 — Cấu trúc Spark Standalone triển khai bằng Podman Compose",
+    ax.text(.5, .96, "Cấu trúc Spark Standalone triển khai bằng Podman Compose",
             ha="center", va="center", fontsize=14, weight="bold")
     ax.text(.5, .025, "Sơ đồ mô tả cấu hình; cần executor/worker evidence của từng application để xác nhận lần chạy thực tế.",
             ha="center", fontsize=9, color="#444")

@@ -5,7 +5,7 @@
 | Công việc | Tài liệu |
 | --- | --- |
 | Đọc bản thảo hiện tại | [Chương 3](../../chapters/03_pipeline_skew_benchmarks/manuscript/chapter3_complete.md) · [Chương 4](../../chapters/04_results_tradeoffs/manuscript/chapter4_results.md) |
-| Tìm báo cáo đã xuất | [Các phiên bản Word/PDF](release/) · [checklist của bản phát hành](06_release_checklist.md) |
+| Tìm báo cáo đã xuất | [Thư mục tài liệu nộp chính thức](../deliverables/) · [checklist của bản phát hành](06_release_checklist.md) |
 | Tra kết quả theo thí nghiệm | [Sổ thực nghiệm](01_experiment_registry.md) · [audit bằng chứng](02_evidence_audit.md) · [đối chiếu bảng/hình](02_table_figure_crosswalk.md) |
 | Kế hoạch và thực nghiệm | [Kế hoạch tổng hợp DETOUR](00_plan_tong_hop_detour.md) · [nhật ký thực hiện](09_paper_supplement_execution_log.md) · [audit 96 lượt](10_confirmation_evidence_audit.md) · [replication 32 lượt](11_replication_experiment_execution_20261128.md) · [đối chứng 16 lượt](19_same_plan_diagnostic_8blocks_20261128.md) |
 | Chuẩn bị bài báo | [Kiểm tra evidence tiếp](17_ket_qua_kiem_tra_tiep_20261128.md) · [Dàn ý paper](07_paper_outline.md) · [Bản thảo phương pháp và kết quả](14_paper_draft_methods_results.md) · [Đối chiếu nghiên cứu](12_related_work_comparison_20261128.md) · [Đối chiếu Malviya](15_malviya_comparison_20261128.md) · [Mức sẵn sàng](13_paper_release_readiness_20261128.md) · [Changelog](CHANGELOG.md) |

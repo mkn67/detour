@@ -161,8 +161,12 @@ def main() -> None:
         ax.set_title(workload)
         ax.grid(axis="y", alpha=.25)
         ax.set_axisbelow(True)
+        max_top = float(np.max(med + high))
+        ax.set_ylim(0, max_top * 1.14)
+        pad = max_top * 0.025
         for i, value in enumerate(med):
-            ax.text(i, value, format_vietnamese_number(value), ha="center", va="bottom", fontsize=8)
+            top = float(med[i] + high[i])
+            ax.text(i, top + pad, format_vietnamese_number(value), ha="center", va="bottom", fontsize=8)
     fig.suptitle("Kết quả ND2 và ND3 trên dữ liệu tháng 03/2026 — trung vị và khoảng nhỏ nhất–lớn nhất của 3 lượt đo")
     warmup_label = ("ND2 có warm-up; ND3 chưa có action warm-up; Spark Standalone 3.5.9."
                     if args.nd3_no_warmup else

@@ -2,17 +2,19 @@
 
 **Một project dữ liệu lớn từ Raw đến benchmark phân tán và bản đồ Manhattan.** Project dùng dữ liệu chuyến xe công nghệ HVFHV của New York để nghiên cứu lệch tải trong Apache Spark, kiểm chứng kết quả bằng DuckDB và phân tích mô tả điểm trả khách theo Taxi Zone.
 
-> **Trạng thái đồ án:** Chương 1–3 đã có artifacts; Chương 4 có bản thảo đầy đủ các mục 4.1–4.8; ND4 tháng 03 đã chạy toàn DAG Airflow thành công ngày 20/11/2026. Kết quả ND4 được lưu riêng, không trộn với chuỗi benchmark tháng 01–05 trước đó. Chương 5 đã có [bản thảo 5.1–5.5](chapters/05_conclusion_future_work/manuscript/chapter5_conclusion.md); nhánh nghiên cứu mở rộng mục 5.4 (V2–V3) ở trạng thái review nội bộ theo [GAP_DECISION.md](chapters/05_conclusion_future_work/alternative_paper/v3/GAP_DECISION.md), chưa freeze nộp chính thức.
+> **Trạng thái đồ án:** Bản đồ án hoàn chỉnh (Chương 1–5, Tài liệu tham khảo và Phụ lục A–B) đã được tổng hợp tại [BigData_thesis_final.docx](docs/deliverables/BigData_thesis_final.docx); ND4 tháng 03 chạy toàn DAG Airflow thành công ngày 20/11/2026 (lưu tách khỏi chuỗi monthly run cũ). Hướng nghiên cứu mở rộng V2–V3 đã hoàn tất đối chứng C3b (61 ngày) và đánh giá mô tả khóa Stage D2 (92 ngày tháng 07–09/2026) tại [ALT_PAPER_V2_V3_FULL_REPORT.docx](docs/deliverables/ALT_PAPER_V2_V3_FULL_REPORT.docx).
 
-**Tìm nhanh:** [Bản đồ project](chapters/README.md) · [Bản thảo Chương 3](chapters/03_pipeline_skew_benchmarks/manuscript/chapter3_complete.md) · [Bản thảo Chương 4](chapters/04_results_tradeoffs/manuscript/chapter4_results.md) · [Báo cáo và hồ sơ nghiên cứu](docs/refactor/README.md) · [Scripts ND2/ND3 và Phase C](scripts/chapter_03/README.md).
+**Tìm nhanh:** [Tài liệu nộp chính thức (.docx)](docs/deliverables/) · [Trung tâm tài liệu (docs/)](docs/README.md) · [Bản đồ project](chapters/README.md) · [Bản thảo Chương 3](chapters/03_pipeline_skew_benchmarks/manuscript/chapter3_complete.md) · [Bản thảo Chương 4](chapters/04_results_tradeoffs/manuscript/chapter4_results.md) · [Hồ sơ nghiên cứu](docs/refactor/README.md) · [Scripts ND2/ND3 và Phase C](scripts/chapter_03/README.md).
 
 ## Bài toán
 
-Khi dữ liệu chuyến tập trung ở một số vùng, các task Spark có thể nhận khối lượng không đều. Project triển khai và đo hai workload:
+Trên dữ liệu chuyến xe NYC HVFHV, nhu cầu tập trung mạnh ở một số Taxi Zone (sân bay, đầu mối nội đô), khiến phép tổng hợp trên Spark xuất hiện lệch tác vụ rõ rệt (task chậm nhất ở Baseline tháng 01/2026 lâu gấp **7,57 lần** task trung vị). Phản xạ phổ biến là áp dụng **salting** để chia đều khóa nóng; tuy nhiên salting phát sinh chi phí băm khóa, tổng hợp hai giai đoạn và nhân bản bảng chiều, trong khi cơ chế tổng hợp cục bộ, AQE hoặc Broadcast Join của Spark có thể đã đủ hiệu quả.
+
+Project triển khai đo đạc có đối chứng để xác định khi nào giảm lệch tải thực sự rút ngắn thời gian thực thi toàn phần và khi nào nên dùng chiến lược bản địa của Spark:
 
 - **ND2 — Aggregation:** tổng hợp số chuyến, giá vé trung bình và tổng quãng đường theo `PULocationID`; so sánh Baseline GroupBy, Uniform Salting S=8 và Selective Salting S=8.
-- **ND3 — Shuffle Join:** nối chuyến với OD dimension theo `(PULocationID, DOLocationID)`; so sánh Baseline Sort-Merge Join, Spark AQE và Salting Join S=8.
-- **Spatial analysis:** tổng hợp điểm trả theo `DOLocationID` và khung Ngày/Đêm, chuẩn hóa theo diện tích Taxi Zone, xuất Gold và Kepler.gl.
+- **ND3 — Shuffle Join:** nối chuyến với OD dimension theo `(PULocationID, DOLocationID)`; so sánh Baseline Sort-Merge Join, Spark AQE, Salting Join S=8 và Spark Auto Join (Broadcast).
+- **Spatial analysis (tầng Gold):** tổng hợp điểm trả theo `DOLocationID` và khung Ngày/Đêm quanh ranh giới thu phí tắc nghẽn Manhattan (phố 60th, CRZ), chuẩn hóa theo diện tích Taxi Zone và xuất Gold/Kepler.gl.
 
 Đây là OD key-based join, không phải geometric Spatial Join.
 

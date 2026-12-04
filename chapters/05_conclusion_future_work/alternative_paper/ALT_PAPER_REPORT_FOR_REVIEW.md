@@ -225,7 +225,7 @@ V3 cung cấp prototype và các chẩn đoán để hình thành hướng tiế
 - Không khẳng định nguồn snapshot đầy đủ mọi chuyến upstream, đo được nhu cầu chưa phục vụ, hay có feed nội bộ đúng thời điểm.
 - Không diễn giải churn thành số xe, chi phí vận hành hay lợi ích tài chính.
 - Không khẳng định giảm churn tạo ra tác động nhân quả đến thời gian chờ, doanh thu hoặc hiệu quả giao thông.
-- Không nói AQE/scenario/policy nào tốt hơn ngoài các tập dữ liệu, protocol và chỉ số cụ thể đã nêu.
+- Không nói mô hình dự báo/scenario/policy nào tốt hơn ngoài các tập dữ liệu, protocol và chỉ số cụ thể đã nêu.
 - Không tuyên bố novelty, calibration, hiệu quả ngoài mẫu hoặc tính sẵn sàng vận hành của V3.
 
 ## 8. Trạng thái hiện tại và bước còn thiếu

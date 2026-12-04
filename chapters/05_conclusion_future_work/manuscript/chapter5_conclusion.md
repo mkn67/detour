@@ -4,6 +4,14 @@ Chương này tổng hợp kết quả xây dựng pipeline, đánh giá các ph
 
 ## 5.1. Kết luận
 
+**Bảng 5.A. Tổng hợp trả lời các câu hỏi nghiên cứu (RQ1–RQ3)**
+
+| Câu hỏi nghiên cứu | Câu trả lời ngắn gọn | Bằng chứng |
+|---|---|---|
+| RQ1. Khi nào giảm mất cân bằng task đi cùng cải thiện thời gian thực thi toàn phần? | Chưa quan sát thấy trên dữ liệu NYC: ND2 Selective Salting giảm TSR (7,57 → 4,45) nhưng chậm hơn Baseline 2,18 lần; ND3 Salting S=8 giảm TSR/PSR (1,98/1,95 → 1,76/1,55) nhưng chậm hơn Baseline (32,345 s so với 27,884 s). | Mục 4.2, 4.3.1 |
+| RQ2. Những chi phí nào tạo ra chênh lệch giữa AQE, Salting và Spark Auto Join? | Salting phát sinh chi phí băm khóa, tổng hợp hai giai đoạn (ND2), nhân bản thêm 25.256 dòng OD (ND3 S3), tăng tổng thời gian task từ 106,457 s lên 124,898 s và thêm 3,953 s quét P95 lần đầu; ngược lại, BroadcastHashJoin loại bỏ shuffle của phép nối. | Mục 4.3.1, 4.3.5 |
+| RQ3. Độ lệch khóa, kích thước bảng chiều và cấu hình Spark ảnh hưởng thế nào đến điều kiện áp dụng? | Khi bảng chiều OD đủ nhỏ để broadcast, Spark tự chọn BroadcastHashJoin thắng 4,1 lần (6,788 s); cơ chế skew split của AQE chỉ kích hoạt trên workload tổng hợp 10 triệu dòng (8/8 block), tạo cơ sở cho ma trận khuyến nghị kỹ thuật. | Mục 4.3.2, 4.7.3–4.7.6 |
+
 ### 5.1.1. Kết quả xây dựng pipeline và nhận diện khóa nóng
 
 Đồ án tổ chức luồng dữ liệu từ Raw đến Silver và Gold. Silver cung cấp dữ liệu đầu vào cho phép tổng hợp ND2 và phép nối ND3. OD Matrix và danh sách khóa nóng được dựng lại trên đúng phạm vi Silver của từng mức, kể cả S2 tích lũy tháng 01–03 và S3 tích lũy tháng 01–05/2026. Manifest giúp truy nguyên bộ tệp sử dụng trong từng phiên.
@@ -12,17 +20,15 @@ Tập khóa nóng được chọn theo phân vị P95 bằng hạng gần nhất
 
 ### 5.1.2. Kết quả ND2
 
-Baseline groupBy có trung vị thấp nhất ở hai pilot S1 và S2, lần lượt là 2,394 và 3,646 giây. Selective Salting có trung vị 5,284 và 7,832 giây. Uniform Salting có trung vị 5,098 và 8,542 giây. Hai biến thể salting đổi thứ tự giữa hai mức và các khoảng đo của chúng chồng lấn ở S1. Trong các phép đo được trình bày ở Chương 4, Selective Salting giảm lượng ghi shuffle so với Uniform Salting. Khi lựa chọn phương án cần cân nhắc thêm bước băm, tổng hợp hai giai đoạn và thời gian thực thi toàn phần.
+Trên dữ liệu chính thức tháng 01/2026 (Bảng 4.3), Baseline groupBy đạt thời gian thực thi trung vị thấp nhất là 2,022 giây, trong khi Selective Salting S=8 đạt 4,400 giây và Uniform Salting S=8 đạt 4,859 giây. Dù Selective Salting giảm lượng ghi shuffle khoảng 77% so với Uniform Salting (0,103 MiB so với 0,451 MiB) và hạ tỷ số lệch TSR từ 7,57 xuống 4,45, chi phí băm khóa và tổng hợp hai giai đoạn vẫn khiến thời gian thực thi cao gấp 2,18 lần Baseline.
 
 ### 5.1.3. Kết quả ND3
 
-DuckDB đối soát đúng 60.133.386 chuyến và 33 cặp quận ở pilot S2. Nhánh Broadcast tham chiếu được ép bằng hint trong pilot S1 và S2. Trung vị của nhánh này lần lượt là 2,403 và 6,114 giây, thấp nhất trong các phiên tương ứng. Ở lần lặp S2, trung vị của từng phương án cao hơn khoảng 1,53–1,64 lần so với phiên đầu. Kết quả giữ theo từng phiên vì nguyên nhân của chênh lệch chưa xác định được.
+Trong phiên đối chứng chính trên tập S3 tích lũy 101.263.728 chuyến (10 block ghép cặp), nhánh Spark tự chọn sử dụng BroadcastHashJoin đạt thời gian thực thi trung vị 6,788 giây, nhanh hơn khoảng 4,1 lần so với Baseline Sort-Merge Join (27,884 giây) và loại bỏ shuffle của phép nối. Spark AQE đạt trung vị 28,189 giây với kế hoạch gộp phân vùng (coalescing), chưa quan sát thấy chia phân vùng lệch trên dữ liệu NYC S3.
 
-Ở phiên mở rộng S3 gồm 10 block và 101.263.728 chuyến, nhánh tự chọn của Spark chạy với AQE tắt, ngưỡng 10 MiB và không có hint. Spark chọn BroadcastHashJoin trong cả 10 lượt của nhánh này, với trung vị 6,788 giây so với 27,884 giây của SMJ. AQE có trung vị 28,189 giây và kết quả ghép cặp chưa phân định lợi thế thực hành theo ngưỡng 5%. Kế hoạch AQE ghi nhận gộp phân vùng, chưa ghi nhận chia phân vùng lệch tải.
+Salting S=8 giúp giảm TSR và PSR trung vị từ 1,98 và 1,95 xuống 1,76 và 1,55 trong phiên S3 10 block, nhưng thời gian thực thi trung vị tăng lên 32,345 giây, tổng thời gian task tăng từ 106,457 lên 124,898 giây và bảng OD tăng thêm 25.256 dòng sau nhân bản (tổng chi phí ước lượng lên 36,298 giây nếu cộng bước quét P95 lần đầu). Các con số cho thấy cần đọc chỉ số cân bằng tải cùng tổng công việc và thời gian thực thi.
 
-Salting S=8 giảm TSR và PSR trung vị từ 1,98 và 1,95 xuống 1,76 và 1,55 ở phiên S3 10 block. Thời gian trung vị tăng lên 32,345 giây, tổng thời gian task tăng từ 106,457 lên 124,898 giây và bảng OD tăng 25.256 dòng sau nhân bản. Nếu cộng thêm thời gian quét P95 lần đầu đo ở ứng dụng riêng, thời gian ước lượng là 36,298 giây. Các con số cho thấy cần đọc chỉ số cân bằng tải cùng tổng công việc và thời gian thực thi.
-
-Các phiên bổ sung ở mục 4.7.4 làm rõ giới hạn của kết quả S3. Trong phiên 96 lượt trên dữ liệu tổng hợp, có bằng chứng AQE chia phân vùng lệch ở cả 8 block của workload 10 triệu dòng khi bật tối ưu skew; khoảng tin cậy của tỷ số thời gian so với nhánh chỉ gộp phân vùng chưa xác lập mức cải thiện vượt 5%. Thí nghiệm 32 lượt xác nhận số dòng sinh thêm tăng 700.000 giữa hai mức nhân bản nhưng chưa phân định được tác động của thay đổi này lên thời gian tương đối theo biên ±5%. Trong phiên đối chứng 16 lượt cùng plan, chênh lệch tương đối tuyệt đối giữa hai lượt trong mỗi cặp có trung vị 4,63%; đây là mô tả biến động của phiên đó. Các phép đo này chưa xác lập điều kiện Salting thắng AQE.
+Các phiên bổ sung ở mục 4.3.2 và 4.7.3 làm rõ giới hạn của kết quả S3. Trong phiên 96 lượt trên dữ liệu tổng hợp, có bằng chứng AQE chia phân vùng lệch ở cả 8 block của workload 10 triệu dòng khi bật tối ưu skew; khoảng tin cậy của tỷ số thời gian so với nhánh chỉ gộp phân vùng chưa xác lập mức cải thiện vượt 5%. Thí nghiệm 32 lượt xác nhận số dòng sinh thêm tăng 700.000 giữa hai mức nhân bản nhưng chưa phân định được tác động của thay đổi này lên thời gian tương đối theo biên ±5%. Trong phiên đối chứng 16 lượt cùng plan, chênh lệch tương đối tuyệt đối giữa hai lượt trong mỗi cặp có trung vị 4,63%; đây là mô tả biến động của phiên đó. Các phép đo này chưa xác lập điều kiện Salting thắng AQE.
 
 ### 5.1.4. Tính đúng đắn, truy nguyên và độ ổn định
 
@@ -40,7 +46,7 @@ Pipeline lưu riêng Silver, bảng chiều OD, danh sách P95, đầu ra benchm
 
 ### 5.2.2. Đánh giá phương án thực thi trên Spark
 
-Ma trận thực nghiệm tổ chức các nhánh đối chứng theo cùng dữ liệu và cấu hình trong một phiên. Phiên S3 10 block bổ sung so sánh ghép cặp, thời gian CPU của executor và chi phí phát hiện khóa nóng. Lưới dữ liệu tổng hợp phân tích riêng ảnh hưởng của mức lệch khóa và kích thước bảng chiều. Bảng 4.21 chuyển các quan sát thành các bước kiểm tra trước khi chọn phương án trên workload đích.
+Ma trận thực nghiệm tổ chức các nhánh đối chứng theo cùng dữ liệu và cấu hình trong một phiên. Phiên S3 10 block bổ sung so sánh ghép cặp, thời gian CPU của executor và chi phí phát hiện khóa nóng. Lưới dữ liệu tổng hợp phân tích riêng ảnh hưởng của mức lệch khóa và kích thước bảng chiều. Bảng 4.23 chuyển các quan sát thành các bước kiểm tra trước khi chọn phương án trên workload đích. Đóng góp thực tiễn của phần đánh giá là cung cấp bằng chứng thực nghiệm và quy trình kiểm tra có hệ thống giúp kỹ sư dữ liệu tránh bẫy áp dụng Salting mặc định khi Catalyst hoặc chiến lược Broadcast đã đủ hiệu quả, đồng thời chỉ rõ các chi phí ẩn cần đo đạc (tổng thời gian CPU executor, số dòng dimension nhân bản và chi phí quét P95).
 
 ### 5.2.3. Đối soát độc lập và lưu bằng chứng
 
@@ -138,7 +144,7 @@ $$
 \max_x\ (1-\lambda)\sum_s p_s C_s(x)+\lambda L_\alpha(x),
 $$
 
-với cùng số zone được chọn, khởi tạo, giới hạn thay đổi mỗi giờ và ngân sách ngày. Tối ưu trên scenario không bảo đảm coverage thực tế cao hơn. Regret-CVaR hiện chỉ là comparator đã kiểm tra trên synthetic; UAS chưa được triển khai. Vì vậy các công thức và test prototype là nền cho hướng nghiên cứu tiếp, không phải bằng chứng novelty hoặc hiệu quả trên NYC.
+với cùng số zone được chọn, khởi tạo, giới hạn thay đổi mỗi giờ và ngân sách ngày. Tối ưu trên scenario không bảo đảm coverage thực tế cao hơn. Regret-CVaR hiện là comparator đã kiểm tra trên synthetic; nhánh UAS-Q và UAS-SD đã được triển khai và đối chứng tiếp trong [báo cáo mở rộng kèm theo](../../../docs/deliverables/ALT_PAPER_V2_V3_FULL_REPORT.docx). Vì vậy các công thức và test prototype là nền cho hướng nghiên cứu tiếp, không phải bằng chứng novelty hoặc hiệu quả trên NYC.
 
 Một hindsight oracle đã được giải cho hai lịch exploratory đã lưu ngày 11/05 và 21/05. Với từng ngày, oracle tối đa hóa pickup thực tế theo cùng K=10, khởi tạo, cap=2 và ngân sách ngày của policy constrained. Regret tính bằng điểm phần trăm:
 
@@ -158,7 +164,7 @@ $$
 | Mean-scenario scale21 | 0,2965 | 0,5410 |
 | Coverage-CVaR scale21 | 0,2978 | 0,5518 |
 
-Các nghiệm có certificate số theo tolerance và coverage được đối chiếu lại với audit đã lưu. Đây là hindsight trên hai ngày development đã xem, không phải đánh giá holdout; không dùng hai ngày này để xếp hạng hoặc chọn policy. Hourly top-10 không xuất hiện trong bảng regret do khác tập ràng buộc khả thi. Trạng thái hiện tại là C1 PARTIAL, C2 PASS trên synthetic, C3a PARTIAL, C3b PARTIAL ở mức exploratory và Chặng D NO-GO. Cần review toán độc lập, căn cứ thực tế cho tiêu chí adequacy của scenario và một kỳ chưa xem với protocol khóa trước nhãn trước khi đưa ra kết luận xác nhận. Xem [điểm đọc hiện hành](../alternative_paper/v3/GAP_DECISION.md) và artifacts của [hindsight oracle](../../../data/benchmarks/alternative_pickup_hotspots/v3/r8_hindsight_oracle_20261130_01/).
+Các nghiệm có certificate số theo tolerance và coverage được đối chiếu lại với audit đã lưu. Đây là hindsight trên hai ngày development đã xem, không phải đánh giá holdout; không dùng hai ngày này để xếp hạng hoặc chọn policy. Hourly top-10 không xuất hiện trong bảng regret do khác tập ràng buộc khả thi. Ở bước tiếp nối sau bản thảo phát triển May–June, [báo cáo mở rộng kèm theo](../../../docs/deliverables/ALT_PAPER_V2_V3_FULL_REPORT.docx) đã hoàn tất đối chứng 61 ngày phát triển C3b và một kỳ đánh giá mô tả đã khóa 92 ngày (tháng 07–09/2026, tổng 59.409.097 lượt đón) với 92/92 chứng chỉ hindsight oracle hợp lệ (Nominal MILP đạt 14,0587% so với Greedy Cap-2 đạt 14,0363%, chênh +0,02241 điểm phần trăm theo nghĩa mô tả hẹp); review toán độc lập và kiểm chứng feed vận hành thực tế vẫn là bước mở rộng tiếp theo. Xem [tổng hợp Stage D3](../alternative_paper/v3/STAGE_D3_SYNTHESIS.md), [kết quả D2](../alternative_paper/v3/STAGE_D2_RESULTS.md) và artifacts của [hindsight oracle](../../../data/benchmarks/alternative_pickup_hotspots/v3/r8_hindsight_oracle_20261130_01/).
 
 ### 5.4.6. Dữ liệu không gian và ranh giới CRZ
 
@@ -172,4 +178,4 @@ Các phép đo cho thấy giảm lệch tác vụ có thể đi kèm thời gian
 
 Hướng mở rộng gần nhất là dự báo lượt đón theo vùng–giờ và kiểm tra mức đánh đổi giữa độ phủ lượt đón với số lần thay vùng theo dõi. Kiểm chứng chiến lược nối trên workload đa dạng hơn, chạy nhiều máy và đánh giá tác động chính sách là các hướng riêng, cần dữ liệu và thiết kế thực nghiệm phù hợp.
 
-Với hướng Alternative Paper, kết quả hiện có cho thấy Cap-2 giảm churn trên hai snapshot đã đánh giá, nhưng chưa thiết lập hiệu quả ngoài mẫu. Phần scenario và CVaR mới ở mức prototype/thăm dò; chưa có căn cứ để tuyên bố calibration, novelty hoặc một policy có thể triển khai. Các claim này chỉ được nâng mức khi hoàn tất gate nghiên cứu và có kỳ đánh giá mới được khóa trước khi xem nhãn.
+Nhánh nghiên cứu mở rộng ở Phụ lục B đã hoàn tất đối chứng 61 ngày phát triển C3b và một kỳ đánh giá mô tả khóa 92 ngày (tháng 07–09/2026) trong [báo cáo kèm theo](../../../docs/deliverables/ALT_PAPER_V2_V3_FULL_REPORT.docx); các khẳng định vượt ngoài phạm vi mô tả vẫn cần review toán độc lập và kiểm chứng feed vận hành thực tế.

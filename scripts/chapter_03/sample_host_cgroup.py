@@ -38,6 +38,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--interval", type=float, default=2.0)
     parser.add_argument("--duration", type=float, default=900.0)
+    parser.add_argument("--stop-file", type=Path)
     args = parser.parse_args()
     if args.interval <= 0 or args.duration <= 0:
         parser.error("interval and duration must be positive")
@@ -51,7 +52,9 @@ def main() -> None:
     with args.output.open("w", newline="", encoding="utf-8", buffering=1) as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()
-        while time.monotonic() < end:
+        while time.monotonic() < end and not (
+            args.stop_file is not None and args.stop_file.exists()
+        ):
             start = time.monotonic()
             row = {"timestamp_utc": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
                    "host_load_1m": Path("/proc/loadavg").read_text().split()[0]}
