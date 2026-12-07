@@ -56,6 +56,8 @@ V3_CODE_FILES = (
     V3_SCRIPTS / "decision_certified.py",
     V3_SCRIPTS / "uas_q.py",
 )
+_DEV_SOURCE_ASSET_CACHE: dict[str, Path] | None = None
+_INPUT_HASH_CACHE: dict[str, dict[str, str]] = {}
 
 
 def _sha256(path: Path) -> str:
@@ -97,13 +99,14 @@ class RollingDailyHistory:
 
     def __init__(
         self,
-        path: Path,
+        path: Path | tuple[Path, ...],
         date_column: str,
         *,
         first_date: pd.Timestamp,
         zone_ids: tuple[int, ...],
     ):
-        self.path = Path(path)
+        paths = path if isinstance(path, tuple) else (path,)
+        self.paths = tuple(Path(item) for item in paths)
         self.date_column = date_column
         self.first_date = pd.Timestamp(first_date).normalize()
         self.next_date = self.first_date
@@ -121,15 +124,20 @@ class RollingDailyHistory:
         end = pd.Timestamp(through_date).normalize()
         if end < self.next_date:
             return self.daily
-        table = pq.read_table(
-            self.path,
-            columns=self.value_columns,
-            filters=[
-                (self.date_column, ">=", self.next_date.to_pydatetime()),
-                (self.date_column, "<", (end + pd.Timedelta(days=1)).to_pydatetime()),
-            ],
-        )
-        frame = table.to_pandas()
+        frames = []
+        for path in self.paths:
+            table = pq.read_table(
+                path,
+                columns=self.value_columns,
+                filters=[
+                    (self.date_column, ">=", self.next_date.to_pydatetime()),
+                    (self.date_column, "<", (end + pd.Timedelta(days=1)).to_pydatetime()),
+                ],
+            )
+            frame_part = table.to_pandas()
+            if not frame_part.empty:
+                frames.append(frame_part)
+        frame = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
         if not frame.empty:
             if self.date_column == "origin":
                 frame["day"] = pd.to_datetime(frame["origin"]).dt.normalize()
@@ -169,13 +177,43 @@ def _d2_provider(protocol: stage_d.Protocol) -> stage_d.PointInTimeHistoricalPro
     )
 
 
+def _development_source_assets() -> dict[str, Path]:
+    global _DEV_SOURCE_ASSET_CACHE
+    if _DEV_SOURCE_ASSET_CACHE is not None:
+        return dict(_DEV_SOURCE_ASSET_CACHE)
+    manifest_path = R8_DATA / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    provenance = manifest.get("provenance", {})
+    required = ("jan_may_panel", "june_panel", "zone_lookup")
+    assets = {"r8_manifest": manifest_path}
+    for key in required:
+        record = provenance.get(key)
+        if not record:
+            raise ValueError(f"R8 manifest is missing provenance for {key}")
+        source = Path(record["path"])
+        if not source.is_file() or _sha256(source) != record["sha256"]:
+            raise ValueError(f"R8 source input hash mismatch: {source}")
+        assets[key] = source
+        if key != "zone_lookup":
+            source_manifest = Path(record["manifest"])
+            if (
+                not source_manifest.is_file()
+                or _sha256(source_manifest) != record["manifest_sha256"]
+            ):
+                raise ValueError(f"R8 source manifest hash mismatch: {source_manifest}")
+            assets[f"{key}_manifest"] = source_manifest
+    _DEV_SOURCE_ASSET_CACHE = assets
+    return dict(assets)
+
+
 def _forecast_inputs(period: str):
     if period == "dev":
         provider = _development_provider(stage_d.DEFAULT_PROTOCOL)
+        source_assets = _development_source_assets()
         history = RollingDailyHistory(
-            provider.scored_path,
-            "origin",
-            first_date=pd.Timestamp("2026-02-05"),
+            (source_assets["jan_may_panel"], source_assets["june_panel"]),
+            "local_timestamp",
+            first_date=pd.Timestamp("2026-01-01"),
             zone_ids=stage_d.EXPECTED_ZONES,
         )
         forecast_path = provider.forecast_path
@@ -305,6 +343,7 @@ def prepare_forecasts(
             "min_training_days": MIN_TRAIN_DAYS,
         },
         "forecast_generation_seconds": time.perf_counter() - start_clock,
+        "incomplete_historical_dates": sorted(set(history.incomplete_dates)),
         "environment": {
             "python": platform.python_version(),
             "numpy": np.__version__,
@@ -324,11 +363,13 @@ def prepare_forecasts(
 
 def _input_paths(period: str) -> dict[str, Path]:
     if period == "dev":
-        return {
+        paths = {
             "r8_forecasts_no_labels": R8_DATA / "forecasts_no_labels.parquet",
             "r8_scored_residuals": R8_DATA / "scored_residuals.parquet",
             "r8_manifest": R8_DATA / "manifest.json",
         }
+        paths.update(_development_source_assets())
+        return paths
     if period == "d2":
         return {
             "d2_panel": D2_DATA / "panel.parquet",
@@ -341,7 +382,12 @@ def _input_paths(period: str) -> dict[str, Path]:
 
 
 def _input_hashes(period: str) -> dict[str, str]:
-    return {str(path.relative_to(ROOT)): _sha256(path) for path in _input_paths(period).values()}
+    if period not in _INPUT_HASH_CACHE:
+        _INPUT_HASH_CACHE[period] = {
+            str(path.relative_to(ROOT)): _sha256(path)
+            for path in _input_paths(period).values()
+        }
+    return dict(_INPUT_HASH_CACHE[period])
 
 
 def _solver_record(result, schedule: np.ndarray | None, protocol: stage_d.Protocol) -> dict:

@@ -37,6 +37,34 @@ class V4RobustnessTests(unittest.TestCase):
         self.assertEqual(list(loaded), [dates[0]])
         self.assertNotIn(dates[1], loaded)
 
+    def test_daily_history_combines_manifest_separated_panels(self):
+        zone_ids = (1, 2)
+        dates = pd.date_range("2026-04-01", periods=2, freq="D")
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            for index, day in enumerate(dates):
+                frame = pd.DataFrame(
+                    [
+                        (day + pd.Timedelta(hours=hour), zone, float(index + hour + zone))
+                        for hour in range(24)
+                        for zone in zone_ids
+                    ],
+                    columns=["local_timestamp", "zone_id", "snapshot_count"],
+                )
+                frame.to_parquet(root / f"panel_{index}.parquet", index=False)
+            history = runner.RollingDailyHistory(
+                (root / "panel_0.parquet", root / "panel_1.parquet"),
+                "local_timestamp",
+                first_date=dates[0],
+                zone_ids=zone_ids,
+            )
+            history.advance(dates[0])
+            first_dates = list(history.daily)
+            complete = history.advance(dates[1])
+
+        self.assertEqual(first_dates, [dates[0]])
+        self.assertEqual(set(complete), set(dates))
+
     def test_policy_metrics_report_core_and_marginal_outcomes(self):
         protocol = stage_d.Protocol(k=1, cap=1, zone_ids=(1, 2), hours=tuple(range(24)))
         initial = np.array([True, False])
