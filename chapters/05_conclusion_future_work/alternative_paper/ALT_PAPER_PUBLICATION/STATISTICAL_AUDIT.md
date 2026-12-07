@@ -1,0 +1,55 @@
+# WP3 — Statistical, Estimand & Experimental Integrity Audit (`STATISTICAL_AUDIT.md`)
+
+**Audit Date:** `2026-12-07`  
+**Canonical Ledger:** [FINAL_RESULTS_LEDGER.csv](FINAL_RESULTS_LEDGER.csv) (`47` programmatically extracted rows from canonical D2 & V4 artifacts).
+
+---
+
+## 1. Stage D2 Primary Evaluation (Locked Descriptive Protocol)
+
+- **Origin:** `stage_d_d2_20261130_01/stage_d2_results_canonical.json`
+- **Window & Sample Size:** `2026-07-01` to `2026-09-30` (`92` origins × `4` policies = `368` rows; zero missing/excluded targets).
+- **Common Denominator:** `59,409,097` observed HVFHV pickups (`24h × 263` NYC Taxi Zones/day).
+- **Schedule Commitment & Certificates:** Schedules committed and hashed prior to label access (`schedule_commitment.json`); `92/92` constrained hindsight-oracle solves (`O2`) and `92/92` Nominal MILP solves independently certified (`mip_gap <= 1e-8`, `|val - bound| <= 1e-8`).
+- **Locked Primary Result:**
+  - `Nominal MILP`: **14.0587%** pooled coverage (`8,352,131` pickups)
+  - `Greedy Cap-2`: **14.0363%** pooled coverage (`8,338,817` pickups)
+  - `UAS-Q`: **13.9469%** pooled coverage
+  - `Fixed-Gain 10`: **14.0355%** pooled coverage
+  - **Paired Contrast (`Nominal MILP − Greedy Cap-2`):** **`+0.02241 pp`** (`+13,314` observed pickup records over 92 days $\approx +144.7$/day), closing **`5.03%`** of the constrained `Greedy Cap-2 → Oracle O2` coverage gap (`14.4817%` oracle pooled coverage).
+- **Interpretation Boundary:** Presented strictly as a **pre-locked descriptive evaluation** (`Stage D2`), not confirmatory statistical superiority.
+
+---
+
+## 2. Post-Hoc V4 Uncertainty, Block Dependence & Estimand Separation
+
+All V4 analyses (`d2_diagnostics_20261207_01`, `3A`, `3B`) run on May–June development (`n=61`) and previously opened July–September D2 dates (`n=92`) and are therefore strictly labeled **Post-hoc Robustness**.
+
+### 2.1. D2 13-Block Diagnostics (`d2_diagnostics_20261207_01`)
+- **Partition Rule:** `13` contiguous chronological blocks (`12 × 7` days + final `8`-day block accounting for `92 = 12×7 + 8` days). Treated as **autocorrelated time-series blocks**, never `13` independent replications.
+- **Exact Sign-Flip & Holm Family (`12` contrasts = `3` policy pairs × `4` metrics):**
+  - `Nominal MILP − Greedy Cap-2`: `13/13` positive coverage blocks (`+0.02241 pp`), exact two-sided sign-flip `p = 0.00024`, Holm-adjusted `p = 0.00293`; `12/13` blocks lower churn (`-0.6848` swaps/day, Holm `p = 0.00293`); `12/13` blocks higher negative-gain hourly transitions (`+2.599 pp`, Holm `p = 0.00293`).
+  - Simultaneous `max-|t|` moving-block bootstrap (`L = 2, 3` blocks) recorded in `moving_block_bootstrap.csv` as uncertainty interval rather than confirmatory hypothesis test.
+
+### 2.2. Paired 7-Day Moving-Block Bootstrap Uncertainty on `3A` and `3B`
+To account for weekly autocorrelation across chronological origins (`n=61` dev, `n=92` D2), circular moving-block bootstrap (`L = 7` days, `10,000` replicates, seed `20261207`) was evaluated on daily `Nominal MILP − Greedy Cap-c` coverage deltas (pp):
+- **3A Key Regimes (`K × Cap`, `1,377/1,377` certified Nominal MILPs):**
+  - **Tight Switching (`Cap = 1`):** Strongly positive across all $K$: D2 `K=5` (`+0.0510 pp`, 95% MBB `[+0.0391, +0.0625]`), `K=10` (`+0.1767 pp`, `[+0.1540, +0.1972]`), `K=15` (`+0.2842 pp`, `[+0.2433, +0.3240]`).
+  - **Moderate Switching (`Cap = 2`):** D2 `K=10` (`+0.0219 pp`, `[+0.0164, +0.0277]`), `K=15` (`+0.0611 pp`, `[+0.0510, +0.0714]`), `K=5` (`+0.0028 pp`, `[+0.0010, +0.0045]`; note Dev `K=5, Cap=2` straddles zero `[-0.0049, +0.0010]`).
+  - **Relaxed Switching (`Cap = 3`):** Near zero: D2 `K=5` (`+0.0005 pp`, `[-0.0001, +0.0014]`), `K=10` (`+0.0046 pp`, `[+0.0026, +0.0066]`), `K=15` (`+0.0112 pp`, `[+0.0046, +0.0177]`).
+- **3B Fixed-Budget Forecast Regimes (`K=10, Cap=2`, `459/459` certified Nominal MILPs + `153/153` constrained oracles):**
+  - `F1-R8-lag14` (D2 WAPE `17.15%`): **`+0.1232 pp`** (`95% MBB-7d [+0.0933, +0.1524]`; Dev `+0.0876 pp`, `[+0.0484, +0.1353]`).
+  - `F2-R8` (D2 WAPE `14.73%`): **`+0.0219 pp`** (`95% MBB-7d [+0.0164, +0.0277]`; Dev `+0.0213 pp`, `[+0.0102, +0.0323]`).
+  - `F4-R8` (D2 WAPE `14.78%`): **`+0.0219 pp`** (`95% MBB-7d [+0.0132, +0.0306]`; Dev `+0.0270 pp`, `[+0.0165, +0.0375]`).
+
+### 2.3. Mandatory Estimand Separation in `3B` (`WP3-C`)
+- **Fixed-Budget Sensitivity (What V4 `3B` Actually Measures):** `run_v4_robustness.py` fixes `initial = Top-10(F2_R8[0])` and `budget = churn(Greedy(F2_R8))` across `F1-R8-lag14`, `F2-R8`, and `F4-R8`. This cleanly isolates how forecast score differences affect scheduling under a **shared feasible region**.
+- **Policy-Specific Budget Sensitivity (Out-of-Scope / Future Work):** Allowing `F1` and `F4` to each generate their own `Greedy` initial set and daily budget would measure an entire pipeline's end-to-end operating point (`budget` would vary across forecasts, conflating solver headroom with budget size). **These two estimands are kept strictly separated** in the manuscript (`§4`, `§5.4`, `§7`).
+
+---
+
+## 3. Data, Leakage (`R8`) & Snapshot Integrity Gate (`WP3-D`)
+
+- **Leakage & R8 Tests:** Verified `test_forecasts_use_only_r8_eligible_dates`, `test_future_label_perturbation_does_not_change_forecasts`, `test_generation_schedules_are_invariant_to_same_origin_label_perturbation`, and `test_daily_history_does_not_load_after_cutoff` all **PASS** (`66/66` total).
+- **Daily Reset Rule (`00:00`):** Verified in `decision_certified.py` and `stage_d_runner.py` that each calendar day resets $S_0$ to hour-`00` Top-$K$ and resets daily budget $B$; `23:00 → 00:00` swaps are not penalized (`§7 Limitations`).
+- **No Fabricated Holdout Decision:** No post-September 2026 uninspected NYC TLC HVFHV files exist inside the snapshot (`01–09/2026`). Consistent with WP3-D, the paper retains **honest snapshot scope** (`May–June` Dev + `July–September` Locked D2 / Post-hoc V4) and creates zero synthetic/pseudo-holdouts.

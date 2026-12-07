@@ -1,7 +1,0 @@
-# Residual availability — quy tắc mô phỏng hậu kiểm
-
-Dữ liệu TLC công khai theo tháng; source receipt/ingestion timestamps theo origin không có. **Không có evidence feed thật.** Để chuẩn bị nghiên cứu mô phỏng, định nghĩa giả định bảo thủ R8: final snapshot nhãn của toàn bộ ngày D được coi là sẵn có tại 00:00 local của ngày D+8; một residual được phép trong history của origin O chỉ khi R8(D) ≤ O. Đây là clock giả định, không phải timestamp đo được hay SLA.
-
-Cơ sở hạn chế: audit Jan–May và June của V2 báo không có chuyến đang chờ sau 7 ngày trong các snapshot/điều kiện filter đã kiểm; chọn thêm một ngày đệm không chứng minh snapshot hoàn chỉnh, nhận được ở thời điểm đó hay đúng cho tháng khác. Khả năng cung cấp bản final snapshot sau 8 ngày là một giả định mạnh và phải nêu rõ. Các ngày thiếu nguồn, DST quarantine, cutoff forecast và model availability vẫn cần audit. Không tạo timestamp receipt_verified; giữ unknown. Không xem ngày chưa tới origin, không dùng May F0/F3/F4 bị leakage; chỉ inventory F2 May/June đã lưu.
-
-Xuất manifest ngày origin × ngày residual đã đủ tuổi, kiểm strictly historical và R8 ≤ origin, số ngày khả dụng/đủ cho từng origin. Không ấn định số ngày tối thiểu tùy ý; chạy sensitivity 14/21/28 ngày lịch sử dưới R8 để báo cold start. Không chọn ngưỡng dựa trên holdout, đây chỉ là inventory. Quy tắc R8 mới được viết sau khi đã xem May/June, nên mọi phân tích May/June tiếp tục exploratory, không phải holdout preregistered. Không train model, sinh scenario hay chạy optimization.

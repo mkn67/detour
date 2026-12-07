@@ -1,0 +1,258 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+\title{Stable Top-$K$ Hotspot Selection under Switching Budgets: A Matched-Budget Empirical Evaluation under Forecast Uncertainty}
+
+\author{
+\IEEEauthorblockN{Anonymous Author(s) for Review}
+\IEEEauthorblockA{\textit{Affiliation / Institution} \\
+City, Country \\
+email@example.org}
+}
+
+\maketitle
+
+\begin{abstract}
+Selecting hourly Top-$K$ urban pickup watchlists from demand forecasts creates a fundamental tension between capturing emerging pickups (coverage) and avoiding disruptive hour-to-hour list churn (stability). While stability-constrained Top-$K$ optimization and spatiotemporal mobility forecasting have each been studied separately, little empirical evidence establishes when exact combinatorial lookahead optimization delivers measurable gains over simple constrained greedy heuristics under delayed operational forecasts and matched switching budgets. We present a leakage-audited, matched-budget evaluation framework applied to nine months of NYC High-Volume For-Hire Vehicle (HVFHV) trip records (263 Taxi Zones, 2026-01 to 2026-09) under an operational 8-day data-availability lag ($R8$). Comparing a two-stage certified Mixed-Integer Linear Program (Nominal MILP) against Greedy Cap-$c$, exploratory PIT residual switching heuristics (UAS-Q, Fixed-Gain), and a constrained hindsight oracle on identical daily switching budgets, we obtain three primary findings across a pre-locked 92-day evaluation (59,409,097 observed pickups; 92/92 certified oracles) and post-hoc robustness grids (1,377 + 459 certified MILP solves): (1) under $K{=}10$ and hourly cap $c{=}2$, Nominal MILP outperforms Greedy Cap-2 in pooled coverage across all 13 weekly blocks ($+0.02241$ percentage points, $+13,314$ pickup records), yet closes only $5.03\%$ of the constrained Oracle headroom while increasing negative-gain hourly swaps ($25.61\%$ vs.\ $23.02\%$); (2) solver advantage depends strongly on constraint tightness, rising to $+0.1767$--$+0.2842$~pp at $c{=}1$ and vanishing at $c{=}3$; and (3) under fixed $F2$-derived budgets, MILP's gain is $+0.1232$~pp under noisier single-lag forecasts ($F1$-$R8$-lag14, WAPE $17.15\%$) but contracts over $5\times$ to $+0.0219$~pp under smoother seasonal ($F2$-$R8$, $14.73\%$) or Poisson GBDT ($F4$-$R8$, $14.78\%$) forecasts. Thus, forecast quality---not solver optimality---dominates achievable coverage under moderate switching caps.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Top-$K$ selection, stability--fit tradeoff, urban mobility analytics, forecast-then-optimize, switching budget, empirical benchmark.
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Mobility platforms, fleet coordinators, and municipal analytics dashboards routinely track a compact Top-$K$ watchlist of high-demand urban zones every hour. Recomputing an unconstrained Top-$K$ ranking independently at each hour maximizes predicted pickup capture on paper, yet causes frequent turnover (churn) among borderline zones near the $K$-th rank. Conversely, imposing hard per-hour switching caps and daily churn budgets stabilizes the monitored watchlist, but risks missing sudden surges in unmonitored zones when forecast scores shift.
+
+Two established research lines address pieces of this problem from different angles. In databases and streaming algorithms, Cohen et al.~\cite{Cohen2016} formalized the stability--fit tradeoff for fixed-cardinality Top-$K$ maintenance, while Gao et al.~\cite{Gao2018} introduced retrospective durable Top-$k$ queries over historical time intervals. In urban mobility, Huang et al.~\cite{Huang2022} combined 10-minute NYC zone forecasts with driver-level hotspot recommendations, and Miao et al.~\cite{Miao2019} developed robust fleet dispatch optimization. However, an empirical gap remains between these threads: \textbf{under realistic day-ahead forecast errors, point-in-time operational lags, and hard per-hour plus daily switching budgets, how much realized coverage does exact combinatorial lookahead optimization actually buy over a constrained greedy baseline?}
+
+Rather than proposing yet another heuristic or claiming algorithmic precedence for stable Top-$K$, this paper contributes a rigorous \textbf{matched-budget empirical evaluation} over nine months of New York City High-Volume For-Hire Vehicle (HVFHV) logs across 263 Taxi Zones. Our experimental discipline enforces identical feasible sets: for every calendar day, hour-00 initialization, hourly addition cap $c$, and total daily addition budget $B$ achieved by \texttt{Greedy Cap-c} are passed unchanged to a certified two-stage \texttt{Nominal MILP} solver and a constrained hindsight oracle ($O_2$). All forecasts enforce an operational 8-calendar-day reporting delay ($R8$) verified via future-label poisoning tests, and policy schedules are cryptographically hashed before same-origin actuals are read.
+
+Our study answers three research questions:
+\begin{itemize}
+    \item \textbf{RQ1 (Coverage--Churn Trade-off):} How do per-hour switching caps and daily churn budgets reshape the observed pickup coverage versus list-stability trade-off relative to unconstrained Hourly Top-10?
+    \item \textbf{RQ2 (MILP vs.\ Greedy under Matched Budgets):} Under identical feasible switching budgets, does exact lookahead MILP outperform Greedy Cap-$c$, what is the absolute pickup magnitude relative to constrained oracle headroom, and how does this margin vary across list size $K \in \{5,10,15\}$ and hourly cap $c \in \{1,2,3\}$?
+    \item \textbf{RQ3 (Sensitivity to Forecast Quality):} How does MILP's advantage interact with forecast accuracy across single-lag ($F1$-$R8$-lag14), four-week seasonal ($F2$-$R8$), and walk-forward Poisson GBDT ($F4$-$R8$) models?
+\end{itemize}
+
+\textbf{Contributions.} This work delivers three empirical and methodological contributions without overclaiming algorithmic novelty or real-world dispatch causality:
+\begin{enumerate}
+    \item \textbf{Matched-Budget Evaluation Protocol:} A leakage-audited framework pairing \texttt{Greedy Cap-c}, two-stage certified \texttt{Nominal MILP}, exploratory PIT heuristics (\texttt{UAS-Q}, \texttt{Fixed-Gain}), and certified hindsight oracles under identical daily switching constraints and schedule-first commitment hashes.
+    \item \textbf{Large-Scale NYC Empirical Sufficiency Finding:} On a pre-locked 92-day evaluation (July--September 2026; 59,409,097 pickups; 92/92 certified oracles), \texttt{Nominal MILP} reliably outperforms \texttt{Greedy Cap-2} across all 13 weekly blocks ($+0.02241$~pp, or $+13,314$ pickup records) with slightly lower realized churn ($35.78$ vs.\ $36.47$ swaps/day), but captures only $5.03\%$ of constrained oracle headroom and raises negative-gain transition rates ($25.61\%$ vs.\ $23.02\%$).
+    \item \textbf{Constraint Tightness \& Forecast-Quality Interaction:} Post-hoc sensitivity grids ($1,377$ $K{\times}c$ MILPs; $459$ forecast-sensitivity MILPs) reveal when exact optimization matters: solver advantage peaks under tight switching ($c{=}1$: $+0.1767$--$+0.2842$~pp) or noisier forecasts ($F1$, WAPE $17.15\%$: $+0.1232$~pp), and shrinks over $5\times$ under smoother forecasts ($F2/F4$: $+0.0219$~pp) or relaxed caps ($c{=}3$).
+\end{enumerate}
+
+\section{Related Work}
+
+We position our study across four literatures, explicitly separating protocol evaluation from prior algorithmic claims.
+
+\textbf{Stability--Fit & Multistage Selection.} Cohen et al.~\cite{Cohen2016} formalized stable extensions for Top-$K$ and related optimization problems, balancing fit against swap cost in both online and offline total-budget settings, and evaluated Top-1000 selection on 10-minute ISP traffic buckets. Gupta et al.~\cite{Gupta2014} analyzed multistage matroid-base and matching maintenance under acquisition/change costs. Because stable Top-$K$ and total changeout budgets are well-established~\cite{Cohen2016,Gupta2014}, we claim neither as novel; instead, we evaluate simultaneous hourly hard caps and Greedy-matched daily budgets driven by delayed day-ahead demand predictions.
+
+\textbf{Temporal / Durable Top-$K$ Queries.} Gao et al.~\cite{Gao2018} introduced durable Top-$k$ queries to index and retrieve objects ranking in Top-$k$ for at least a fraction $\tau$ of timestamps across a historical interval. Whereas durable Top-$k$ answers \emph{retrospective retrieval} over known past trajectories, our work studies \emph{prospective 24-hour watchlist scheduling} under forecast uncertainty and hard per-step transition constraints.
+
+\textbf{Predict-then-Optimize & Decision-Focused Learning (DFL).} Elmachtoub and Grigas~\cite{Elmachtoub2022} showed that training models with decision-regret surrogates (SPO+) aligns predictive errors with downstream linear objectives, later surveyed across benchmarks by Mandi et al.~\cite{Mandi2024}. Recently, Mandi et al.~\cite{Mandi2026} proposed RESTRO, an entropy-smoothed CVaR-of-regret training objective for risk-averse DFL (distinct from~\cite{Mandi2024}). Because our forecasting models ($F1$, $F2$, $F4$) use predictive losses without differentiating through the MILP, our pipeline is strictly \emph{forecast-then-optimize} rather than DFL. We retain this boundary explicitly and leave tail-risk scenario optimization outside our core claims.
+
+\textbf{Urban Mobility Forecasting & Hotspot Systems.} Short-horizon taxi forecasting models such as Huang et al.~\cite{Huang2022} (10-min NYC demand--supply recommendations for individual drivers without switching budgets in Algorithm~2), Tziorvas et al.~\cite{Tziorvas2026} (shared mobility boosting with lag/rolling/calendar features), and Naji et al.~\cite{Naji2024} (Spark VMD-BiLSTM on Wuhan GPS) target prediction accuracy or single-driver routing. Fleet-level optimization such as Miao et al.~\cite{Miao2019} dispatches empty vehicles using robust demand sets and supply balance. In contrast, our study isolates zone-watchlist coverage stability strictly on observed pickup logs without simulating fleet supply, driver adherence, or wait times.
+
+\section{Problem Formulation}
+
+Consider a discrete $T{=}24$-hour day ($t \in \{0,\dots,T{-}1\}$) across $Z{=}263$ NYC Taxi Zones ($z \in \{1,\dots,Z\}$). At day-ahead origin $D$, an estimator generates nonnegative predicted pickups $\hat{y}_{z,t} \ge 0$ using only labels available up to cutoff $D - 8$ days. Let $y_{z,t} \ge 0$ denote realized observed pickups on day $D$.
+
+\subsection{Decision Variables, Transitions, and Feasible Set}
+Let $x_{z,t} \in \{0,1\}$ indicate whether zone $z$ is included in the hour-$t$ Top-$K$ watchlist ($S_t = \{z : x_{z,t}=1\}$), and let $a_{z,t} \in \{0,1\}$ for $t \ge 1$ indicate whether zone $z$ is newly added at hour $t$. For fixed list size $K$, hour-00 initial selection $I \in \{0,1\}^Z$ ($\sum_z I_z = K$), per-hour addition cap $c \in \{0,\dots,K\}$, and daily additions budget $B \in \mathbb{Z}_{\ge 0}$, the feasible schedule set $\mathcal{X}(I, K, c, B)$ satisfies:
+\begin{align}
+\sum_{z=1}^{Z} x_{z,t} &= K, && \forall t \in \{0,\dots,T-1\}, \label{eq:card}\\
+x_{z,0} &= I_z, && \forall z \in \{1,\dots,Z\}, \label{eq:init}\\
+a_{z,t} &\ge x_{z,t} - x_{z,t-1}, && \forall z,\, t \ge 1, \label{eq:add1}\\
+a_{z,t} &\le x_{z,t}, \quad a_{z,t} \le 1 - x_{z,t-1}, && \forall z,\, t \ge 1, \label{eq:add2}\\
+\sum_{z=1}^{Z} a_{z,t} &\le c, && \forall t \ge 1, \label{eq:cap}\\
+\sum_{t=1}^{T-1}\sum_{z=1}^{Z} a_{z,t} &\le B. \label{eq:budget}
+\end{align}
+Constraints \eqref{eq:add1}--\eqref{eq:add2} enforce the exact Boolean identity $a_{z,t} = x_{z,t} \wedge \neg x_{z,t-1}$ over binary variables. Because $|S_t| = |S_{t-1}| = K$, every swap pairs one addition with one removal, so daily \emph{churn} is $\text{Churn}(x) = \sum_{t=1}^{T-1}\sum_{z=1}^Z a_{z,t}$. Note that \eqref{eq:init} resets the list at 00:00 each day without charging $23{:}00_{D-1} \to 00{:}00_D$ swaps (\S\ref{sec:limitations}).
+
+\subsection{Policies and Hindsight Benchmarks}
+Every policy shares the stable hour-00 top-$K$ of \texttt{F2-R8}, $I = \text{Top-}K(\hat{y}^{(\text{F2})}_{\cdot,0})$.
+
+\textbf{Greedy Cap-$c$ (Primary Baseline).} Starting from $S_0 = I$, at each hour $t \ge 1$, candidate incoming zones $z \notin S_{t-1}$ (sorted descending by $\hat{y}_{z,t}$) and outgoing zones $u \in S_{t-1}$ (sorted ascending) are paired while $\hat{y}_{z,t} > \hat{y}_{u,t}$, up to $\min(c, B_{\text{rem}})$ swaps. The realized additions $B = \text{Churn}(x^{\text{Greedy}})$ defines the matched daily budget.
+
+\textbf{Nominal MILP (Two-Stage Certified Solver).} Over the identical feasible set $\mathcal{X}(I, K, c, B)$, Stage~1 solves
+\begin{equation}
+J^* = \max_{x \in \mathcal{X}(I, K, c, B)} \sum_{t=0}^{T-1}\sum_{z=1}^{Z} \hat{y}_{z,t}\, x_{z,t}.
+\end{equation}
+Only after Stage~1 achieves proven optimality (\texttt{status == 0}, relative MIP gap $\le 10^{-8}$, absolute dual-bound gap $\le 10^{-8}$), Stage~2 minimizes realized churn $\sum_{t\ge 1,z} a_{z,t}$ subject to maintaining $\sum_{t,z} \hat{y}_{z,t} x_{z,t} \ge J^* - \epsilon_{\text{tol}}$ ($\epsilon_{\text{tol}}{=}10^{-8}$). Stage~2 allows Nominal MILP to drop redundant forecast-neutral swaps while preserving optimal predicted coverage.
+
+\textbf{Exploratory Switching Comparators.} We also record \texttt{Fixed-Gain} ($\hat{y}_{z,t} - \hat{y}_{u,t} \ge 10$ threshold) and \texttt{UAS-Q} ($\alpha{=}0.20$), a greedy heuristic adding the empirical 20th-percentile of trailing 28-day point-in-time residual differences $e_{d,t,z}-e_{d,t,u}$ for each exact candidate pair $(t,z,u)$. Consistent with our code audit, \texttt{UAS-Q} is retained strictly as an uncalibrated exploratory comparator.
+
+\textbf{Oracle Benchmarks.} The \emph{unconstrained oracle} ($O_1$) selects exact realized Top-$K$ per hour without switching limits. The \emph{constrained hindsight oracle} ($O_2$) runs the exact same two-stage MILP solver on realized pickups $y_{z,t}$ over $\mathcal{X}(I, K, c, B)$.
+
+\subsection{Evaluation Metrics}
+For a day or pooled period, \emph{realized pickup coverage} is
+\begin{equation}
+\text{Cov}(x) = \frac{\sum_{d,t,z} y_{d,z,t}\, x_{d,z,t}}{\sum_{d,t,z} y_{d,z,t}} \times 100\%.
+\end{equation}
+Additional outcomes are daily churn $\text{Churn}(x)$, \emph{constrained regret} $\text{Cov}(O_2) - \text{Cov}(x)$ (pp), and \emph{negative-gain swap fraction}: the share of transition hours ($T{-}1{=}23$/day) where the realized pickup count of newly added zones is strictly lower than that of the removed zones.
+
+\section{Data, Splits, and Leakage Audit}
+
+\subsection{NYC HVFHV Panel and $R8$ Availability Lag}
+We aggregate public NYC TLC HVFHV trip records~\cite{NYCTLC} from January 1 to September 30, 2026 into a dense local-time (\texttt{America/New\_York}) hourly pickup count matrix ($24 \times 263$ zones/day) applying uniform quality predicates across all months. At decision origin $D$, historical target labels for date $s$ are visible if and only if $s + 8 \text{ calendar days} \le D$ ($R8$ cutoff). Consequently, $D{-}7$ is excluded from all forecasts and residual windows. Automated unit tests verify that perturbing all labels from $D{-}7$ onward leaves $F1$-$R8$-lag14, $F2$-$R8$, and $F4$-$R8$ predictions bit-for-bit identical.
+
+\subsection{Forecast Models}
+Three point-in-time forecast models share identical $R8$ lag constraints:
+\begin{itemize}
+    \item \textbf{$F1$-$R8$-lag14:} Single-lag baseline using observed counts at the same hour and zone on $D{-}14$ (distinct from legacy $D{-}7$ $F1$).
+    \item \textbf{$F2$-$R8$ (Primary Reference):} Arithmetic mean of same-hour, same-zone counts at $D{-}14, D{-}21, D{-}28, D{-}35$.
+    \item \textbf{$F4$-$R8$ (Walk-Forward ML):} HistGradientBoosting Poisson model ($60$ iterations, $31$ leaves, learning rate $0.1$, $L_2{=}1$, fixed seed) refitted walk-forward per origin using zone ID, hour/weekday encodings, and the four $R8$ lags on training dates satisfying $s + 8 \le D$ ($\ge 28$ complete days).
+\end{itemize}
+
+\subsection{Temporal Disciplines: Locked D2 vs.\ Post-Hoc V4}
+We strictly partition experimental evidence across three windows:
+\begin{enumerate}
+    \item \textbf{Development (\texttt{May 1--Jun 30, 2026}, $n{=}61$ origins):} Used to develop $R8$ pipelines, fix cap-logic regressions (\texttt{C3b}), and tune \texttt{UAS-Q} (\texttt{in-sample} for \texttt{UAS-Q}).
+    \item \textbf{Locked Stage D2 (\texttt{Jul 1--Sep 30, 2026}, $n{=}92$ origins, \texttt{59,409,097} pickups):} Executed chronologically under a pre-committed execution amendment (\texttt{D-EXEC-001}), committing schedule bundle hashes before reading same-origin labels. Reported strictly as a \emph{locked descriptive evaluation}.
+    \item \textbf{V4 Post-Hoc Robustness (\texttt{3A}, \texttt{3B}, \texttt{D2} Diagnostics):} Executed after Stage~D2 labels were opened (\texttt{2026-12-07}), covering 13-block diagnostics, calendar sensitivity, core/marginal zone decomposition, the $K \times c$ grid (\texttt{3A}), and forecast sensitivity (\texttt{3B}). In \texttt{3B}, all models share \texttt{F2-R8}'s initial set and Greedy budget (\emph{fixed-budget sensitivity}); differences from policy-specific budgets are discussed in \S\ref{sec:limitations}. All V4 D2 metrics are explicitly labeled \emph{post-hoc}.
+\end{enumerate}
+
+\section{Experimental Results}
+
+\subsection{Development Benchmarks (May--June, $n{=}61$)}
+In initial V2 evaluation (May/June under $R8$), unconstrained \texttt{Hourly Top-10} achieved $14.37\%$ pooled coverage on June at $50.70$ swaps/day, whereas \texttt{Greedy Cap-2} reduced churn by $28.4\%$ ($36.30$ swaps/day) at $14.07\%$ coverage ($-0.30$~pp). On the full cap-corrected 61-origin May--June C3b development run (\texttt{F2-R8}, $K{=}10, c{=}2$), \texttt{Nominal MILP} reached $14.0801\%$ mean coverage ($36.197$ churn; $0.3724$~pp regret) vs.\ $14.0588\%$ for \texttt{Greedy Cap-2} ($37.082$ churn; $0.3938$~pp regret), improving coverage on $46/61$ days ($+0.02134$~pp) while raising negative-gain swap fraction ($25.45\%$ vs.\ $21.53\%$). Exploratory \texttt{UAS-Q} lowered churn to $28.754$ ($-7.443$ vs.\ Nominal) at lower coverage ($14.0168\%$).
+
+\subsection{Locked Stage D2 Evaluation (July--September, $n{=}92$)}
+Table~\ref{tab:d2_main} summarizes the locked Stage~D2 comparison across all $368$ policy-date rows ($59,409,097$ pickups; $92/92$ certified constrained oracles achieving $14.4817\%$ pooled coverage, vs.\ $14.80\%$ unconstrained $O_1$).
+
+\begin{table}[t]
+\centering
+\caption{Locked Stage D2 Summary (July--September 2026, $n{=}92$ Days, $59,409,097$ Total Pickups, $K{=}10$, $c{=}2$, Forecast $F2$-$R8$)}
+\label{tab:d2_main}
+\scriptsize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Policy} & \textbf{Pooled Cov.} & \textbf{Mean Churn} & \textbf{Mean Regret} & \textbf{Neg.-Gain Hrs} \\
+\midrule
+Nominal MILP   & \textbf{14.0587\%} & 35.78 & \textbf{0.4250~pp} & 25.61\% \\
+Greedy Cap-2   & 14.0363\% & 36.47 & 0.4470~pp & 23.02\% \\
+Fixed-Gain 10  & 14.0355\% & 32.60 & 0.4474~pp & 18.81\% \\
+UAS-Q ($\alpha{=}0.2$) & 13.9469\% & \textbf{27.15} & 0.5351~pp & \textbf{11.48\%} \\
+\midrule
+Oracle $O_2$ (Constrained) & 14.4817\% & -- & 0.0000~pp & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Primary Contrast (\texttt{RQ2}).} Under identical feasible budgets, \texttt{Nominal MILP} ($8,352,131$ covered pickups) exceeds \texttt{Greedy Cap-2} ($8,338,817$ pickups) by \textbf{\texttt{+0.02241} percentage points} ($+13,314$ pickup records, or $+144.7$/day), while using slightly fewer swaps ($35.78$ vs.\ $36.47$). Yet this closes only \textbf{$5.03\%$} of the $0.4454$-pp gap from \texttt{Greedy Cap-2} to constrained oracle $O_2$, and increases negative-gain hourly transitions from $23.02\%$ to $25.61\%$. Consistent with \texttt{C3b}, \texttt{UAS-Q} lowers churn by $9.32$/day relative to \texttt{Greedy Cap-2} at a cost of $-0.0894$~pp coverage.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig1_d2_weekly_blocks.png}
+\caption{Post-hoc V4 diagnostic: paired \texttt{Nominal MILP − Greedy Cap-2} pooled coverage differences across 13 contiguous blocks in Stage D2 ($13/13$ positive blocks; exact two-sided sign-flip $p{=}0.00024$, Holm-adjusted $p{=}0.00293$).}
+\label{fig:d2_blocks}
+\end{figure}
+
+\textbf{Post-Hoc D2 Diagnostics.} Hash verification across all $368$ D2 rows passed $100\%$. Partitioning the 92 days into $13$ contiguous blocks ($12 \times 7$ days + final $8$-day block, Fig.~\ref{fig:d2_blocks}) shows \texttt{Nominal MILP − Greedy Cap-2} is positive in \textbf{$13/13$ blocks} (exact two-sided sign-flip $p{=}0.00024$, 12-test Holm $p{=}0.00293$), while simultaneously negative-gain transition share is higher in $12/13$ blocks ($+2.599$~pp, Holm $p{=}0.00293$). Results are insensitive to calendar exclusions ($+0.02151$~pp excluding U.S.\ holidays). Partitioning zones using the frozen \texttt{Greedy Cap-2} schedule into \emph{Core} ($\ge 90\%$ of hours selected: solely Zone~61, Crown Heights North) vs.\ \texttt{262} non-core zones attributes $+0.01052$~pp of MILP's $+0.02241$~pp gain to Zone~61 alone and $+0.01189$~pp to all remaining zones.
+
+\subsection{Structural Sensitivity Across $K \times \text{Cap}$ (\texttt{3A}, Post-Hoc D2)}
+Across all $18$ \texttt{(Period, K, Cap)} cells ($549$ Dev + $828$ D2 = $1,377/1,377$ certified MILP solves), Fig.~\ref{fig:v4_grids}(a) and Table~\ref{tab:grid_3a} show a steep, consistent interaction between switching tightness and solver gain (\texttt{RQ2}). Under tight switching ($c{=}1$), \texttt{Nominal MILP} improves over \texttt{Greedy Cap-1} by $+0.1767$~pp at $K{=}10$ ($89/92$ D2 days positive; 7-day moving-block bootstrap [MBB-7d] 95\% CI $[+0.1540, +0.1972]$) and $+0.2842$~pp at $K{=}15$ ($[+0.2433, +0.3240]$). At $c{=}2$, gains drop roughly an order of magnitude ($+0.0219$~pp at $K{=}10$; $+0.0611$~pp at $K{=}15$), and at $c{=}3$ they shrink near zero ($+0.0005$~pp at $K{=}5$, $95\%$ MBB-7d $[-0.0001, +0.0014]$). Across all \texttt{UAS-Q} vs.\ \texttt{Greedy Cap 1-3} comparisons at $K{=}10$, exact per-origin churn matches occurred in only $7/549$ (Dev) and $11/828$ (D2) cases ($0$ same-cap matches at $c{=}2,3$), offering insufficient support to claim Pareto dominance at equal churn.
+
+\begin{table}[t]
+\centering
+\caption{V4 \texttt{3A} Paired Coverage Delta (\texttt{Nominal MILP − Greedy Cap-c}, pp) with 7-Day Moving-Block Bootstrap 95\% CIs (\texttt{F2-R8})}
+\label{tab:grid_3a}
+\scriptsize
+\begin{tabular}{@{}cc|cc|cc@{}}
+\toprule
+& & \multicolumn{2}{c|}{\textbf{Dev (May--Jun, $n{=}61$)}} & \multicolumn{2}{c}{\textbf{D2 Post-Hoc (Jul--Sep, $n{=}92$)}} \\
+\textbf{$K$} & \textbf{Cap} & \textbf{Mean $\Delta$} & \textbf{MBB-7d 95\% CI} & \textbf{Mean $\Delta$} & \textbf{MBB-7d 95\% CI} \\
+\midrule
+5  & 1 & $+0.0502$ & $[+0.0365, +0.0638]$ & $+0.0510$ & $[+0.0391, +0.0625]$ \\
+5  & 2 & $-0.0017$ & $[-0.0049, +0.0010]$ & $+0.0028$ & $[+0.0010, +0.0045]$ \\
+5  & 3 & $+0.0002$ & $[-0.0008, +0.0016]$ & $+0.0005$ & $[-0.0001, +0.0014]$ \\
+\midrule
+10 & 1 & $+0.2060$ & $[+0.1739, +0.2369]$ & $+0.1767$ & $[+0.1540, +0.1972]$ \\
+10 & 2 & $+0.0213$ & $[+0.0102, +0.0323]$ & $+0.0219$ & $[+0.0164, +0.0277]$ \\
+10 & 3 & $+0.0046$ & $[+0.0006, +0.0086]$ & $+0.0046$ & $[+0.0026, +0.0066]$ \\
+\midrule
+15 & 1 & $+0.3172$ & $[+0.2856, +0.3480]$ & $+0.2842$ & $[+0.2433, +0.3240]$ \\
+15 & 2 & $+0.0695$ & $[+0.0456, +0.0922]$ & $+0.0611$ & $[+0.0510, +0.0714]$ \\
+15 & 3 & $+0.0067$ & $[-0.0019, +0.0148]$ & $+0.0112$ & $[+0.0046, +0.0177]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig2_v4_3a_3b.pdf}
+\caption{Post-hoc V4 sensitivity with 7-day moving-block bootstrap 95\% CIs. (a) \texttt{3A} solver gain collapses as $c$ relaxes from $1$ to $3$. (b) \texttt{3B} under fixed $F2$ budgets: MILP gain exceeds $+0.12$~pp on noisy single-lag $F1$ but drops $>5\times$ once $F2/F4$ reduce WAPE.}
+\label{fig:v4_grids}
+\end{figure}
+
+\subsection{Forecast Quality vs.\ Solver Gain (\texttt{3B}, Fixed-Budget)}
+Table~\ref{tab:grid_3b} and Fig.~\ref{fig:v4_grids}(b) evaluate \texttt{F1-R8-lag14}, \texttt{F2-R8}, and walk-forward \texttt{F4-R8} under the shared \texttt{F2-R8} hour-00 initial set and daily budget ($459/459$ certified MILP solves; $153/153$ certified constrained oracles). On D2, \texttt{F2-R8} achieves the lowest global WAPE ($14.73\%$), closely matched by walk-forward Poisson GBDT \texttt{F4-R8} ($14.78\%$ global, slightly lower $14.06\%$ vs.\ $14.20\%$ on boundary ranks 8--13), whereas \texttt{F1-R8-lag14} has substantially higher error ($17.15\%$ global, $16.31\%$ boundary).
+
+\begin{table}[t]
+\centering
+\caption{V4 \texttt{3B} Fixed-Budget Forecast Sensitivity ($K{=}10$, $c{=}2$; \texttt{F2-R8} Init/Budget Held Fixed Across Models)}
+\label{tab:grid_3b}
+\scriptsize
+\begin{tabular}{@{}l|cc|ccc@{}}
+\toprule
+\textbf{Period / Model} & \textbf{Global} & \textbf{Rank 8--13} & \textbf{Nom.--Greedy $\Delta$} & \textbf{MBB-7d} & \textbf{Regret (G / N)} \\
+ & \textbf{WAPE} & \textbf{WAPE} & \textbf{(pp; Pos./$n$)} & \textbf{95\% CI} & \textbf{(pp)} \\
+\midrule
+\textit{Dev ($n{=}61$)} & & & & & \\
+F1-R8-lag14 & 16.50\% & 16.11\% & $+0.0876$ (49/61) & $[+0.048, +0.135]$ & 0.634 / 0.546 \\
+F2-R8       & \textbf{13.72\%} & \textbf{13.33\%} & $+0.0213$ (46/61) & $[+0.010, +0.032]$ & \textbf{0.394} / \textbf{0.372} \\
+F4-R8       & 14.02\% & 13.38\% & $+0.0270$ (44/61) & $[+0.017, +0.038]$ & 0.416 / 0.389 \\
+\midrule
+\textit{D2 Post-Hoc ($n{=}92$)} & & & & & \\
+F1-R8-lag14 & 17.15\% & 16.31\% & $+0.1232$ (74/92) & $[+0.093, +0.152]$ & 0.709 / 0.586 \\
+F2-R8       & \textbf{14.73\%} & 14.20\% & $+0.0219$ (71/92) & $[+0.016, +0.028]$ & \textbf{0.447} / \textbf{0.425} \\
+F4-R8       & 14.78\% & \textbf{14.06\%} & $+0.0219$ (66/92) & $[+0.013, +0.031]$ & 0.452 / 0.431 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+This directly answers \texttt{RQ3}: when forecasts are noisy (\texttt{F1-R8-lag14}), \texttt{Nominal MILP}'s multi-hour lookahead rescues substantial coverage over \texttt{Greedy Cap-2} ($+0.1232$~pp on D2, $+0.0876$~pp Dev), shrinking constrained regret from $0.7089$ to $0.5856$~pp. Once seasonal smoothing (\texttt{F2-R8}) or walk-forward GBDT (\texttt{F4-R8}) reduces global WAPE below $\approx 15\%$, \texttt{Greedy Cap-2} regret drops sharply ($0.4470$--$0.4525$~pp) and \texttt{Nominal MILP}'s incremental advantage collapses by over $5\times$ to $+0.0219$~pp (while requiring $\sim 0.95$~s vs.\ $0.0024$~s per day and raising negative-gain swaps to $25.61\%$ vs.\ $23.02\%$).
+
+\section{Discussion: When Optimization Helps vs.\ When Greedy Suffices}
+
+\textbf{Interpreting the Small D2 Margin.} Taken superficially, gaining $+0.02241$~pp ($+144.7$ pickups/day out of $\sim 645,751$/day) and closing only $5.03\%$ of constrained oracle headroom might seem disappointing for exact optimization. Viewed through our matched-budget design, however, this negative-to-modest result is an \textbf{empirical sufficiency finding} with clear engineering implications:
+\begin{enumerate}
+    \item \emph{Regime Dependence (\texttt{3A}):} When list turnover is severely throttled ($c{=}1$) and watchlists are moderately large ($K \ge 10$), myopic greedy rules get trapped unable to build toward multi-hour peak clusters, giving MILP lookahead a robust $+0.18$--$+0.28$~pp gain. Once operational policy permits $c \ge 2$ swaps per hour at $K{=}10$ ($+0.022$~pp) or $c{=}3$ ($+0.005$~pp), myopic Greedy tracks nearly all achievable predicted fit.
+    \item \emph{Forecast Denoising Substitutes for Lookahead (\texttt{3B}):} Moving from \texttt{F1-R8-lag14} to \texttt{F2-R8} reduces \texttt{Greedy Cap-2} constrained regret by $0.262$~pp ($0.7089 \to 0.4470$~pp on D2)---over $11\times$ larger than replacing Greedy with MILP under \texttt{F2-R8} ($0.0219$~pp). For production mobility dashboards operating with smooth seasonal or GBDT forecasts and $c \ge 2$, lightweight \texttt{Greedy Cap-2} captures $\sim 95\%$ of the MILP--Greedy range toward $O_2$ at sub-3-ms runtime and lower negative-gain swap rates. Exact MILP mainly pays off when forecast noise is high or switching caps are strictly bottlenecked ($c{=}1$).
+\end{enumerate}
+
+\section{Limitations and Threats to Validity}
+\label{sec:limitations}
+
+\begin{enumerate}
+    \item \textbf{Proxy Construct Validity:} Coverage measures \emph{observed completed HVFHV pickups}, not unmet rider demand. Similarly, list churn counts watchlist turnover, not physical vehicle deadhead miles or driver compliance costs (unlike dispatch models~\cite{Miao2019}).
+    \item \textbf{Daily Midnight Reset (00:00):} Both Greedy and MILP re-initialize $S_0$ daily to hour-00 Top-$K$ of \texttt{F2-R8} and reset daily budget $B$, omitting $23{:}00_{D-1} \to 00{:}00_D$ transitions. Measured daily churn is therefore a lower bound relative to continuous 24/7 rolling deployment.
+    \item \textbf{Simulated Lag ($R8$) vs.\ Live Feeds:} TLC Parquet files are static monthly snapshots; $R8$ simulates an 8-day lag under audited cutoffs rather than measuring live stream outages, schema drift, or Uber/Lyft feed latency.
+    \item \textbf{Post-Hoc Status & Fixed-Budget Estimand:} Stage D2 was pre-locked, whereas V4 diagnostics, \texttt{3A}, and \texttt{3B} are explicitly \emph{post-hoc robustness} on previously opened months and should not be read as confirmatory holdout inference. Moreover, \texttt{3B} isolates score sensitivity under a \emph{fixed} \texttt{F2-R8} initial set and daily budget rather than policy-specific budgets generated independently by \texttt{F1} or \texttt{F4}.
+    \item \textbf{Single-City Scope:} Findings reflect NYC HVFHV demand concentration (where Zone~61 alone anchors core persistence) and require cross-city testing before generalizing to less concentrated road networks.
+\end{enumerate}
+
+\section{Conclusion}
+
+We evaluated stability-constrained hourly Top-$K$ pickup watchlist selection on 9 months of NYC HVFHV logs under strict $R8$ availability cutoffs and Greedy-matched switching budgets. Across a pre-locked 92-day Stage~D2 evaluation and $1,836$ V4 robustness MILP solves, exact \texttt{Nominal MILP} consistently beats \texttt{Greedy Cap-2} in pooled coverage ($+0.02241$~pp at $K{=}10, c{=}2$), yet bridges only $5.03\%$ of the constrained oracle gap while increasing negative-gain swaps. Cross-grid sensitivity shows solver gains matter substantially under tight switching ($c{=}1$) or noisy forecasts (\texttt{F1}), whereas forecast smoothing (\texttt{F2/F4}) dominates decision quality under $c \ge 2$. Future work should evaluate continuous multi-day switching constraints without midnight resets, test policy-specific budgets across DFL-trained objectives~\cite{Elmachtoub2022,Mandi2026}, and extend the benchmark to secondary urban networks.
+
+\section*{Acknowledgments}
+Reproducibility manifests, SHA-256 verification ledgers, unit tests ($66/66$ passing), and solver audit scripts are archived in the accompanying artifact repository. \\
+\textit{AI Tool Disclosure (IEEE MDM Policy Placeholder):} To be completed accurately by the authors prior to submission detailing any generative AI assistance used for manuscript editing, structuring, or verification alongside human review.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

@@ -7,7 +7,7 @@ Thư mục này gom toàn bộ tài liệu nộp chính thức, hình ảnh minh
 | Tài liệu | Vai trò | Trạng thái |
 | --- | --- | --- |
 | [BigData_thesis_final.docx](deliverables/BigData_thesis_final.docx) | **Báo cáo đồ án chính thức** (Chương 1–5, Tài liệu tham khảo, Phụ lục A–B) | Đã chuẩn hóa A4, cấu trúc văn phong, bảng/hình `PAGEREF`, đồng bộ Phụ lục B.4 |
-| [ALT_PAPER_V2_V3_FULL_REPORT.docx](deliverables/ALT_PAPER_V2_V3_FULL_REPORT.docx) | **Báo cáo nghiên cứu mở rộng (V2–V3 + Stage D2)** (tháng 01–09/2026) | Đã đồng bộ phạm vi 07–09/2026, chuẩn hóa `Bảng 1–9` và trích dẫn `[6]` |
+| [ALT_PAPER_V2_V3_FULL_REPORT.docx](deliverables/ALT_PAPER_V2_V3_FULL_REPORT.docx) | **Báo cáo nghiên cứu mở rộng (V2–V4: Stage D2 & mở rộng post-hoc V4)** (tháng 01–09/2026) | Đã đồng bộ V4 (13-block sign-flip/bootstrap, calendar, core/non-core, lưới `3A K×Cap`, đường cong `3B F1/F2/F4`), `Bảng 1–12`, `Hình 1`, trích dẫn `[1]–[15]` |
 
 > **Lưu ý khi xuất PDF từ `.docx`:** Mở [BigData_thesis_final.docx](deliverables/BigData_thesis_final.docx) trong LibreOffice Writer (**Tools → Update → Update All**) hoặc Microsoft Word (`Ctrl + A` → `F9`) để cập nhật toàn bộ số trang của Mục lục, Danh mục Hình và Danh mục Bảng trước khi xuất PDF.
 
