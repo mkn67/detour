@@ -1,0 +1,24 @@
+{
+  "protocol_id": "V5-DATASET2-YELLOW-CONFIRMATORY-20261210",
+  "git_tag_expected": "v5-dataset2-confirmatory-frozen",
+  "dataset": "NYC_TLC_Yellow_Taxi_2026",
+  "months": ["2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09"],
+  "confirmatory_window": ["2026-07-01", "2026-09-30"],
+  "expected_confirmatory_days": 92,
+  "block_rule": "12x7_plus_1x8_total_92d",
+  "availability_lag_days": 8,
+  "k": 10,
+  "primary_cap": 2,
+  "diagnostic_caps": [1, 2],
+  "zero_shot_swap_risk_params": {
+    "lam": 0.5,
+    "beta": 0.25,
+    "window_m": 28,
+    "source": "HVFHV Dev (May-Jun 2026) primary constrained selection — zero re-tuning on Yellow Taxi"
+  },
+  "confirmatory_criteria_swap_risk": {
+    "h1_cov_gt_greedy_mbb95_gt_0_and_signflip_p_lt_0_05": true,
+    "h2_churn_lt_greedy_and_neg_gain_lt_greedy_and_nominal": true,
+    "h3_calibration_ratio_bounds": [0.5, 2.0]
+  }
+}
