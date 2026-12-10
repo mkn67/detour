@@ -1,0 +1,52 @@
+{
+  "protocol_id": "V5-WP-A2-A3-FROZEN-20261210",
+  "git_tag_expected": "v5-wp-a2-a3-protocol-frozen",
+  "non_blind_disclosure": {
+    "threshold_set_after_3b": true,
+    "reference_3b_f1_gain_pp": 0.1232,
+    "reference_3b_f2_f4_gain_pp": 0.0219,
+    "locked_d2_baseline_gain_pp": 0.02241,
+    "rationale": "0.050 pp is approximately 2x the locked Stage D2 baseline effect (+0.02241 pp), set before running Estimand 2."
+  },
+  "wp_a2_estimand2": {
+    "models": ["F1-R8-lag14", "F2-R8", "F4-R8"],
+    "k": 10,
+    "primary_cap": 2,
+    "diagnostic_caps": [1, 2],
+    "primary_holm_family": ["F1-F2", "F1-F4"],
+    "primary_holm_family_size": 2,
+    "bootstrap_replicates": 10000,
+    "bootstrap_block_days": 7,
+    "bootstrap_seed": 20261210,
+    "d2_block_rule": "12x7_plus_1x8_total_92d",
+    "dataset2_remainder_rule": "merge_into_last_if_r_le_3_else_separate_last_block",
+    "rho_min_pooled_gap_pp": 0.01,
+    "scenario_a_thresholds": {
+      "min_f1_pooled_delta_pp": 0.05,
+      "min_ratio_vs_f2": 2.0,
+      "min_ratio_vs_f4": 2.0,
+      "max_holm_p": 0.05,
+      "require_mbb95_ci_gt_zero": true,
+      "min_d2_blocks_out_of_13": 10,
+      "min_dataset2_block_fraction": 0.75
+    },
+    "discordance_rule": "downgrade_to_non_replicating_post_hoc_if_d2_passes_and_dataset2_fails"
+  },
+  "wp_a3_swap_risk_milp": {
+    "forecast_model": "F2-R8",
+    "k": 10,
+    "cap": 2,
+    "lambda_grid": [0.1, 0.25, 0.5, 1.0, 1.5, 2.0],
+    "beta_grid": [0.0, 0.25, 0.5, 1.0],
+    "window_m_grid": [28, 56],
+    "residual_scale": "L1_MAD",
+    "calibration_ratio_bounds": [0.5, 2.0],
+    "primary_selection_rule": "max_dev_pooled_coverage_subject_to_neg_gain_le_greedy_and_churn_le_nominal_and_cal_ratio_in_bounds",
+    "fallback_neg_gain_reduction_pp": 1.0,
+    "evidence_labels": {
+      "dev": "tuning_in_sample",
+      "d2": "post_hoc",
+      "dataset2": "sole_confirmatory_holdout"
+    }
+  }
+}
