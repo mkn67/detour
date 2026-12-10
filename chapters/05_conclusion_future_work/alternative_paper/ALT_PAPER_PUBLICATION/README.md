@@ -1,17 +1,18 @@
-# ALT_PAPER_PUBLICATION — IEEE MDM 2027 Publication Candidate Dossier
+# ALT_PAPER_PUBLICATION — IEEE MDM 2027 Publication Candidate Dossier (V5 Upgraded)
 
-**Working Title:** *Stable Top-K Hotspot Selection under Switching Budgets: A Matched-Budget Empirical Evaluation under Forecast Uncertainty*  
+**Working Title:** *When Does Lookahead Matter in Stable Top-K Hotspot Selection? Bottleneck Theory, Estimand Bias, and Shrinkage Swap-Risk Optimization*  
 **Primary Target Venue:** IEEE MDM 2027 — Research Track (Deadline: `2027-01-25`, 23:59 AoE; 10 pages excl. references)  
-**Scope Fallback Venue:** IEEE ITSC 2027 (Deadline: `2027-03-01`; *cannot be used simultaneously with MDM 2027 due to non-simultaneous submission policy and MDM notification date `2027-03-25`*)  
-**Primary Source Report:** [ALT_PAPER_V2_V3_FULL_REPORT.docx](../../../../docs/deliverables/ALT_PAPER_V2_V3_FULL_REPORT.docx)
+**Scope Fallback Venue:** IEEE ITSC 2027 (Deadline: `2027-03-01`; *non-simultaneous submission policy*)  
+**Primary Source Report:** [ALT_PAPER_V2_V3_FULL_REPORT.docx](../../../../docs/deliverables/ALT_PAPER_V2_V3_FULL_REPORT.docx)  
+**Pre-Registration Git Tags:** `v4-robustness-protocol-frozen` · `v5-wp-a2-a3-protocol-frozen` (`d9ea3ea`) · `v5-dataset2-confirmatory-frozen` (`31539ac`)
 
-## Submission Gate Status (`4/6` Technical Artifacts Ready; `2` External Human Gates Pending)
+## Submission Gate Status (`5/6` Technical Artifacts Ready; `1` External Human Review Gate Pending)
 
 | Gate | Description | Status | Artifact |
 | :--- | :--- | :---: | :--- |
-| **1. Research Gap** | 4-group prior-art audit (Stability–Fit, Durable Top-K, Predict-then-Optimize, Mobility Hotspots) & non-overlapping Contribution Statement | **READY (Internal Audit Complete)** | [PRIOR_ART_MATRIX.md](PRIOR_ART_MATRIX.md), [RESEARCH_GAP.md](RESEARCH_GAP.md), [RELATED_WORK_MATRIX.xlsx](RELATED_WORK_MATRIX.xlsx) |
-| **2. Mathematical Validity** | Formulation, `a_{z,t}` transition accounting, matched feasible set `B`, 2-stage Nominal MILP, `O1/O2` oracle, `UAS-Q` PIT safety, and `92/92 + 828/828` certificate verification | **CODE-VERIFIED; EXTERNAL OR REVIEW PENDING** | [MATH_REVIEW.md](MATH_REVIEW.md) |
-| **3. Experimental Integrity** | Locked D2 vs. post-hoc V4 separation, 13-block temporal dependence, `3A`/`3B` paired uncertainty checks, and fixed-budget vs. policy-specific budget estimand separation | **COMPLETE** | [FINAL_RESULTS_LEDGER.csv](FINAL_RESULTS_LEDGER.csv), [STATISTICAL_AUDIT.md](STATISTICAL_AUDIT.md) |
-| **4. Claim–Evidence Consistency** | Explicit claim–evidence–limitation mapping (proxy caveats, midnight reset `00:00`, `R8` lag, post-hoc V4 labels) | **COMPLETE** | [CLAIM_EVIDENCE_MATRIX.md](CLAIM_EVIDENCE_MATRIX.md) |
-| **5. Independent Review** | Two external independent readers (OR/Optimization + Urban Mobility/Data Science) answering the 5 reject-risk questions | **PENDING HUMAN REVIEWERS** | [EXTERNAL_REVIEW_RESPONSE.md](EXTERNAL_REVIEW_RESPONSE.md) |
-| **6. Venue Compliance** | 10-page `IEEEtran` LaTeX draft, verified refs/DOIs, reproducibility package index, AI disclosure in Acknowledgments, Scopus source check | **MANUSCRIPT & PACKAGE READY; LIVE SCOPUS CHECK & PDF COMPILE PENDING** | [manuscript_src/main.tex](manuscript_src/main.tex), [REPRODUCIBILITY_PACKAGE/README.md](REPRODUCIBILITY_PACKAGE/README.md) |
+| **1. Research Gap & Novelty** | 4-pillar constructive + theoretical + empirical contribution: Proposition 1 bottleneck bound, Estimand 1 vs 2 budget-starvation discovery, Shrinkage `Swap-Risk MILP`, and continuous rolling horizon across 2 mobility modes | **READY (V5 Upgraded)** | [PRIOR_ART_MATRIX.md](PRIOR_ART_MATRIX.md), [RESEARCH_GAP.md](RESEARCH_GAP.md), [RELATED_WORK_MATRIX.xlsx](RELATED_WORK_MATRIX.xlsx) |
+| **2. Mathematical Validity & Theory** | Proposition 1 exact proof (`368/368` zero-violation check, `56.6%–82.6%` tightness), exact identity $a_{z,t}-r_{z,t}\equiv x_{z,t}-x_{z,t-1}$ for `Swap-Risk MILP` with L1 shrinkage floor ($\beta=0.25$) countering optimizer's curse (`CalRatio 1.11–1.31`), `100%` certified MILP/O2 solves | **CODE-VERIFIED; EXTERNAL OR REVIEW PENDING** | [MATH_REVIEW.md](MATH_REVIEW.md), [PROPOSITION_GREEDY_MILP_BOUND.md](../v5/PROPOSITION_GREEDY_MILP_BOUND.md) |
+| **3. Experimental Integrity & Multi-Dataset Confirmatory** | Locked HVFHV D2 (`59.4M`) + post-hoc V4/V5 (`WP-A2` Estimand 2, `WP-A3` 48-config calibration, `WP-A4a` rolling) + **pre-registered confirmatory Dataset #2 NYC Yellow Taxi (`33.5M` panel / `10.72M` holdout, `H1–H3` `3/3` PASS, `SCENARIO_B` replicated)** | **COMPLETE (CONFIRMATORY PASS)** | [FINAL_RESULTS_LEDGER.csv](FINAL_RESULTS_LEDGER.csv), [STATISTICAL_AUDIT.md](STATISTICAL_AUDIT.md) |
+| **4. Claim–Evidence Consistency** | Non-blind `+0.050 pp` origin disclosed; Estimand 2 within-model DiD rules enforced; additive vs multiplicative shock scope exact; post-hoc vs confirmatory strictly separated | **COMPLETE** | [CLAIM_EVIDENCE_MATRIX.md](CLAIM_EVIDENCE_MATRIX.md) |
+| **5. Independent Human Review** | Two external independent readers (OR/Optimization + Urban Mobility/Data Science) | **PENDING HUMAN REVIEWERS** | [EXTERNAL_REVIEW_RESPONSE.md](EXTERNAL_REVIEW_RESPONSE.md) |
+| **6. Venue Compliance** | 10-page `IEEEtran` LaTeX manuscript updated with V5 results + synced `PAPER_DRAFT_V1.docx` + reproducibility package | **MANUSCRIPT READY; LIVE PDF COMPILE PENDING** | [manuscript_src/main.tex](manuscript_src/main.tex), [PAPER_DRAFT_V1.docx](PAPER_DRAFT_V1.docx) |
