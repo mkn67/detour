@@ -1,0 +1,27 @@
+{
+  "protocol_id": "DETOUR-WP-D2-ZERO-SCAN-FROZEN-20261210",
+  "git_tag_expected": "v5-detour-wp-d2-protocol-frozen",
+  "calibration_source": "data/benchmarks/phase_c/track1_v4_20261204T073741Z/advisor_frozen.json",
+  "dev_calibrated_model": {
+    "slope": 2.360261602509428,
+    "intercept": -11329053.52932842,
+    "safe_broadcast_limit_bytes": 285212672,
+    "safety_margin_factor": 0.9,
+    "effective_safe_limit_bytes": 256691405,
+    "fallback_safe_strategy": "AQE-Skew"
+  },
+  "new_confirmatory_held_out_cells": [
+    {"cell_id": "new_z1_0_10mib_5m", "zipf": 1.0, "dim_mib": 10, "fact_rows": 5000000, "seed": 7101, "expected_regime": "below_boundary"},
+    {"cell_id": "new_z1_6_40mib_5m", "zipf": 1.6, "dim_mib": 40, "fact_rows": 5000000, "seed": 7102, "expected_regime": "below_boundary"},
+    {"cell_id": "new_z1_2_80mib_10m", "zipf": 1.2, "dim_mib": 80, "fact_rows": 10000000, "seed": 7103, "expected_regime": "below_boundary"},
+    {"cell_id": "new_z2_2_40mib_10m", "zipf": 2.2, "dim_mib": 40, "fact_rows": 10000000, "seed": 7104, "expected_regime": "below_boundary"},
+    {"cell_id": "new_z1_4_240mib_5m", "zipf": 1.4, "dim_mib": 240, "fact_rows": 5000000, "seed": 7105, "expected_regime": "above_boundary"},
+    {"cell_id": "new_z2_0_240mib_10m", "zipf": 2.0, "dim_mib": 240, "fact_rows": 10000000, "seed": 7106, "expected_regime": "above_boundary"}
+  ],
+  "gates": {
+    "max_profile_overhead_pct": 1.0,
+    "max_profile_seconds": 0.01,
+    "max_regret_vs_forced_bc_below_boundary_pct": 5.0,
+    "max_regret_vs_hindsight_oracle_pct": 5.0
+  }
+}
