@@ -173,6 +173,12 @@ def dataset_manifest_fingerprint(path: str) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
+def _urlopen_no_proxy(url: str, timeout: float = 10.0):
+    """Open local Spark/Master HTTP endpoints directly, bypassing shell proxy env vars."""
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    return opener.open(url, timeout=timeout)
+
+
 def is_spark_cluster_available() -> bool:
     """Check if Spark Standalone Master is online and reachable with alive workers."""
     endpoints = [
@@ -180,7 +186,7 @@ def is_spark_cluster_available() -> bool:
     ]
     for ep in endpoints:
         try:
-            with urllib.request.urlopen(ep, timeout=1.5) as resp:
+            with _urlopen_no_proxy(ep, timeout=1.5) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
                 if data.get("aliveworkers", 0) > 0:
                     return True
@@ -309,7 +315,7 @@ def verify_distributed_executors(spark: SparkSession, require_two_workers: bool 
     if not ui_url:
         raise RuntimeError("Spark UI URL is unavailable; cannot verify executor distribution.")
     try:
-        with urllib.request.urlopen(
+        with _urlopen_no_proxy(
             f"{ui_url}/api/v1/applications/{app_id}/executors", timeout=10
         ) as response:
             executors = json.loads(response.read().decode("utf-8"))
@@ -565,7 +571,7 @@ class SparkMetricsCollector:
 
     def _http_get_json(self, url: str) -> Optional[Any]:
         try:
-            with urllib.request.urlopen(url, timeout=5) as resp:
+            with _urlopen_no_proxy(url, timeout=5) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except Exception:
             return None

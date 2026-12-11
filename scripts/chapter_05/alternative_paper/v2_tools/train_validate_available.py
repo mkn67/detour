@@ -4,12 +4,17 @@ import argparse
 import hashlib
 import json
 import os
+import sys
 import warnings
 from pathlib import Path
 
 os.environ.setdefault('OMP_NUM_THREADS', '2')
 os.environ.setdefault('OPENBLAS_NUM_THREADS', '2')
 os.environ.setdefault('MKL_NUM_THREADS', '2')
+ALT_DIR = Path(__file__).resolve().parents[1]
+if str(ALT_DIR) not in sys.path:
+    sys.path.insert(0, str(ALT_DIR))
+
 import duckdb
 import joblib
 import numpy as np
@@ -55,8 +60,8 @@ def main():
                'max_leaf_nodes': 31, 'learning_rate': 0.1, 'l2_regularization': 1.0,
                'zone': 'integer ordinal', 'early_stopping': False},
         'selection': 'April WAPE, then MAE, then model ID; compare F0-F2 and F3-F4 separately',
-        'panel_sha256': digest(panel_path), 'availability_sha256': digest(a.availability), 'availability_code_sha256': digest(Path(__file__).with_name('features_available.py')), 'audit_manifest_sha256': digest(a.audit_dir / 'manifest.json'),
-        'feature_code_sha256': digest(Path(__file__).with_name('features.py')),
+        'panel_sha256': digest(panel_path), 'availability_sha256': digest(a.availability), 'availability_code_sha256': digest(ALT_DIR / 'features_available.py'), 'audit_manifest_sha256': digest(a.audit_dir / 'manifest.json'),
+        'feature_code_sha256': digest(ALT_DIR / 'features.py'),
         'script_sha256': digest(Path(__file__)), 'sklearn': sklearn.__version__, 'scipy': scipy.__version__,
         'pandas': pd.__version__, 'duckdb': duckdb.__version__}
     config_path = a.output / 'config_before_training.json'

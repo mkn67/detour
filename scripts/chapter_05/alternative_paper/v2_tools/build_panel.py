@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 import duckdb
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[4]
 START, END = dt.datetime(2026, 1, 1), dt.datetime(2026, 6, 1)
 TZ = ZoneInfo('America/New_York')
 

@@ -1,6 +1,13 @@
 """Check cutoff isolation, calendar lags and missing propagation on a fixture."""
+from pathlib import Path
+import sys
 import numpy as np
 import pandas as pd
+
+V2_TOOLS = Path(__file__).resolve().parents[1] / 'v2_tools'
+if str(V2_TOOLS) not in sys.path:
+    sys.path.insert(0, str(V2_TOOLS))
+
 from seasonal_forecasts import forecast_day
 
 hours = pd.date_range('2026-01-01', '2026-02-01 23:00', freq='h')

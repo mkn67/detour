@@ -10,9 +10,9 @@ import pandas
 import scipy
 import sklearn
 
-ROOT = Path(__file__).resolve().parents[3]
-BASE = Path('data/benchmarks/alternative_pickup_hotspots')
-SCRIPTS = Path('scripts/chapter_05/alternative_paper')
+ROOT = Path(__file__).resolve().parents[4]
+BASE = ROOT / 'data/benchmarks/alternative_pickup_hotspots'
+SCRIPTS = ROOT / 'scripts/chapter_05/alternative_paper'
 
 
 def sha256(path):

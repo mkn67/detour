@@ -4,7 +4,7 @@ Updated 2026-12-07. Historical C-stage snapshots below are superseded by the fin
 
 Artifact paths below are relative to the repository root.
 
-> **Current gate state:** use [`v3/GAP_DECISION.md`](v3/GAP_DECISION.md) for V3 and [`v4/V4_FULL_GRID_RESULTS_20261207_01.md`](v4/V4_FULL_GRID_RESULTS_20261207_01.md) for the V4 extension. Historical C-stage rows and dated snapshots below are retained for provenance. C3b is **CONDITIONAL development validation** on 61 viewed May/June origins; it is not independent validation. C3a is NO-GO for joint-day as primary. D1 is FROZEN and D2 is COMPLETE as a July–September descriptive evaluation; all V4 uses of D2 are post-hoc robustness, not a new holdout or statistical-superiority/operational-effectiveness claim.
+> **Current gate state:** use v3/GAP_DECISION.md (`v3/GAP_DECISION.md`) for V3 and [`v4/V4_FULL_GRID_RESULTS_20261207_01.md`](../v4/V4_FULL_GRID_RESULTS_20261207_01.md) for the V4 extension. Historical C-stage rows and dated snapshots below are retained for provenance. C3b is **CONDITIONAL development validation** on 61 viewed May/June origins; it is not independent validation. C3a is NO-GO for joint-day as primary. D1 is FROZEN and D2 is COMPLETE as a July–September descriptive evaluation; all V4 uses of D2 are post-hoc robustness, not a new holdout or statistical-superiority/operational-effectiveness claim.
 
 | ID | Paper location and claim | Claim type | Evidence and check | Status and interpretation limit |
 |---|---|---|---|---|
@@ -112,7 +112,7 @@ Closure `_01` did not update `PAPER_DRAFT.md`; it had no new audited policy evid
 
 | Claim | Evidence | Phạm vi / trạng thái |
 |---|---|---|
-| Joint-day có CRPS chênh lệch quanh forecast Top-10 là 35,09 so với 34,95 của independent-cell; thấp hơn ở 26/61 ngày. | `r8_boundary_20261130_01/paired_boundary_crps.csv`, `summary.csv`, `manifest.json`; [protocol và bảng](v3/SCENARIO_GATE_DECISION.md). | Mô tả trên 61 ngày May/June đã xem dưới R8. Ba seed được gộp theo ngày. 1.098 so sánh daily replay chỉ xác nhận khớp độ bao phủ/độ rộng cũ, không phải audit độc lập CRPS mới. Chưa suy hiệu quả policy hoặc calibration. |
+| Joint-day có CRPS chênh lệch quanh forecast Top-10 là 35,09 so với 34,95 của independent-cell; thấp hơn ở 26/61 ngày. | `r8_boundary_20261130_01/paired_boundary_crps.csv`, `summary.csv`, `manifest.json`; [protocol và bảng](../v3/SCENARIO_GATE_DECISION.md). | Mô tả trên 61 ngày May/June đã xem dưới R8. Ba seed được gộp theo ngày. 1.098 so sánh daily replay chỉ xác nhận khớp độ bao phủ/độ rộng cũ, không phải audit độc lập CRPS mới. Chưa suy hiệu quả policy hoặc calibration. |
 
 ### Scenario draft và hindsight oracle 30/11
 
@@ -147,10 +147,10 @@ Phần này ghi lại bản paper trước khi full C3b development run hoàn t�
 
 | Claim | Evidence | State and limit |
 |---|---|---|
-| Full development policy comparison covers 61 eligible May/June origins and 488 policy-origin rows. | Original run plus cap-corrected metrics in `data/benchmarks/alternative_pickup_hotspots/v3/c3b_hourly_cap_regression_20261130_03/`; [`v3/C3B_FULL_DEVELOPMENT_REPORT.md`](v3/C3B_FULL_DEVELOPMENT_REPORT.md) | CONDITIONAL development validation. Four switching policies were corrected; May/June were already viewed and use simulated R8 availability. Not holdout or external validation. |
-| Nominal MILP has coverage 14.08013%, churn 36.197, mean regret 0.372437 pp; Greedy Cap-2 has 14.05879%, 37.082, 0.393782 pp. | Cap-corrected full metrics and [`v3/C3B_MATCHED_ABLATION.md`](v3/C3B_MATCHED_ABLATION.md) | Matched development comparison is unchanged: coverage delta +0.021345 pp, positive at 46/61 origins. Nominal remains highest in mean coverage and lowest mean regret among frozen policies after correction. This supports the existing method selection only within development; it does not support out-of-sample superiority. Nominal MILP is existing V2/P4, not a V3 novelty. |
-| UAS-Q coverage is 14.01679%, churn 28.754, regret 0.435781 pp, negative-gain fraction 11.618%. | Cap-corrected full metrics; [`v3/C3B_FULL_DEVELOPMENT_REPORT.md`](v3/C3B_FULL_DEVELOPMENT_REPORT.md); [`v3/C3B_MATCHED_ABLATION.md`](v3/C3B_MATCHED_ABLATION.md) | Versus Nominal: −0.063344 pp coverage, +0.063344 pp regret, −7.443 churn additions, −13.828 pp negative-gain. Comparator trade-off, not winner or policy efficacy claim. Supersedes the uncorrected C3b summary. |
-| The hourly-cap fix restores the frozen maximum of two additions per transition without changing objective, forecast, thresholds, initialization, or budget rule. | `audit_c3b_hourly_cap_regression_20261130_03/`; [`v3/STAGE_D_REGRESSION_REPORT.md`](v3/STAGE_D_REGRESSION_REPORT.md) | 242/244 affected policy-origin replays corrected; 937 legacy violations; corrected schedules obey cap 2. Original schedule arrays were not retained, so legacy replay was checked against saved metrics. |
+| Full development policy comparison covers 61 eligible May/June origins and 488 policy-origin rows. | Original run plus cap-corrected metrics in `data/benchmarks/alternative_pickup_hotspots/v3/c3b_hourly_cap_regression_20261130_03/`; [`v3/C3B_FULL_DEVELOPMENT_REPORT.md`](../v3/C3B_FULL_DEVELOPMENT_REPORT.md) | CONDITIONAL development validation. Four switching policies were corrected; May/June were already viewed and use simulated R8 availability. Not holdout or external validation. |
+| Nominal MILP has coverage 14.08013%, churn 36.197, mean regret 0.372437 pp; Greedy Cap-2 has 14.05879%, 37.082, 0.393782 pp. | Cap-corrected full metrics and [`v3/C3B_MATCHED_ABLATION.md`](../v3/C3B_MATCHED_ABLATION.md) | Matched development comparison is unchanged: coverage delta +0.021345 pp, positive at 46/61 origins. Nominal remains highest in mean coverage and lowest mean regret among frozen policies after correction. This supports the existing method selection only within development; it does not support out-of-sample superiority. Nominal MILP is existing V2/P4, not a V3 novelty. |
+| UAS-Q coverage is 14.01679%, churn 28.754, regret 0.435781 pp, negative-gain fraction 11.618%. | Cap-corrected full metrics; [`v3/C3B_FULL_DEVELOPMENT_REPORT.md`](../v3/C3B_FULL_DEVELOPMENT_REPORT.md); [`v3/C3B_MATCHED_ABLATION.md`](../v3/C3B_MATCHED_ABLATION.md) | Versus Nominal: −0.063344 pp coverage, +0.063344 pp regret, −7.443 churn additions, −13.828 pp negative-gain. Comparator trade-off, not winner or policy efficacy claim. Supersedes the uncorrected C3b summary. |
+| The hourly-cap fix restores the frozen maximum of two additions per transition without changing objective, forecast, thresholds, initialization, or budget rule. | `audit_c3b_hourly_cap_regression_20261130_03/`; [`v3/STAGE_D_REGRESSION_REPORT.md`](../v3/STAGE_D_REGRESSION_REPORT.md) | 242/244 affected policy-origin replays corrected; 937 legacy violations; corrected schedules obey cap 2. Original schedule arrays were not retained, so legacy replay was checked against saved metrics. |
 | C3b gate was promoted from exploratory-only to conditional development validation. | `v3/GAP_DECISION.md`, `SPRINT_STATUS.md`, full-run manifest and audit | Promotion is limited to the completed 61-origin development run. It does not promote C3a, establish independent validation, or open Stage D. |
 
 ## Stage C remediation update — 30/11
@@ -159,10 +159,10 @@ This dated remediation section records an earlier artifact snapshot and is retai
 
 | Claim | Evidence | State |
 |---|---|---|
-| 36/36 V3 tests including NYC integration pass | `c_stage_remediation_20261130_01/test_suite.log`, [integration report](v3/C2_INTEGRATION_TEST_REPORT.md) | PASS synthetic/development integration only |
-| Joint-day is not shown to improve boundary CRPS | [root-cause report](v3/C3A_ROOT_CAUSE_ANALYSIS.md), [calibration report](v3/C3A_CALIBRATION_REPORT.md), `r8_boundary_20261130_01/` | Negative/inconclusive development finding |
-| C1 formulation is mathematically reviewed | [mathematical review](v3/C1_MATHEMATICAL_REVIEW.md), [prior-art update](v3/C1_PRIOR_ART_UPDATE.md) | Self-review/PARTIAL; external expert review absent |
-| Holdout period is ready | [eligibility audit](v3/HOLDOUT_ELIGIBILITY_AUDIT.md), [freeze draft](v3/FREEZE_PROTOCOL_DRAFT.md) | NO-GO; period eligibility and outside viewing unverified |
+| 36/36 V3 tests including NYC integration pass | `c_stage_remediation_20261130_01/test_suite.log`, integration report (`v3/C2_INTEGRATION_TEST_REPORT.md`) | PASS synthetic/development integration only |
+| Joint-day is not shown to improve boundary CRPS | root-cause report (`v3/C3A_ROOT_CAUSE_ANALYSIS.md`), calibration report (`v3/C3A_CALIBRATION_REPORT.md`), `r8_boundary_20261130_01/` | Negative/inconclusive development finding |
+| C1 formulation is mathematically reviewed | mathematical review (`v3/C1_MATHEMATICAL_REVIEW.md`), prior-art update (`v3/C1_PRIOR_ART_UPDATE.md`) | Self-review/PARTIAL; external expert review absent |
+| Holdout period is ready | eligibility audit (`v3/HOLDOUT_ELIGIBILITY_AUDIT.md`), freeze draft (`v3/FREEZE_PROTOCOL_DRAFT.md`) | NO-GO; period eligibility and outside viewing unverified |
 - Gói reviewer `release/DETOUR_V3_REVIEW_TOAN_20261130.zip`: 68/68 hashes, 33/33 synthetic tests và replay 14 policy khớp khi giải nén và dùng `.venv` hiện tại. Không xác nhận cài đặt từ mạng sạch; chưa có phản hồi reviewer độc lập.
 
 ## Current Stage D evidence — 30/11/2026

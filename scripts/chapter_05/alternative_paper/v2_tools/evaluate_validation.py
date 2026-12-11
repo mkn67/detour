@@ -3,11 +3,17 @@
 import argparse
 import hashlib
 import json
+import sys
 import time
 from pathlib import Path
 import duckdb
 import numpy as np
 import pandas as pd
+
+ALT_DIR = Path(__file__).resolve().parents[1]
+if str(ALT_DIR) not in sys.path:
+    sys.path.insert(0, str(ALT_DIR))
+
 from decision import churn, greedy, optimize
 
 
@@ -65,7 +71,7 @@ def main():
     config={'period':'April validation only','forecast':'F2','K':10,'cap':2,'budget':'P2 predicted schedule churn',
             'MILP_time_limit_seconds_per_stage':30,'objective_tolerance':1e-7,'bootstrap':'moving 7 consecutive calendar days, 10000 paired samples',
             'seed':20261129,'forecast_sha256':sha256(pred_path),'panel_sha256':sha256(a.panel),
-            'code_sha256':sha256(Path(__file__)),'decision_sha256':sha256(Path(__file__).with_name('decision.py'))}
+            'code_sha256':sha256(Path(__file__)),'decision_sha256':sha256(ALT_DIR / 'decision.py')}
     (a.output/'config.json').write_text(json.dumps(config,indent=2)+'\n')
     con=duckdb.connect(config={'threads':2})
     pred=con.execute("SELECT origin,local_timestamp,zone_id,F2 FROM read_parquet(?) WHERE origin >= TIMESTAMP '2026-04-01' AND origin < TIMESTAMP '2026-05-01' ORDER BY origin,local_timestamp,zone_id",[str(pred_path)]).df()

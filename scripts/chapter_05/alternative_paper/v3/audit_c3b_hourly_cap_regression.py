@@ -70,6 +70,31 @@ def _validate_metrics_match(reference: pd.Series, metrics: dict) -> None:
             raise AssertionError(f"legacy replay does not reproduce C3b {key}: {actual} != {expected}")
 
 
+def verify_existing(run_id: str) -> dict:
+    """Read-only verification of an existing C3b hourly-cap regression directory."""
+    output = V3 / run_id
+    manifest_path = output / "manifest.json"
+    if not manifest_path.is_file():
+        raise FileNotFoundError(f"Missing manifest: {manifest_path}")
+    manifest = json.loads(manifest_path.read_text())
+    for fname, expected_sha in manifest.get("output_sha256", {}).items():
+        actual = sha(output / fname)
+        if actual != expected_sha:
+            raise AssertionError(f"{run_id}/{fname} digest mismatch: {actual} != {expected_sha}")
+    summary = pd.read_csv(output / "full_development_summary_corrected.csv")
+    if len(summary) == 0:
+        raise AssertionError(f"{run_id}: empty summary CSV")
+    return {
+        "mode": "verify_only",
+        "run_id": run_id,
+        "replayed_policy_origins": manifest.get("replayed_policy_origins"),
+        "affected_policy_origins": manifest.get("affected_policy_origins"),
+        "legacy_hourly_violation_transitions": manifest.get("legacy_hourly_violation_transitions"),
+        "outputs_verified": len(manifest.get("output_sha256", {})),
+        "result": "PASS",
+    }
+
+
 def run(output_id: str) -> dict:
     if not output_id.startswith("c3b_hourly_cap_regression_"):
         raise ValueError("output_id must begin c3b_hourly_cap_regression_")
@@ -191,6 +216,24 @@ def run(output_id: str) -> dict:
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run-id", required=True)
+    parser.add_argument(
+        "--run-id",
+        default="c3b_hourly_cap_regression_20261130_03",
+        help="Run ID under data/benchmarks/alternative_pickup_hotspots/v3/.",
+    )
+    parser.add_argument(
+        "--verify-only",
+        action="store_true",
+        help="Verify saved regression outputs read-only instead of creating a new run.",
+    )
+    parser.add_argument(
+        "--rerun",
+        action="store_true",
+        help="Generate a brand-new regression directory (requires non-existing --run-id).",
+    )
     args = parser.parse_args()
-    print(json.dumps(run(args.run_id), indent=2))
+    target = V3 / args.run_id
+    if args.verify_only or (not args.rerun and target.exists()):
+        print(json.dumps(verify_existing(args.run_id), indent=2))
+    else:
+        print(json.dumps(run(args.run_id), indent=2))

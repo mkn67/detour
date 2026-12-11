@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import sys
 from pathlib import Path
 os.environ.setdefault('OMP_NUM_THREADS', '2')
 os.environ.setdefault('OPENBLAS_NUM_THREADS', '2')
@@ -11,6 +12,11 @@ import duckdb
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
+
+ALT_DIR = Path(__file__).resolve().parents[1]
+if str(ALT_DIR) not in sys.path:
+    sys.path.insert(0, str(ALT_DIR))
+
 from features import FEATURES
 from features_available import build_available_features
 

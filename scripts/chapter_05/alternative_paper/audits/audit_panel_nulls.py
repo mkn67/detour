@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import duckdb
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[4]
 
 
 def sha256(path):

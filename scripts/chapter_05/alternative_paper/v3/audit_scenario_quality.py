@@ -90,13 +90,33 @@ def score_independently(samples, actual, group_indices):
 
 
 def main():
+    repo_root = Path(__file__).resolve().parents[4]
+    v3_data = repo_root / "data/benchmarks/alternative_pickup_hotspots/v3"
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run-dir", type=Path, required=True)
-    parser.add_argument("--residuals", type=Path, required=True)
-    parser.add_argument("--lookup", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--run-dir",
+        type=Path,
+        default=v3_data / "scenario_quality_audit_20261129_02",
+    )
+    parser.add_argument(
+        "--residuals",
+        type=Path,
+        default=v3_data / "characterization_20261129_01/residual_exploratory.parquet",
+    )
+    parser.add_argument(
+        "--lookup",
+        type=Path,
+        default=repo_root / "data/raw/taxi+_zone_lookup.csv",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=None,
+        help="Optional directory to write replay.csv and audit.json; omit for read-only verification.",
+    )
     args = parser.parse_args()
-    args.output.mkdir(parents=True, exist_ok=False)
+    if args.output is not None:
+        args.output.mkdir(parents=True, exist_ok=False)
 
     run_manifest_path = args.run_dir / "manifest.json"
     manifest = json.loads(run_manifest_path.read_text())
@@ -202,8 +222,12 @@ def main():
     if mismatch_count:
         raise ValueError(f"metric replay mismatches in {mismatch_count} rows")
 
-    replay_path = args.output / "replay.csv"
-    replay.to_csv(replay_path, index=False)
+    replay_sha = hashlib.sha256(replay.to_csv(index=False).encode("utf-8")).hexdigest()
+    audit_code_sha = sha256(Path(__file__))
+    if args.output is not None:
+        replay_path = args.output / "replay.csv"
+        replay.to_csv(replay_path, index=False)
+        replay_sha = sha256(replay_path)
     audit = {
         "run_id": manifest["run_id"],
         "scope": "independent replay of core interval metrics for seed root 1",
@@ -222,13 +246,14 @@ def main():
             "residual_panel": sha256(args.residuals),
             "zone_lookup": sha256(args.lookup),
             "recorded_metrics": sha256(input_path),
-            "audit_code": sha256(Path(__file__)),
+            "audit_code": audit_code_sha,
         },
-        "replay_sha256": sha256(replay_path),
+        "replay_sha256": replay_sha,
         "result": "PASS",
     }
-    audit_path = args.output / "audit.json"
-    audit_path.write_text(json.dumps(audit, indent=2, allow_nan=False) + "\n")
+    if args.output is not None:
+        audit_path = args.output / "audit.json"
+        audit_path.write_text(json.dumps(audit, indent=2, allow_nan=False) + "\n")
     print(json.dumps(audit, indent=2))
 
 

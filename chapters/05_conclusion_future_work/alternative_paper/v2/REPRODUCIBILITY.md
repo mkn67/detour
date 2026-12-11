@@ -19,11 +19,11 @@ Chạy từ thư mục gốc project, với môi trường đã cài dependency 
 
 ```bash
 .venv/bin/python -m unittest discover -s scripts/chapter_05/alternative_paper -p 'test_*.py' -v
-.venv/bin/python scripts/chapter_05/alternative_paper/check_decision.py
-.venv/bin/python scripts/chapter_05/alternative_paper/check_features.py
-.venv/bin/python scripts/chapter_05/alternative_paper/audit_sprint_evidence.py \
+.venv/bin/python scripts/chapter_05/alternative_paper/audits/check_decision.py
+.venv/bin/python scripts/chapter_05/alternative_paper/audits/check_features.py
+.venv/bin/python scripts/chapter_05/alternative_paper/audits/audit_sprint_evidence.py \
   --output data/benchmarks/alternative_pickup_hotspots/<audit_moi>
-.venv/bin/python scripts/chapter_05/alternative_paper/audit_oracle_replay.py \
+.venv/bin/python scripts/chapter_05/alternative_paper/audits/audit_oracle_replay.py \
   --output data/benchmarks/alternative_pickup_hotspots/<oracle_replay_moi>
 ```
 
@@ -54,7 +54,7 @@ Chạy `make_sprint_figures.py` với output mới để tạo forest plot và t
 Chạy ví dụ score audit bằng output chưa tồn tại:
 
 ```bash
-.venv/bin/python scripts/chapter_05/alternative_paper/audit_forecast_scores.py \
+.venv/bin/python scripts/chapter_05/alternative_paper/audits/audit_forecast_scores.py \
   --forecasts data/benchmarks/alternative_pickup_hotspots/june_forecast_20261129_01/forecasts_no_labels.parquet \
   --panel data/benchmarks/alternative_pickup_hotspots/june_panel_20261129_01/panel.parquet \
   --scores data/benchmarks/alternative_pickup_hotspots/june_scores_20261129_01/forecast_metrics.csv \
@@ -65,12 +65,12 @@ Tạo `<audit_moi>` trước khi chạy lệnh score. Các lệnh khác yêu c�
 
 ## Final Research Sprint review package
 
-The review package after the 2026-11-29 manuscript and evidence edits is `release/DETOUR_5_4_REVIEW_20261129_v10.zip`. Its external archive checksum is stored in the adjacent `.zip.sha256` sidecar; the archive also contains `SHA256SUMS` for its packaged files. Verify the archive and then run the test, decision, feature, and manuscript-table commands from the extracted project root. Package membership excludes raw TLC/Silver trip inputs, so it supports review and artifact checks but cannot reproduce Raw → Silver → panel from scratch.
+The review package after the 2026-11-29 manuscript and evidence edits is `../review/releases/DETOUR_5_4_REVIEW_20261129_v10.zip`. Its external archive checksum is stored in the adjacent `.zip.sha256` sidecar; the archive also contains `SHA256SUMS` for its packaged files. Verify the archive and then run the test, decision, feature, and manuscript-table commands from the extracted project root. Package membership excludes raw TLC/Silver trip inputs, so it supports review and artifact checks but cannot reproduce Raw → Silver → panel from scratch.
 
 The final internal review recorded 8 passing unit tests, passing decision and feature checks, and 54 numeric values in the main manuscript tables matching their source CSVs to four-decimal rounding. The archive was tested from an extraction after build. These checks do not resolve upstream completeness, timezone/provider semantics, origin-time feed availability, or broad novelty.
 
 ## Stage A — unified V2 results and V3 proposal
 
-The v10 release is the earlier V2 snapshot. `release/DETOUR_5_4_REVIEW_20261129_v11.zip` is a distinct internal review package built after merging the proposed V3 section; it retains V2 results and labels V3 as unimplemented. Its internal `SHA256SUMS` covers packaged files; its adjacent `.sha256` file records the archive digest. Stage A logs and artifact-manifest hash checks are under `data/benchmarks/alternative_pickup_hotspots/stage_a_review_20261129_01/`.
+The v10 release is the earlier V2 snapshot. `../review/releases/DETOUR_5_4_REVIEW_20261129_v11.zip` is a distinct internal review package built after merging the proposed V3 section; it retains V2 results and labels V3 as unimplemented. Its internal `SHA256SUMS` covers packaged files; its adjacent `.sha256` file records the archive digest. Stage A logs and artifact-manifest hash checks are under `data/benchmarks/alternative_pickup_hotspots/stage_a_review_20261129_01/`.
 
 The package includes the zone lookup and polygon shapefile selected by `build_review_package.py`. It excludes Raw TLC trip files and full Silver records, so it supports review and checks against included aggregated artifacts, not end-to-end ingestion. Dependencies are an observed environment, not a clean-install verification. Source timezone semantics, upstream completeness and origin-time feed arrival are unverified. See `STAGE_A_REVIEW.md` for the scope and remaining work.

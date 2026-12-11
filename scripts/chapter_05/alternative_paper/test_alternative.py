@@ -1,7 +1,15 @@
 """Regression tests for data contracts and constrained decision policies."""
+import sys
 import unittest
+from pathlib import Path
 import numpy as np
 import pandas as pd
+
+HERE = Path(__file__).resolve().parent
+for path in (HERE, HERE / 'v2_tools'):
+    if str(path) not in sys.path:
+        sys.path.insert(0, str(path))
+
 from decision import churn, greedy, optimize
 from features import FEATURES, build_features
 from seasonal_forecasts import forecast_day

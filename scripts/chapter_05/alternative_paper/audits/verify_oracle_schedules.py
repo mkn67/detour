@@ -6,16 +6,16 @@ from pathlib import Path
 import duckdb
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[4]
 BASE = ROOT / 'data/benchmarks/alternative_pickup_hotspots'
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--oracle', type=Path, required=True)
-    p.add_argument('--output', type=Path, required=True)
+    p.add_argument('--oracle', type=Path, default=BASE / 'oracle_replay_audit_20261129_01/oracle_schedules.parquet')
+    p.add_argument('--output', type=Path, default=None)
     a = p.parse_args()
-    if a.output.exists():
+    if a.output is not None and a.output.exists():
         raise FileExistsError(a.output)
     c = duckdb.connect(config={'threads':2})
     oracle = c.execute('SELECT * FROM read_parquet(?)', [str(a.oracle)]).df()
@@ -53,7 +53,9 @@ def main():
         if seen != expected_days:
             raise ValueError(f'{session}: unexpected number of days')
         result[session] = {'days':seen,'violations':0,'covered_count_mismatches':0}
-    a.output.write_text(json.dumps(result,indent=2)+'\n')
+    if a.output is not None:
+        a.output.parent.mkdir(parents=True, exist_ok=True)
+        a.output.write_text(json.dumps(result,indent=2)+'\n')
     print('Verified replay oracle sets and scores for 91 days')
 
 

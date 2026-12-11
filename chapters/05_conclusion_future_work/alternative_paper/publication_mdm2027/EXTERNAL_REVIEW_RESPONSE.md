@@ -7,7 +7,7 @@
 ## 1. Instructions for Independent Reviewers
 
 We request review from **two independent readers** who did not author the formulation or code:
-1. **Reviewer A (Operations Research / Mathematical Optimization):** Inspect [MATH_REVIEW.md](MATH_REVIEW.md), Section 3 of [manuscript_src/main.tex](manuscript_src/main.tex), [decision_certified.py](../../../scripts/chapter_05/alternative_paper/v3/decision_certified.py), and [stage_d_runner.py](../../../scripts/chapter_05/alternative_paper/v3/stage_d_runner.py).
+1. **Reviewer A (Operations Research / Mathematical Optimization):** Inspect [MATH_REVIEW.md](MATH_REVIEW.md), Section 3 of [manuscript_src/main.tex](manuscript_src/main.tex), [decision_certified.py](../../../../scripts/chapter_05/alternative_paper/v3/decision_certified.py), and [stage_d_runner.py](../../../../scripts/chapter_05/alternative_paper/v3/stage_d_runner.py).
 2. **Reviewer B (Urban Mobility / Data Science):** Inspect [PRIOR_ART_MATRIX.md](PRIOR_ART_MATRIX.md), [RESEARCH_GAP.md](RESEARCH_GAP.md), [STATISTICAL_AUDIT.md](STATISTICAL_AUDIT.md), and Sections 1–2, 4–7 of [manuscript_src/main.tex](manuscript_src/main.tex).
 
 ---

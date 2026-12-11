@@ -6,7 +6,7 @@ import json
 import zipfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[4]
 BASE = ROOT / 'data/benchmarks/alternative_pickup_hotspots'
 SCRIPT_DIR = ROOT / 'scripts/chapter_05/alternative_paper'
 PAPER_DIR = ROOT / 'chapters/05_conclusion_future_work/alternative_paper'
@@ -38,7 +38,13 @@ def main():
             raise FileNotFoundError(directory)
         selections.update(path for path in directory.iterdir() if path.is_file())
     selections.update(path for path in SCRIPT_DIR.iterdir() if path.is_file() and path.suffix in {'.py','.md','.json','.txt'})
-    selections.update(path for path in PAPER_DIR.iterdir() if path.is_file() and path.suffix in {'.md','.txt','.csv'})
+    for subdir in ('audits', 'v2_tools'):
+        sub = SCRIPT_DIR / subdir
+        if sub.is_dir():
+            selections.update(path for path in sub.iterdir() if path.is_file() and path.suffix in {'.py','.md','.json','.txt'})
+    for doc_dir in (PAPER_DIR, PAPER_DIR / 'v2'):
+        if doc_dir.is_dir():
+            selections.update(path for path in doc_dir.iterdir() if path.is_file() and path.suffix in {'.md','.txt','.csv'})
     selections.add(ROOT/'chapters/05_conclusion_future_work/manuscript/chapter5_conclusion.md')
     selections.add(ROOT/'data/raw/taxi+_zone_lookup.csv')
     selections.update(path for path in (ROOT/'data/zones/shp').iterdir() if path.is_file())
@@ -51,7 +57,7 @@ def main():
         for path in sorted(selections):
             archive.write(path,path.relative_to(ROOT))
         archive.writestr('SHA256SUMS',checksums)
-        archive.writestr('PACKAGE_README.txt', 'Review package. Start at chapters/05_conclusion_future_work/alternative_paper/REPRODUCIBILITY.md\nRaw TLC and full Silver trip records are excluded. See that file for requirements and limitations.\n')
+        archive.writestr('PACKAGE_README.txt', 'Review package. Start at chapters/05_conclusion_future_work/alternative_paper/README.md (V2 history in v2/REPRODUCIBILITY.md)\nRaw TLC and full Silver trip records are excluded. See that file for requirements and limitations.\n')
     with zipfile.ZipFile(args.output) as archive:
         corrupt = archive.testzip()
         if corrupt:

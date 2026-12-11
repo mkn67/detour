@@ -1,7 +1,7 @@
-# WP6 — Reproducibility & Audit Package Index (`REPRODUCIBILITY_PACKAGE/`)
+# WP6 — Reproducibility & Audit Package Index (`reproducibility_package/`)
 
 **Target Venue:** IEEE MDM 2027 (Research Track — Experimental Insights & Reproducibility Alignment)  
-**Verified Automated Tests:** `66 / 66 PASS` (`56/56` V3 + `10/10` V4) as of `2026-12-07`.
+**Verified Automated Tests:** `84 / 84 PASS` (`8/8` V2 + `56/56` V3 + `10/10` V4 + `10/10` V5).
 
 ---
 
@@ -9,23 +9,26 @@
 
 | Component | Script / Protocol Path | Purpose |
 | :--- | :--- | :--- |
-| **Core Selection & Certified MILP** | [decision.py](../../../../scripts/chapter_05/alternative_paper/decision.py), [decision_certified.py](../../../../scripts/chapter_05/alternative_paper/v3/decision_certified.py) | `Greedy Cap-c` and 2-stage certified `Nominal MILP` (`gap <= 1e-8`, `|val-bound| <= 1e-8`) |
-| **Exploratory Switching Heuristics** | [uas_q.py](../../../../scripts/chapter_05/alternative_paper/v3/uas_q.py) | `UAS-Q` (28-day PIT residual pair quantile) and `Fixed-Gain` |
-| **Stage D2 Schedule-First Runner** | [stage_d_runner.py](../../../../scripts/chapter_05/alternative_paper/v3/stage_d_runner.py) | Locked chronological evaluation under `D-EXEC-001` commitment hashing |
-| **V4 D2 Post-Hoc Diagnostics** | [analyze_d2_diagnostics.py](../../../../scripts/chapter_05/alternative_paper/v4/analyze_d2_diagnostics.py) | 13-block exact sign-flip + Holm, MBB (`L=2,3`), calendar exclusion, core Zone `61` split |
-| **V4 `3A`/`3B` Robustness Runner** | [run_v4_robustness.py](../../../../scripts/chapter_05/alternative_paper/v4/run_v4_robustness.py), [r8_forecast_grid.py](../../../../scripts/chapter_05/alternative_paper/v4/r8_forecast_grid.py) | `F1-R8-lag14`, `F2-R8`, walk-forward `F4-R8`; `3A` (`K × Cap`); `3B` fixed-budget sensitivity |
-| **V4 Summary & Audit Generator** | [summarize_v4_robustness.py](../../../../scripts/chapter_05/alternative_paper/v4/summarize_v4_robustness.py) | Produces `3a_*` and `3b_*` CSV tables & SHA-256 `analysis_manifest.json` |
+| **Core Selection & Certified MILP** | [decision.py](../../../../../scripts/chapter_05/alternative_paper/decision.py), [decision_certified.py](../../../../../scripts/chapter_05/alternative_paper/v3/decision_certified.py) | `Greedy Cap-c` and 2-stage certified `Nominal MILP` (`gap <= 1e-8`, `|val-bound| <= 1e-8`) |
+| **Exploratory Switching Heuristics** | [uas_q.py](../../../../../scripts/chapter_05/alternative_paper/v3/uas_q.py) | `UAS-Q` (28-day PIT residual pair quantile) and `Fixed-Gain` |
+| **Stage D2 Schedule-First Runner** | [stage_d_runner.py](../../../../../scripts/chapter_05/alternative_paper/v3/stage_d_runner.py) | Locked chronological evaluation under `D-EXEC-001` commitment hashing |
+| **V4 D2 Post-Hoc Diagnostics** | [analyze_d2_diagnostics.py](../../../../../scripts/chapter_05/alternative_paper/v4/analyze_d2_diagnostics.py) | 13-block exact sign-flip + Holm, MBB (`L=2,3`), calendar exclusion, core Zone `61` split |
+| **V4 `3A`/`3B` Robustness Runner** | [run_v4_robustness.py](../../../../../scripts/chapter_05/alternative_paper/v4/run_v4_robustness.py), [r8_forecast_grid.py](../../../../../scripts/chapter_05/alternative_paper/v4/r8_forecast_grid.py) | `F1-R8-lag14`, `F2-R8`, walk-forward `F4-R8`; `3A` (`K × Cap`); `3B` fixed-budget sensitivity |
+| **V4 Summary & Audit Generator** | [summarize_v4_robustness.py](../../../../../scripts/chapter_05/alternative_paper/v4/summarize_v4_robustness.py) | Produces `3a_*` and `3b_*` CSV tables & SHA-256 `analysis_manifest.json` |
+| **V5 Estimand-2, Swap-Risk & Yellow** | [run_wp_a2_estimand2.py](../../../../../scripts/chapter_05/alternative_paper/v5/run_wp_a2_estimand2.py), [swap_risk_milp.py](../../../../../scripts/chapter_05/alternative_paper/v5/swap_risk_milp.py), [run_wp_a3_swap_risk.py](../../../../../scripts/chapter_05/alternative_paper/v5/run_wp_a3_swap_risk.py), [run_wp_a4_dataset2_yellow.py](../../../../../scripts/chapter_05/alternative_paper/v5/run_wp_a4_dataset2_yellow.py) | Estimand-2 DiD, L1 Shrinkage `Swap-Risk MILP`, 92-day rolling, Dataset #2 confirmatory holdout |
 
 ---
 
 ## 2. Canonical Data Manifests & Verification Commands
 
-```bash
-# 1. Run all 56 V3 formulation, leakage, and schedule-commitment unit tests
-.venv/bin/python -m unittest discover -s scripts/chapter_05/alternative_paper/v3 -p 'test_*.py' -v
-
 # 2. Run all 10 V4 R8 forecast, future-label poisoning, and block-bootstrap tests
 .venv/bin/python -m unittest discover -s scripts/chapter_05/alternative_paper/v4 -p 'test_*.py' -v
+
+# 3. Run all 10 V5 Estimand-2 & Swap-Risk MILP tests
+.venv/bin/python -m unittest discover -s scripts/chapter_05/alternative_paper/v5 -p 'test_*.py' -v
+
+# 4. Run full repository verification
+.venv/bin/python scripts/verify_all.py
 ```
 
 ### Canonical Output Artifacts

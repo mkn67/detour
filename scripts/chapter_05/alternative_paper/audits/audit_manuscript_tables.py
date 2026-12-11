@@ -5,9 +5,9 @@ import json
 from pathlib import Path
 import pandas as pd
 
-ROOT=Path(__file__).resolve().parents[3]
-BASE=ROOT/'data/benchmarks/alternative_pickup_hotspots'
-PAPER=ROOT/'chapters/05_conclusion_future_work/alternative_paper/PAPER_DRAFT.md'
+ROOT = Path(__file__).resolve().parents[4]
+BASE = ROOT / 'data/benchmarks/alternative_pickup_hotspots'
+PAPER = ROOT / 'chapters/05_conclusion_future_work/alternative_paper/v2/PAPER_DRAFT.md'
 
 
 def value(text):
@@ -19,9 +19,9 @@ def value(text):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--output',required=True,type=Path)
+    p.add_argument('--output',required=False,default=None,type=Path)
     args=p.parse_args()
-    if args.output.exists():raise FileExistsError(args.output)
+    if args.output is not None and args.output.exists():raise FileExistsError(args.output)
     lines=PAPER.read_text().splitlines()
     sources={
       '4.1': ('forecast',BASE/'may_forecast_scores_20261129_02/forecast_metrics.csv'),
@@ -58,7 +58,9 @@ def main():
             checks+=3;matched[key]+=1
     expected={'4.1':5,'4.2':7,'4.4_forecast':5,'4.4_policy':5}
     if matched!=expected:raise AssertionError(f'Table coverage mismatch: {matched}')
-    args.output.write_text(json.dumps({'checks':checks,'rows':matched,'status':'matched within four-decimal rounding'},indent=2)+'\n')
+    if args.output is not None:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps({'checks':checks,'rows':matched,'status':'matched within four-decimal rounding'},indent=2)+'\n')
     print('Paper main tables:',checks,'values match artifacts')
 
 

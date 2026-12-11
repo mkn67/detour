@@ -3,9 +3,16 @@
 import argparse
 import hashlib
 import json
+import sys
 from pathlib import Path
 import duckdb
 import numpy as np
+
+ALT_DIR = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[4]
+if str(ALT_DIR) not in sys.path:
+    sys.path.insert(0, str(ALT_DIR))
+
 from decision import churn, greedy, optimize
 
 
@@ -19,14 +26,15 @@ def sha256(path):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--validation', required=True, type=Path)
-    p.add_argument('--output', required=True, type=Path)
+    p.add_argument('--validation', default=ROOT / 'data/benchmarks/alternative_pickup_hotspots/validation_20261129_02', type=Path)
+    p.add_argument('--output', required=False, default=None, type=Path)
     a = p.parse_args()
     manifest = json.loads((a.validation / 'validation_manifest.json').read_text())
     reference = manifest['policy_primary_forecast']
     if reference not in ('F0', 'F1', 'F2'):
         raise ValueError('Primary reference must be seasonal')
-    a.output.mkdir(parents=True, exist_ok=False)
+    if a.output is not None:
+        a.output.mkdir(parents=True, exist_ok=False)
     forecast_file = a.validation / 'april_predictions_no_labels.parquet'
     frame = duckdb.connect().execute("""SELECT * FROM read_parquet(?) WHERE origin >= TIMESTAMP '2026-04-01'
         AND origin < TIMESTAMP '2026-05-01' ORDER BY origin, local_timestamp, zone_id""", [str(forecast_file)]).df()
@@ -62,10 +70,11 @@ def main():
         raise ValueError('Missing eligible validation days')
     output = {'status': 'validation_feasibility_diagnostic', 'forecasts_sha256': sha256(forecast_file),
               'validation_manifest_sha256': sha256(a.validation / 'validation_manifest.json'),
-              'script_sha256': sha256(Path(__file__)), 'decision_code_sha256': sha256(Path(__file__).with_name('decision.py')),
+              'script_sha256': sha256(Path(__file__)), 'decision_code_sha256': sha256(ALT_DIR / 'decision.py'),
               'objective_tolerance': 1e-7, 'results': rows,
               'note': 'Predicted objective only; no actual labels used.'}
-    (a.output / 'matched_policy_audit.json').write_text(json.dumps(output, indent=2) + '\n')
+    if a.output is not None:
+        (a.output / 'matched_policy_audit.json').write_text(json.dumps(output, indent=2) + '\n')
     print(json.dumps(output, indent=2))
 
 

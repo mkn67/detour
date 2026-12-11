@@ -1,0 +1,19 @@
+# Alternative Paper — Stable Top-$K$ Urban Pickup Hotspot Selection (`V2 → V5`)
+
+> **Tách biệt phạm vi với DETOUR:** Đây là nhánh nghiên cứu hạ nguồn độc lập về bài toán chọn danh sách Top-$K$ Taxi Zone ổn định theo giờ trên nền dữ liệu sạch (NYC HVFHV & NYC Yellow Taxi), tách khỏi trục đóng góp chính về xử lý lệch tải phân tán Spark của đồ án DETOUR. Toàn bộ kết quả V2–V5 được tổng hợp tại [ALT_PAPER_FULL_REPORT_V2_V5.docx](../../../docs/deliverables/ALT_PAPER_FULL_REPORT_V2_V5.docx).
+
+## Cấu trúc thư mục (sau chuẩn hóa)
+
+| Thư mục / Tài liệu | Vai trò | Điểm bắt đầu |
+| --- | --- | --- |
+| `publication_mdm2027/` | **Hồ sơ bài báo chính thức V5** (mục tiêu IEEE MDM 2027): bản thảo LaTeX, bản Word đồng bộ, bảng kết quả, đối soát lý thuyết & thống kê | [publication_mdm2027/README.md](publication_mdm2027/README.md) · [main.tex](publication_mdm2027/manuscript_src/main.tex) · [ALT_PAPER_MANUSCRIPT_MDM2027_V5.docx](publication_mdm2027/ALT_PAPER_MANUSCRIPT_MDM2027_V5.docx) |
+| `v5/` | **Giao thức khóa trước V5 & chứng minh lý thuyết**: Proposition 1, Estimand 2 (`WP-A2`), Shrinkage `Swap-Risk MILP` (`WP-A3`), Confirmatory Dataset #2 Yellow Taxi (`WP-A4`) | [PROPOSITION_GREEDY_MILP_BOUND.md](v5/PROPOSITION_GREEDY_MILP_BOUND.md) · [PROTOCOL_WP_A2_A3_FROZEN.md](v5/PROTOCOL_WP_A2_A3_FROZEN.md) · [PROTOCOL_DATASET2_YELLOW_CONFIRMATORY_FROZEN.md](v5/PROTOCOL_DATASET2_YELLOW_CONFIRMATORY_FROZEN.md) |
+| `v4/` | **Giao thức V4 (post-hoc trên HVFHV)**: chẩn đoán 13 khối tuần D2 và lưới độ nhạy `3A K×Cap` / `3B Fixed-Budget` | [D2_DIAGNOSTICS_PROTOCOL_20261207_01.md](v4/D2_DIAGNOSTICS_PROTOCOL_20261207_01.md) · [ROBUSTNESS_PROTOCOL_20261207_01.md](v4/ROBUSTNESS_PROTOCOL_20261207_01.md) · [V4_FULL_GRID_RESULTS_20261207_01.md](v4/V4_FULL_GRID_RESULTS_20261207_01.md) |
+| `v3/` | **Giao thức & biên bản V3 (khóa đường dẫn SHA-256)**: Stage C R8, C3b 61-day ablation và Stage D2 92-day (`D-EXEC-001`) | [STAGE_D_PROTOCOL.md](v3/STAGE_D_PROTOCOL.md) · [STAGE_D2_RESULTS.md](v3/STAGE_D2_RESULTS.md) · [STAGE_D3_SYNTHESIS.md](v3/STAGE_D3_SYNTHESIS.md) |
+| `v2/` | **Hồ sơ lịch sử V2**: bản thảo May/June ban đầu, ma trận claim–evidence, literature ledger và hướng dẫn tái lập V2 | [PAPER_DRAFT.md](v2/PAPER_DRAFT.md) · [CLAIM_EVIDENCE.md](v2/CLAIM_EVIDENCE.md) · [REPRODUCIBILITY.md](v2/REPRODUCIBILITY.md) |
+| `review/` | **Tài liệu phản biện độc lập & gói ZIP đóng gói lịch sử** (`v9`–`v11`, V3 Toan review) | [review/README.md](review/README.md) · [`review/releases/`](review/releases/) |
+
+## Mã nguồn & Kiểm thử tương ứng
+
+- **Chỉ mục mã nguồn:** [scripts/chapter_05/alternative_paper/README.md](../../../scripts/chapter_05/alternative_paper/README.md)
+- **Kiểm tra nhanh toàn repo:** `.venv/bin/python scripts/verify_all.py`

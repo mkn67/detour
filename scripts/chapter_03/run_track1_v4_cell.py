@@ -120,7 +120,8 @@ def rows_match(actual: list[Any], expected: pd.DataFrame) -> bool:
 
 
 def fetch_json(url: str) -> Any:
-    with urllib.request.urlopen(url, timeout=8) as response:
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with opener.open(url, timeout=8) as response:
         return json.loads(response.read().decode("utf-8"))
 
 

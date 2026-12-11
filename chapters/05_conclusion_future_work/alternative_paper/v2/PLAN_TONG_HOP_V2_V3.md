@@ -1,6 +1,6 @@
 # DETOUR — Kế hoạch thống nhất Alternative Paper V2 → V3
 
-**Cập nhật:** 30/11/2026 · **Phạm vi:** hướng nghiên cứu độc lập từ mục 5.4; không thay thế Chương 3–4 hoặc các hướng phát triển hệ thống khác. Trạng thái/gate hiện hành được quyết định duy nhất tại [GAP_DECISION.md](v3/GAP_DECISION.md); các snapshot lịch sử trong plan này không ghi đè trạng thái đó.
+**Cập nhật:** 30/11/2026 · **Phạm vi:** hướng nghiên cứu độc lập từ mục 5.4; không thay thế Chương 3–4 hoặc các hướng phát triển hệ thống khác. Trạng thái/gate hiện hành được quyết định duy nhất tại GAP_DECISION.md (`v3/GAP_DECISION.md`); các snapshot lịch sử trong plan này không ghi đè trạng thái đó.
 
 **Mục tiêu chung:** dự báo lượt đón ghi nhận theo Taxi Zone và giờ, rồi chọn danh sách top-K cho ngày kế tiếp dưới giới hạn thay đổi. Dùng V2 làm nền thực nghiệm và đối chứng; khảo sát V3 để xác định liệu đặc điểm sai số dự báo có thể dẫn tới một phương pháp ra quyết định có cơ sở toán học và đóng góp rõ ràng hay không. Không mặc định V3 mới hơn hay hiệu quả hơn.
 
@@ -14,7 +14,7 @@
 | Đánh giá | Coverage, churn, regret/oracle, bootstrap, chẩn đoán solver, audit. | Thêm kiểm tra residual, calibration scenario, lower-tail coverage, downside regret và chi phí tính toán. |
 | Sử dụng May/June | Phiên V2 cần đọc đúng lịch sử protocol. | Đều đã xem, chỉ dùng phát triển hoặc khám phá, không phải holdout mới. |
 
-> **Trạng thái sau C3 focused — 30/11/2026:** Phần so sánh policy C3b đã chạy trên 61 origin/488 policy-origin rows. Nominal MILP là primary trong development, UAS-Q là comparator đánh đổi coverage để giảm churn/negative-gain. C3b được ghi **CONDITIONAL development validation**, không phải holdout. C3a không chọn joint-day làm primary; C1 PARTIAL, C2 39/39 PASS trong phạm vi synthetic/development integration, Stage D NO-GO. Dùng [`v3/GAP_DECISION.md`](v3/GAP_DECISION.md) làm trạng thái duy nhất; các checklist dưới đây là lịch sử/kế hoạch còn lại, không thể ghi đè gate.
+> **Trạng thái sau C3 focused — 30/11/2026:** Phần so sánh policy C3b đã chạy trên 61 origin/488 policy-origin rows. Nominal MILP là primary trong development, UAS-Q là comparator đánh đổi coverage để giảm churn/negative-gain. C3b được ghi **CONDITIONAL development validation**, không phải holdout. C3a không chọn joint-day làm primary; C1 PARTIAL, C2 39/39 PASS trong phạm vi synthetic/development integration, Stage D NO-GO. Dùng v3/GAP_DECISION.md (`v3/GAP_DECISION.md`) làm trạng thái duy nhất; các checklist dưới đây là lịch sử/kế hoạch còn lại, không thể ghi đè gate.
 
 Một storyline: **dữ liệu → dự báo → chọn vùng ổn định → phân tích hạn chế của quyết định → xây dựng và kiểm chứng phương pháp ứng viên**. Forecast F0–F4 đo nhu cầu ghi nhận chứ không đo nhu cầu bị bỏ lỡ. Churn là số vùng thêm vào danh sách giữa giờ, không phải số xe điều động.
 
@@ -23,7 +23,7 @@ Một storyline: **dữ liệu → dự báo → chọn vùng ổn định → p
 - Panel zone–giờ, quy tắc zero/missing, audit dữ liệu và quarantine 81 dòng DST. Timezone local-naive là giả định cần xác minh theo nguồn; không điền thiếu thành 0 vô điều kiện.
 - Forecast mùa vụ, Poisson GLR và gradient boosting; các phương án greedy, lookahead, nominal MILP và oracle. So constrained policies với cùng tập ứng viên, K, initialization, hourly cap và budget xác định trước từ thông tin có ở forecast origin.
 - Giới hạn completion-time: bản May F0/F3/F4 gốc có leakage lag D-1; giữ để truy vết, không dùng như forecast hợp lệ để calibrate V3. Kiểm tra F1/F2 và các phiên khác riêng. June được bổ sung sau khi xem May và chỉnh protocol; không mô tả May và June là hai holdout độc lập được đăng ký trước.
-- V2 đã được soát chéo schedule, metric, solver, bootstrap, tài liệu và package ở mức review nội bộ. Lịch oracle gốc không được lưu; oracle replay là bằng chứng tái dựng sau đó. Chưa xác minh completeness upstream hoặc feed sẵn có tại forecast origin. Xem [trạng thái sprint](SPRINT_STATUS.md), [kiểm toán](EVIDENCE_AUDIT.md) và [lịch sử protocol](PROTOCOL_HISTORY.md).
+- V2 đã được soát chéo schedule, metric, solver, bootstrap, tài liệu và package ở mức review nội bộ. Lịch oracle gốc không được lưu; oracle replay là bằng chứng tái dựng sau đó. Chưa xác minh completeness upstream hoặc feed sẵn có tại forecast origin. Xem trạng thái sprint (`SPRINT_STATUS.md`), kiểm toán (`EVIDENCE_AUDIT.md`) và lịch sử protocol (`PROTOCOL_HISTORY.md`).
 - Không tự chạy lại V2 hoặc ghi đè artifacts khi phát triển V3. Đối chiếu hash và protocol trước khi tái sử dụng.
 
 ## 3. Câu hỏi nghiên cứu thống nhất
@@ -55,7 +55,7 @@ Tạo scenario từ forecast và residual lịch sử có nguồn gốc rõ ràn
 
 Với `p_s` tổng bằng 1, `D_s=∑y_s>0` và `C_s(x)=∑y_s x/D_s`, dùng quy ước tail probability `0<α≤1`: `lower_tail_CVaR= max_η {η−(1/α)∑p_s max(η−C_s(x),0)}`. Chỉ là công thức ứng viên; scenario zero-total cần quy tắc đã chốt. Mean coverage theo scenario có thể khác nominal MILP V2 vốn tối đa tổng số chuyến, kể cả khi trọng số risk bằng 0, vì mẫu số scenario khác nhau. Cần tách đối chứng normalization, scenario và risk objective. Quyết định day-ahead chung cho mọi scenario không phải multistage recourse.
 
-Chi tiết assumptions, kiểm toán đầu vào, formulation, so sánh prior art và các điều kiện dừng: [plan nghiên cứu V3](PLAN_V3_METHODOLOGICAL_RESEARCH.md).
+Chi tiết assumptions, kiểm toán đầu vào, formulation, so sánh prior art và các điều kiện dừng: plan nghiên cứu V3 (`PLAN_V3_METHODOLOGICAL_RESEARCH.md`).
 
 ## 5.1 Khóa không gian ứng viên
 
@@ -187,7 +187,7 @@ Thời lượng dưới đây là **ước lượng ngày công thực làm vi�
 
 ## 9.4 Chặng D — đánh giá ngoài mẫu và paper chung
 
-Protocol tại [kế hoạch Chặng D](v3/FREEZE_PROTOCOL_DRAFT.md), trạng thái tại [Stage D Readiness](v3/STAGE_D_READINESS.md). Đề xuất sau C3 focused dùng Nominal MILP/P4 so với Greedy Cap-2/P2 trên cùng forecast và ngân sách. UAS-Q và Fixed gain10 là các đối chứng phụ.
+Protocol tại kế hoạch Chặng D (`v3/FREEZE_PROTOCOL_DRAFT.md`), trạng thái tại Stage D Readiness (`v3/STAGE_D_READINESS.md`). Đề xuất sau C3 focused dùng Nominal MILP/P4 so với Greedy Cap-2/P2 trên cùng forecast và ngân sách. UAS-Q và Fixed gain10 là các đối chứng phụ.
 
 | Bước | Điều kiện và đầu ra |
 |---|---|
@@ -323,14 +323,14 @@ Không chạy benchmark Spark lớn, không thay Chương 1–4, không dùng d�
 - **GO D:** protocol, code/config/input hashes, nguồn dữ liệu, policy, primary outcome, seed và assumptions được khóa trước khi xem nhãn của kỳ mới; có kỳ dữ liệu đủ điều kiện, solver và scenario phù hợp mục đích, no-lookahead và review cần thiết hoàn thành.
 - **NO-GO D:** không có kỳ chưa xem, thiếu validity cần thiết hoặc chưa khóa protocol. Vẫn có thể hoàn thiện V2 empirical paper và báo V3 như nghiên cứu thăm dò. Nếu nghiên cứu theo R8 thì mô tả rõ giả định; receipt/completeness cần bằng chứng riêng cho claim vận hành.
 
-**Snapshot lịch sử 29/11:** protocol/run R8, issue matrix, scenario diagnostics, one-origin smoke và implementation replay được tổng hợp trong `v3/C_STAGE_CLOSURE_20261129_02.md` (không phải external audit). Expansion ban đầu đã dừng theo solver gate. Sau đó có replay kỹ thuật, hai ngày exploratory và hindsight oracle 30/11; tham khảo [GAP_DECISION.md](v3/GAP_DECISION.md) cho trạng thái hiện hành. Không mở Stage D trước khi xác minh kỳ chưa xem và freeze protocol. Không chạy benchmark Spark lớn, không mở V4, không bổ sung forecasting model hoặc công thức thứ năm.
+**Snapshot lịch sử 29/11:** protocol/run R8, issue matrix, scenario diagnostics, one-origin smoke và implementation replay được tổng hợp trong `v3/C_STAGE_CLOSURE_20261129_02.md` (không phải external audit). Expansion ban đầu đã dừng theo solver gate. Sau đó có replay kỹ thuật, hai ngày exploratory và hindsight oracle 30/11; tham khảo GAP_DECISION.md (`v3/GAP_DECISION.md`) cho trạng thái hiện hành. Không mở Stage D trước khi xác minh kỳ chưa xem và freeze protocol. Không chạy benchmark Spark lớn, không mở V4, không bổ sung forecasting model hoặc công thức thứ năm.
 
 ### Trạng thái kỹ thuật bổ sung C3b (29/11)
 Origin 01/05 đã được replay với objective scale 1000 và có 8 schedule; audit khả thi đạt cho 7 policy constrained. Chưa coi gate mở rộng đạt: thiếu lưu đủ certificate các stage thành công và nominal/oracle V2 có tie-break trước kiểm gap của caller. Cần wrapper V3 riêng, test và replay có diagnostics đầy đủ; giữ calibration và holdout NO-GO. Xem `v3/C_STAGE_CLOSURE_20261129_02.md`.
 
 **Snapshot kỹ thuật 29/11, được cập nhật sau đó:** Replay 03 cùng hai origin 11/05 và 21/05 đã hoàn tất; 21/21 constrained schedules khả thi. Khi ghi snapshot này regret còn NA. Hindsight oracle ngày 30/11 đã bổ sung regret cho hai ngày; xem `v3/GAP_DECISION.md` và `v3/SCENARIO_GATE_DECISION.md` để biết trạng thái hiện hành.
 
-**Bước tiếp theo hiện hành:** boundary score trên [run Top-K](v3/SCENARIO_GATE_DECISION.md#protocol-chấm-chênh-lệch-nhu-cầu-quanh-top-k--30112026) chưa cho thấy lợi thế CRPS của joint-day; hindsight oracle đã được chạy cho hai lịch pilot 11/05 và 21/05, có certificate cùng feasible set và regret trong hai ngày đã xem. Không mở thêm policy run để biến kết quả này thành validation. Chặng D vẫn bị chặn bởi kỳ chưa xem, ngưỡng thực tế/độ rộng và freeze trước nhãn; xem `v3/GAP_DECISION.md`.
+**Bước tiếp theo hiện hành:** boundary score trên [run Top-K](../v3/SCENARIO_GATE_DECISION.md#protocol-chấm-chênh-lệch-nhu-cầu-quanh-top-k--30112026) chưa cho thấy lợi thế CRPS của joint-day; hindsight oracle đã được chạy cho hai lịch pilot 11/05 và 21/05, có certificate cùng feasible set và regret trong hai ngày đã xem. Không mở thêm policy run để biến kết quả này thành validation. Chặng D vẫn bị chặn bởi kỳ chưa xem, ngưỡng thực tế/độ rộng và freeze trước nhãn; xem `v3/GAP_DECISION.md`.
 
 ### 30/11 — draft scenario decision và hindsight oracle hai ngày (snapshot before C3 focused)
 
@@ -347,4 +347,4 @@ Protocol scenario giữ independent-cell làm đối chứng, joint-day là ứn
 | 07–09/2026 | Có tên tệp Raw trong repo. Lịch sử ngoài repo chưa xác minh. | Ứng viên, chưa đủ căn cứ mở |
 | Sau 09/2026 | Chưa có nguồn ứng viên được xác minh trong kiểm kê hiện tại | Chưa xác minh |
 
-Dùng [kiểm toán kỳ ứng viên](v3/HOLDOUT_ELIGIBILITY_AUDIT.md) và [lịch sử protocol](PROTOCOL_HISTORY.md) để xác minh trước nhãn. Chi tiết cutoff F2-R8, setup policy, metric, bất định và nghiệm thu nằm trong [protocol DRAFT](v3/FREEZE_PROTOCOL_DRAFT.md). Protocol chấm scenario được lưu ở [scenario gate](v3/SCENARIO_GATE_DECISION.md). **D hiện NO-GO.**
+Dùng kiểm toán kỳ ứng viên (`v3/HOLDOUT_ELIGIBILITY_AUDIT.md`) và lịch sử protocol (`PROTOCOL_HISTORY.md`) để xác minh trước nhãn. Chi tiết cutoff F2-R8, setup policy, metric, bất định và nghiệm thu nằm trong protocol DRAFT (`v3/FREEZE_PROTOCOL_DRAFT.md`). Protocol chấm scenario được lưu ở [scenario gate](../v3/SCENARIO_GATE_DECISION.md). **D hiện NO-GO.**

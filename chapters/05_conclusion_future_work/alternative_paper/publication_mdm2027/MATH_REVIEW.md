@@ -19,7 +19,7 @@ To avoid conflating mathematical optimality with real-world system impact, all f
 ## 2. 7-Point Mathematical & Solver Checklist (Verified Against Implementation)
 
 ### Check 1 — Cardinality $K$, Initial Set $S_0$, Hourly Cap $c$, and Daily Budget $B$
-- **Verified files:** [decision_certified.py](../../../scripts/chapter_05/alternative_paper/v3/decision_certified.py#L51-L95), [stage_d_runner.py](../../../scripts/chapter_05/alternative_paper/v3/stage_d_runner.py#L405-L420), [run_v4_robustness.py](../../../scripts/chapter_05/alternative_paper/v4/run_v4_robustness.py#L497-L539).
+- **Verified files:** [decision_certified.py](../../../../scripts/chapter_05/alternative_paper/v3/decision_certified.py#L51-L95), [stage_d_runner.py](../../../../scripts/chapter_05/alternative_paper/v3/stage_d_runner.py#L405-L420), [run_v4_robustness.py](../../../../scripts/chapter_05/alternative_paper/v4/run_v4_robustness.py#L497-L539).
 - **Algebraic check:**
   - Variables: $x_{z,t} \in \{0,1\}$ for $t \in \{0,\dots,T-1\}$ ($T=24$), $z \in \{1,\dots,Z\}$ ($Z=263$); $a_{z,t} \in \{0,1\}$ for $t \in \{1,\dots,T-1\}$.
   - Cardinality: $\sum_{z=1}^Z x_{z,t} = K$ enforced with lower = upper = $K$ for all $t \in \{0,\dots,T-1\}$ (`decision_certified.py:75-76`).
@@ -63,11 +63,11 @@ To avoid conflating mathematical optimality with real-world system impact, all f
 - **Unconstrained Oracle ($O_1$):** Per-hour exact Top-$K$ on realized pickups $y_{z,t}$ (`cap = K`, unbounded churn; benchmark upper bound without stability limits).
 - **Constrained Hindsight Oracle ($O_2$):** Calls `_solve_nominal(actual, initial, budget, protocol)` — i.e., **the exact same `_solve_nominal` / `decision_certified.optimize` solver and exact same `(initial, K, cap, budget)` feasible set $\mathcal{X}(I, K, c, B)$**, replacing forecast weights $\hat{y}$ with realized pickups $y$.
 - **Sanity guard (`stage_d_runner.py:755-757`):** Enforces `realized_coverage(policy) <= oracle_coverage` up to floating-point noise, failing hard otherwise.
-- **Note:** $O_2$ is computed for D2 (`92/92`) and all `3B` runs (`92/92` D2 + `61/61` dev); `3A` intentionally omits per-cell constrained oracles across the 18 cells per [ROBUSTNESS_PROTOCOL_20261207_01.md](../../../chapters/05_conclusion_future_work/alternative_paper/v4/ROBUSTNESS_PROTOCOL_20261207_01.md#L27).
+- **Note:** $O_2$ is computed for D2 (`92/92`) and all `3B` runs (`92/92` D2 + `61/61` dev); `3A` intentionally omits per-cell constrained oracles across the 18 cells per [ROBUSTNESS_PROTOCOL_20261207_01.md](../v4/ROBUSTNESS_PROTOCOL_20261207_01.md#L27).
 - **Status:** **PASS (identical feasible set).**
 
 ### Check 6 — `UAS-Q` PIT Residual Safety & Scope Boundary
-- **Verified lines:** [uas_q.py](../../../scripts/chapter_05/alternative_paper/v3/uas_q.py#L47-L139), [stage_d_runner.py](../../../scripts/chapter_05/alternative_paper/v3/stage_d_runner.py#L331-L368), [run_v4_robustness.py](../../../scripts/chapter_05/alternative_paper/v4/run_v4_robustness.py#L540-L566).
+- **Verified lines:** [uas_q.py](../../../../scripts/chapter_05/alternative_paper/v3/uas_q.py#L47-L139), [stage_d_runner.py](../../../../scripts/chapter_05/alternative_paper/v3/stage_d_runner.py#L331-L368), [run_v4_robustness.py](../../../../scripts/chapter_05/alternative_paper/v4/run_v4_robustness.py#L540-L566).
 - **Point-in-time cutoff check:** `PointInTimeHistoricalProvider.history(origin)` requires `history_day + 8 calendar days <= origin` (`cutoff = origin - 8 days`) and takes the trailing `28` complete residual days. No same-origin or post-cutoff labels enter `history`.
 - **Pairwise computation:** `pooled_delta_quantile` computes `alpha = 0.20` linear quantile of `(residual[d, h, add] - residual[d, h, remove])` over those `28` days for exact pair `(h, add, remove)`. Zero future-label leakage; verified by unit tests (`test_residual_history_excludes_labels_not_yet_available`).
 - **Methodological boundary:** `28` observations per exact pair without cross-pair shrinkage is explicitly flagged in docstring and protocol as an *in-sample development exploratory comparator*, not calibrated decision uncertainty; retained solely as a secondary comparator in `3A` (`K=10`) and D2.

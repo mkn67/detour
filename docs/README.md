@@ -6,8 +6,9 @@ Thư mục này gom toàn bộ tài liệu nộp chính thức, hình ảnh minh
 
 | Tài liệu | Vai trò | Trạng thái |
 | --- | --- | --- |
-| [BigData_thesis_final.docx](deliverables/BigData_thesis_final.docx) | **Báo cáo đồ án chính thức** (Chương 1–5, Tài liệu tham khảo, Phụ lục A–B) | Đã chuẩn hóa A4, cấu trúc văn phong, bảng/hình `PAGEREF`, đồng bộ Phụ lục B.4 |
-| [ALT_PAPER_V2_V3_FULL_REPORT.docx](deliverables/ALT_PAPER_V2_V3_FULL_REPORT.docx) | **Báo cáo nghiên cứu mở rộng (V2–V4: Stage D2 & mở rộng post-hoc V4)** (tháng 01–09/2026) | Đã đồng bộ V4 (13-block sign-flip/bootstrap, calendar, core/non-core, lưới `3A K×Cap`, đường cong `3B F1/F2/F4`), `Bảng 1–12`, `Hình 1`, trích dẫn `[1]–[15]` |
+| [BigData_thesis_final.docx](deliverables/BigData_thesis_final.docx) | **Báo cáo đồ án chính thức** (Chương 1–5, Tài liệu tham khảo, Phụ lục A–B) | Đã chuẩn hóa A4, đồng bộ DETOUR V5 (Zero-Scan Advisor, Break-Even Cost Model), Phụ lục A–B |
+| [ALT_PAPER_FULL_REPORT_V2_V5.docx](deliverables/ALT_PAPER_FULL_REPORT_V2_V5.docx) | **Báo cáo nghiên cứu mở rộng (V2–V5)** (HVFHV tháng 01–09/2026 & Yellow Taxi 2026) | Đã đồng bộ V5 (Proposition 1, Estimand 1 vs 2, Shrinkage `Swap-Risk MILP`, Rolling 92d, Confirmatory Yellow Taxi) |
+| [ALT_PAPER_MANUSCRIPT_MDM2027_V5.docx](../chapters/05_conclusion_future_work/alternative_paper/publication_mdm2027/ALT_PAPER_MANUSCRIPT_MDM2027_V5.docx) | **Bản thảo Word đồng bộ IEEE MDM 2027** từ `manuscript_src/main.tex` | Đồng bộ bản thảo V5 (xây dựng bằng `scripts/chapter_05/alternative_paper/v2_tools/build_alt_paper_manuscript_docx.py`) |
 
 > **Lưu ý khi xuất PDF từ `.docx`:** Mở [BigData_thesis_final.docx](deliverables/BigData_thesis_final.docx) trong LibreOffice Writer (**Tools → Update → Update All**) hoặc Microsoft Word (`Ctrl + A` → `F9`) để cập nhật toàn bộ số trang của Mục lục, Danh mục Hình và Danh mục Bảng trước khi xuất PDF.
 
@@ -21,4 +22,4 @@ Thư mục này gom toàn bộ tài liệu nộp chính thức, hình ảnh minh
 | [Kế hoạch nâng cấp Gói 3 (v3)](refactor/20_package3_upgrade_plan_v3.md) | Lộ trình sau phản biện kỹ thuật: Track 0 đóng băng bản bảo vệ, Track 1 lõi thực nghiệm Paper (18 ô, Forced Broadcast/OOM, PRPD, Advisor delta-regret), Track 2 Portfolio |
 | [detour-consolidation/experiment_registry.md](detour-consolidation/experiment_registry.md) | Sổ đăng ký hợp nhất các lượt thực nghiệm DETOUR |
 | [Báo cáo kỹ thuật Chương 3](../chapters/03_pipeline_skew_benchmarks/docs/) | Biên bản chi tiết Phase A/B/C và audit artifact Chương 3 |
-| [Tài liệu Alt Paper nguồn](../chapters/05_conclusion_future_work/alternative_paper/) | Bản thảo Markdown, kiểm toán D2/D3 và gói release đánh giá mở rộng |
+| [Tài liệu Alt Paper nguồn](../chapters/05_conclusion_future_work/alternative_paper/README.md) | Cấu trúc phân tầng rõ ràng: `publication_mdm2027/`, giao thức đóng băng `v3/`–`v5/`, lưu trữ `v2/`, gói review `review/` |

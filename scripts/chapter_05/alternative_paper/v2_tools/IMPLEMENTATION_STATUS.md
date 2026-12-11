@@ -33,8 +33,8 @@ F2 là seasonal reference cho policy chính. F4 là mô hình ứng viên tốt 
 
 ```bash
 .venv/bin/python -m unittest discover -s scripts/chapter_05/alternative_paper -p 'test_*.py' -v
-.venv/bin/python scripts/chapter_05/alternative_paper/check_decision.py
-.venv/bin/python scripts/chapter_05/alternative_paper/check_features.py
+.venv/bin/python scripts/chapter_05/alternative_paper/audits/check_decision.py
+.venv/bin/python scripts/chapter_05/alternative_paper/audits/check_features.py
 ```
 
 Các script `audit_panel_nulls.py`, `train_validate.py` và `audit_matched_policies.py` cần `--output` là thư mục mới, xem `--help`. Các output cũ không bị ghi đè. Phiên validation `_01` có nhãn policy reference chưa đúng theo quyết định F_ref chính, vì vậy dùng phiên `_02` đã sửa trong manifest; hai phiên giữ nguyên cùng số đo validation.
@@ -46,7 +46,7 @@ Các script `audit_panel_nulls.py`, `train_validate.py` và `audit_matched_polic
 - May có 31 ngày đủ điều kiện. P1 coverage 14,1399% và churn 1.381. P2 coverage 14,1101%, churn 1.164, giảm churn 15,71% so với P1 và mất 0,0298 điểm phần trăm coverage. Mục tiêu giảm 20% không đạt. P4 coverage 14,1370%, churn 1.129. P4−P2 là +0,0270 điểm phần trăm, bootstrap 95% [0,0171; 0,0394]. Đây là kết quả trên một tháng holdout.
 - Hai bước MILP của P4 và O2 đều optimal trong 31 ngày, 62 lời giải; đã lưu thời gian và gap. Tất cả schedules được lưu và hash trước khi chấm nhãn. Có bản đồ tần suất chọn, bảng phân tầng mô tả và biểu đồ coverage–churn.
 - Forecast May theo WAPE: F2 13,0755%, F4 13,0862%. P1 coverage tương ứng 14,1399% và 14,1614%. Không chọn lại forecast bằng May.
-- Bản thảo độc lập: `chapters/05_conclusion_future_work/alternative_paper/PAPER_DRAFT.md`. Rà soát literature hệ thống, F4 secondary policy, ablation A+B+C, sensitivity bootstrap và đóng gói paper vẫn chưa hoàn tất. Các kết quả đó không được suy diễn từ kết quả chính.
+- Bản thảo độc lập V2: `chapters/05_conclusion_future_work/alternative_paper/v2/PAPER_DRAFT.md` (bản nâng cấp V5 IEEE MDM 2027 tại `chapters/05_conclusion_future_work/alternative_paper/publication_mdm2027/`). Rà soát literature hệ thống, F4 secondary policy, ablation A+B+C, sensitivity bootstrap và đóng gói paper vẫn chưa hoàn tất. Các kết quả đó không được suy diễn từ kết quả chính.
 - TLC công bố trip record công khai hằng tháng, thường chậm khoảng hai tháng. Khả năng truy cập lịch sử trước origin là giả định của backtest với nguồn vận hành khác. Nguồn https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page
 - Phiên `may_forecast_scores_20261129_01` dừng do lỗi cú pháp SQL trước khi chấm; kết quả tính tại phiên `_02`. Các artifact cũ vẫn được giữ.
 

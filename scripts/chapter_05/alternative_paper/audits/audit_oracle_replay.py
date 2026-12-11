@@ -3,14 +3,20 @@
 import argparse
 import hashlib
 import json
+import sys
 import time
 from pathlib import Path
 import duckdb
 import numpy as np
 import pandas as pd
+
+ALT_DIR = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[4]
+if str(ALT_DIR) not in sys.path:
+    sys.path.insert(0, str(ALT_DIR))
+
 from decision import churn, optimize
 
-ROOT = Path(__file__).resolve().parents[3]
 BASE = ROOT / 'data/benchmarks/alternative_pickup_hotspots'
 
 
@@ -22,10 +28,33 @@ def sha256(path):
     return h.hexdigest()
 
 
+def verify_saved(replay_dir: Path) -> None:
+    manifest = json.loads((replay_dir / 'manifest.json').read_text())
+    sched_path = replay_dir / 'oracle_schedules.parquet'
+    if sha256(sched_path) != manifest['schedules_sha256']:
+        raise AssertionError('oracle_schedules.parquet SHA-256 mismatch')
+    if sha256(ALT_DIR / 'decision.py') != manifest['decision_sha256']:
+        raise AssertionError('decision.py SHA-256 mismatch')
+    df = pd.read_csv(replay_dir / 'oracle_replay.csv')
+    if len(df) != manifest['records'] or (df['primary_status'] != 0).any() or (df['secondary_status'] != 0).any():
+        raise AssertionError('Non-optimal or incomplete saved oracle replay rows')
+    if (df['churn'] > df['budget']).any() or (df['mip_gap'] > 1e-8).any():
+        raise AssertionError('Saved oracle replay violates budget or mip_gap <= 1e-8')
+    print(f'Verified saved oracle replay ({len(df)} days across {df["session"].nunique()} sessions): PASS')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output', required=True, type=Path)
+    parser.add_argument('--output', required=False, default=None, type=Path)
+    parser.add_argument(
+        '--verify-only',
+        action='store_true',
+        help='Verify saved oracle_replay_audit_20261129_01 artifacts read-only instead of re-solving 91 MILPs.',
+    )
     args = parser.parse_args()
+    if args.verify_only or args.output is None:
+        verify_saved(BASE / 'oracle_replay_audit_20261129_01')
+        return
     args.output.mkdir(parents=True, exist_ok=False)
     con = duckdb.connect(config={'threads': 2})
     sessions = [
@@ -68,7 +97,7 @@ def main():
     con.execute(f"COPY selected TO '{target}' (FORMAT PARQUET, COMPRESSION ZSTD)")
     pd.DataFrame(records).to_csv(args.output/'oracle_replay.csv',index=False)
     (args.output/'manifest.json').write_text(json.dumps({'records':len(records),'code_sha256':sha256(Path(__file__)),
-        'decision_sha256':sha256(Path(__file__).with_name('decision.py')),
+        'decision_sha256':sha256(ALT_DIR / 'decision.py'),
         'schedules_sha256':sha256(args.output/'oracle_schedules.parquet'),
         'note':'post-hoc audit replay, original oracle schedules were not saved'},indent=2)+'\n')
 

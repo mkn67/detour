@@ -14,7 +14,9 @@ Chạy từ project root. Nhóm script theo vai trò:
 | Hình và notebook | `plot_*.py`, `generate_notebooks.py`, `test_notebook_execution.py`; hình quy mô raw nằm trực tiếp trong `notebooks/chapter_03/04_chapter3_artifact_checks.ipynb` |
 | Phase C: synthetic và sensitivity | `generate_phase_c_synthetic.py`, `run_phase_c_synthetic_grid.py`, `run_phase_c_sensitivity.py`; phân tích trong `analysis/` |
 | Phase C bổ sung: pilot và confirmation | `run_phase_c_supplement_pilot.sh`, `run_phase_c_supplement_confirmation.sh`, `run_phase_c_supplement_ablation.py` |
-| Phase C bổ sung: phân tích và audit | `supplement_audit/` (phân tích, chuẩn bị dimension và đối chiếu Event Log); `audit_phase_c_aqe_plans.py` |
+| Phase C Track 1 (`v4`: 18 ô synthetic & S3 WideDim) | `create_track1_synthetic_v4.py`, `create_track1_s3_widedim.py`, `run_track1_synthetic_v4.py`, `run_track1_s3_widedim.py`, `run_track1_v4_cell.py`, `probe_track1_broadcast_boundary.py`, `track1_parquet_profiler.py`, `freeze_track1_advisor.py`, `summarize_track1_v4.py`, `audit_track1_spark_events.py`, `sample_host_cgroup.py` |
+| **V5 `WP-D2/WP-D3`: Zero-Scan Advisor & Cost Model** | `zero_scan_metadata_advisor.py`, `run_wp_d2_cell.py`, `run_wp_d2_zero_scan_suite.py`, `fit_wp_d3_breakeven_cost_model.py`, `test_wp_d2_d3_zero_scan.py` |
+| Kiểm tra notebook & unit test | `test_notebook_execution.py` (`--all` hỗ trợ headless), `test_wp_d2_d3_zero_scan.py` |
 
 Trạng thái phiên bổ sung, lệnh và giới hạn: [nhật ký](../../docs/refactor/09_paper_supplement_execution_log.md) và [audit confirmation](../../docs/refactor/10_confirmation_evidence_audit.md). Không gộp pilot, confirmation và các phiên NYC vào cùng một mẫu.
 

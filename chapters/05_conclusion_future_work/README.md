@@ -1,12 +1,12 @@
 # Chương 5 và Nội dung 5
 
-[Bản thảo Chương 5](manuscript/chapter5_conclusion.md) tổng hợp kết quả Chương 3–4 và mô tả công cụ tra cứu mật độ trả khách. Bản Word Chương 5 chưa có tại đường dẫn trong workspace; cần xác định nguồn trước khi sử dụng. [Kết quả Chương 4](../04_results_tradeoffs/manuscript/chapter4_results.md) lưu bảng benchmark và phạm vi diễn giải.
+[Bản thảo Chương 5](manuscript/chapter5_conclusion.md) tổng hợp kết quả Chương 3–4 và mô tả công cụ tra cứu mật độ trả khách. Bản Word chính thức được tổng hợp trong [BigData_thesis_final.docx](../../docs/deliverables/BigData_thesis_final.docx). [Kết quả Chương 4](../04_results_tradeoffs/manuscript/chapter4_results.md) lưu bảng benchmark và phạm vi diễn giải.
 
-[Plan thống nhất alternative paper mục 5.4](alternative_paper/PLAN_TONG_HOP_V2_V3.md) tổ chức kết quả V2, hướng nghiên cứu V3 và các bước hoàn thiện; [bản thảo paper](alternative_paper/PAPER_DRAFT.md) là tài liệu nghiên cứu chính. [Plan demo dự báo](plan_mllib_du_doan_hotspot.md) giữ phạm vi nhỏ cho đồ án IS405.
+**Alternative Paper (V2–V5):** Bắt đầu tại [alternative_paper/README.md](alternative_paper/README.md) · Hồ sơ bài báo IEEE MDM 2027 tại [publication_mdm2027/](alternative_paper/publication_mdm2027/README.md) · Báo cáo đầy đủ V2–V5 tại [ALT_PAPER_FULL_REPORT_V2_V5.docx](../../docs/deliverables/ALT_PAPER_FULL_REPORT_V2_V5.docx). Tài liệu lịch sử V2 ([kế hoạch V2–V3](alternative_paper/v2/PLAN_TONG_HOP_V2_V3.md), [bản thảo V2](alternative_paper/v2/PAPER_DRAFT.md)) được nhóm vào `alternative_paper/v2/`. [Plan demo dự báo](plan_mllib_du_doan_hotspot.md) giữ phạm vi nhỏ cho đồ án IS405.
 
 ## Alternative Paper: điểm bắt đầu
 
-[Notebook workflow](../../notebooks/chapter_05/01_alternative_paper_workflow.ipynb) hiển thị các kết quả V2 và diagnostic V3 đã lưu. [Hướng dẫn script](../../scripts/chapter_05/alternative_paper/README.md) mô tả vai trò của từng nhóm và cách giữ provenance.
+[Notebook workflow](../../notebooks/chapter_05/01_alternative_paper_workflow.ipynb) hiển thị các kết quả V2 và diagnostic V3 đã lưu. [Hướng dẫn script](../../scripts/chapter_05/alternative_paper/README.md) mô tả ranh giới giữa các module khóa SHA-256 ở gốc, `audits/`, `v2_tools/`, `v3/`, `v4/` và `v5/`.
 
 ## Tạo lại bản đồ và bảng xếp hạng
 

@@ -2,7 +2,7 @@
 
 [**Kế hoạch tổng hợp DETOUR và trạng thái Chương 4**](../../docs/refactor/00_plan_tong_hop_detour.md)
 
-[**Bản thảo Chương 4 (Markdown)**](manuscript/chapter4_results.md) · [**Bản Word**](manuscript/chapter4_results.docx)
+[**Bản thảo Chương 4 (Markdown)**](manuscript/chapter4_results.md) · [**Báo cáo Word tổng hợp**](../../docs/deliverables/BigData_thesis_final.docx)
 
 Chương 4 giữ bố cục 4.1–4.8 và tích hợp kết quả [Phase C WP0–WP7](../03_pipeline_skew_benchmarks/docs/phase_c/phase_c_execution_report_20261123.md). Mục 4.7 dùng phiên NYC S3 10 block làm so sánh chính của Phase C, đồng thời báo cáo riêng lưới tổng hợp, độ nhạy cấu hình và đánh giá trên các ô giữ lại.
 

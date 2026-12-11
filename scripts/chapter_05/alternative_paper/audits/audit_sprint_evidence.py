@@ -8,7 +8,7 @@ import duckdb
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[4]
 BASE = ROOT / 'data/benchmarks/alternative_pickup_hotspots'
 
 
@@ -74,9 +74,10 @@ def audit_session(con, name, panel, test_month):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--output', required=True, type=Path)
+    p.add_argument('--output', required=False, default=None, type=Path)
     args = p.parse_args()
-    args.output.mkdir(parents=True, exist_ok=False)
+    if args.output is not None:
+        args.output.mkdir(parents=True, exist_ok=False)
     con = duckdb.connect(config={'threads': 2})
     sessions = [
       ('may_backtest_20261129_01', BASE/'panel_audit_20261129_03/panel_snapshot_classified.parquet', '2026-05'),
@@ -87,7 +88,8 @@ def main():
         result[name] = audit_session(con, name, panel, month)
         print(name, result[name]['dates'], 'days audited', flush=True)
     result['code_sha256'] = sha256(Path(__file__))
-    (args.output/'audit.json').write_text(json.dumps(result, indent=2)+'\n')
+    if args.output is not None:
+        (args.output/'audit.json').write_text(json.dumps(result, indent=2)+'\n')
 
 
 if __name__ == '__main__':

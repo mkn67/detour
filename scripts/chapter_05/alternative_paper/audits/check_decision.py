@@ -1,6 +1,13 @@
 """Exhaustively check lexicographic MILP and matched-budget policy feasibility."""
 from itertools import combinations, product
+from pathlib import Path
+import sys
 import numpy as np
+
+ALT_DIR = Path(__file__).resolve().parents[1]
+if str(ALT_DIR) not in sys.path:
+    sys.path.insert(0, str(ALT_DIR))
+
 from decision import churn, greedy, optimize
 
 

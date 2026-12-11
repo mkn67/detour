@@ -9,6 +9,7 @@
 
 - [Ghi chú nghiên cứu không gian và tài liệu tham khảo](docs/chapter3_spatial_research_notes.md)
 - [Checklist artifact](docs/chapter3_artifact_audit.md)
+- [Giao thức DETOUR V5 Zero-Scan (`WP-D2`)](track1_v5_zero_scan/PROTOCOL_WP_D2_ZERO_SCAN_FROZEN.md) · [`protocol_wp_d2_zero_scan.json`](track1_v5_zero_scan/protocol_wp_d2_zero_scan.json)
 - [Báo cáo thực hiện Phase C WP0–WP7](docs/phase_c/phase_c_execution_report_20261123.md)
 - Các biên bản theo phase nằm trong `docs/phase_a/`, `docs/phase_b/` và `docs/phase_c/`.
 
