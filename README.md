@@ -4,7 +4,33 @@
 
 > **Trạng thái đồ án:** Bản đồ án hoàn chỉnh (Chương 1–5, Tài liệu tham khảo và Phụ lục A–B) đã được tổng hợp tại [BigData_thesis_final.docx](docs/deliverables/BigData_thesis_final.docx); ND4 tháng 03 chạy toàn DAG Airflow thành công ngày 20/11/2026 (lưu tách khỏi chuỗi monthly run cũ), và DETOUR V5 đã hoàn thiện bộ chọn `Zero-Scan Metadata Cost Advisor` cùng mô hình chi phí hòa vốn (`WP-D2/WP-D3`). Hướng nghiên cứu mở rộng V2–V5 đã hoàn tất đối chứng C3b, đánh giá khóa Stage D2, mở rộng V4, `Swap-Risk MILP` và xác nhận zero-shot trên Dataset #2 NYC Yellow Taxi 2026 tại [ALT_PAPER_FULL_REPORT_V2_V5.docx](docs/deliverables/ALT_PAPER_FULL_REPORT_V2_V5.docx) ([hồ sơ bài báo MDM 2027](chapters/05_conclusion_future_work/alternative_paper/publication_mdm2027/README.md)).
 
-**Tìm nhanh:** [Tài liệu nộp chính thức (.docx)](docs/deliverables/) · [Trung tâm tài liệu (docs/)](docs/README.md) · [Bản đồ project](chapters/README.md) · [Alt Paper (V2–V5 & MDM 2027)](chapters/05_conclusion_future_work/alternative_paper/README.md) · [Hồ sơ nghiên cứu](docs/refactor/README.md) · [Scripts ND2/ND3, Phase C & Zero-Scan](scripts/chapter_03/README.md) · [Scripts Alt Paper](scripts/chapter_05/alternative_paper/README.md).
+**Tìm nhanh:** [Tài liệu nộp chính thức (.docx)](docs/deliverables/) · [Trung tâm tài liệu (docs/)](docs/README.md) · [Bản đồ project](chapters/README.md) · [Alt Paper (V2–V5 & MDM 2027)](chapters/05_conclusion_future_work/alternative_paper/README.md) · [Hồ sơ nghiên cứu](docs/refactor/README.md) · [Scripts ND2/ND3, Phase C & Zero-Scan](scripts/chapter_03/README.md) · [Scripts Alt Paper](scripts/chapter_05/alternative_paper/README.md) · [Industry Demos](notebooks/industry_demos/).
+
+## Lớp sản phẩm & kiểm chứng mở rộng (Analytics & Applied ML)
+
+Song song với phần học thuật đã đóng băng (`v4-robustness-protocol-frozen`, `v5-wp-a2-a3-protocol-frozen`, `v5-dataset2-confirmatory-frozen`, `v5-detour-wp-d2-protocol-frozen`), repo được bổ sung lớp sản phẩm chạy trực tiếp trên môi trường máy đơn (NYC TLC HVFHV + Yellow Taxi, 01–09/2026):
+
+### Quickstart 3 lệnh
+
+```bash
+.venv/bin/pip install --no-deps --no-build-isolation -e .
+make test
+.venv/bin/stable-topk benchmark-sla --output data/market_layer/wp_as4_serving_sla
+```
+
+Các target đầy đủ nằm trong [`Makefile`](Makefile) (`make wp-ae2`, `make wp-ae1-ae3`, `make wp-as2`, `make wp-as1`, `make verify`) và CI workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+
+### Tóm tắt kết quả lớp thị trường (đã đo trên cấu hình hiện tại)
+
+| Hạng mục | Thành phần | Kết quả chính & phạm vi diễn giải |
+|---|---|---|
+| **WP-AE2 — Engine Selection** | [`scripts/market_layer/run_wp_ae2_duckdb_vs_spark.py`](scripts/market_layer/run_wp_ae2_duckdb_vs_spark.py) | Trên tập 20M–101M dòng vừa RAM máy đơn, DuckDB 1.5.6 hoàn tất ND2 (**0,0598 s** vs Spark `2,022 s`), ND3 (**0,3945 s** vs Spark `7,157 s`), S3 5 tháng (**1,8158 s** vs Spark Auto BHJ `12,384 s`) — đúng kỳ vọng khi bỏ qua chi phí khởi tạo JVM/shuffle. Spark vẫn là công cụ phân tích cơ chế lệch tải: AQE skew split không kích hoạt ở NYC S3 (`skew_split_count = 0`); trên WideDim 240 MiB (1500m executor), `Forced-Broadcast` bị `MEMORY_GUARD_REFUSED` và `SMJ` (`66,81 s`) nhanh hơn `AQE-Skew` (`73,48 s`). Mô hình quy đổi chi phí cloud giả định `$0,05/vCPU-h` chỉ mang tính minh họa giả định. |
+| **WP-AE1 / WP-AE3 — SQL Star Schema & 9M CRZ** | [`analytics/`](analytics/run_pipeline.py) | Mô hình SQL 3 tầng trên DuckDB xử lý **222,74 triệu dòng thô → 212,12 triệu dòng sạch** (HVFHV `180,44M`, Yellow `31,68M`) qua 01–09/2026 trong **32,89 s**, đạt **6/6** kiểm tra chất lượng dữ liệu (`reconciliation_diff = 0`). Phân tích mô tả (không suy luận nhân quả DiD): mật độ trả khách Nam/Bắc 60th duy trì tỷ lệ trung vị **2,96×–3,49×**, tỷ lệ chuyến ghi nhận `cbd_congestion_fee > 0` đạt **97,7%–99,5%** phía Nam so với **18,7%–59,3%** phía Bắc. |
+| **WP-AS4 — Engine `stable-topk`** | [`stable_topk/`](stable_topk/solver.py) | Thư viện chuẩn scikit-learn (`SwapRiskOptimizer`) kèm CLI `stable-topk`, cắt tập chủ động (`active_top_n`) và fallback an toàn về Greedy Cap-c khi quá hạn SLA. Với một pha giải `lex_churn_eps=1e-6`, cấu hình `nyc_263z_active30` đạt **p50 = 169,60 ms, p95 = 227,42 ms** (nhanh hơn ~9,4× so với full 263 zone `1.592,20 ms`, chứng chỉ 100%); `city_1000z_active35` đạt **p50 = 485,26 ms, p95 = 1.058,75 ms**. |
+| **WP-AS2 — Matched-Churn Sensitivity** | [`scripts/market_layer/run_wp_as2_economic_sensitivity.py`](scripts/market_layer/run_wp_as2_economic_sensitivity.py) | Đánh giá công bằng 92 ngày HVFHV D2 + 92 ngày Yellow Taxi (chứng chỉ `92/92`) cùng baseline `Hysteresis Greedy` khóa theo đúng churn ngày. Tại mức churn tương đương (~28,15 vs 27,98 trên HVFHV; ~28,80 vs 28,57 trên Yellow), `Swap_Risk_MILP` giữ độ phủ **14,0657%** (+27.903 lượt đón so với `Hysteresis_Greedy_MatchedDay` 14,0187%) trên HVFHV và **37,7940%** (+28.790 lượt đón so với 37,5255%) trên Yellow. Trên lưới 48 kịch bản giả định `(alpha, gamma)`, `Swap_Risk_MILP` dẫn đầu **36/48** (HVFHV) và **35/48** (Yellow), chỉ nhường `Greedy_Cap1` ở 12 kịch bản `alpha` rất cao (lưu ý: `alpha, gamma` là tham số giả định). |
+| **WP-AS1 — Offline `R0` Intraday Replay** | [`scripts/market_layer/run_wp_as1_intraday_r0_replay.py`](scripts/market_layer/run_wp_as1_intraday_r0_replay.py) | Replay ngoại tuyến giờ-kế-tiếp (`R0`, `HistGradientBoostingRegressor` Poisson + Quantile q10/q90 huấn luyện `01–06/2026`, kiểm tra `07–09/2026`) giả lập telemetry 1 giờ vs batch `F2-R8`. `ML-R0` giảm WAPE từ **14,73% → 11,46%** (RMSE `29,07 → 21,59`, bao phủ khoảng 80% thực tế `76,53%`), nâng độ phủ `Swap_Risk_MILP` lên **14,2737%** (+0,0598 pp so với `Greedy Cap-2`, +0,0831 pp so với `Hysteresis Greedy` ở churn ~31/ngày) và giảm mạnh `negative_swap_pickups` từ `13.585` (Nominal) / `12.840` (Greedy) xuống **7.347** (-42,8%). |
+
+> **Demo tương tác:** Xem [`notebooks/industry_demos/01_stable_topk_sla_and_roi.ipynb`](notebooks/industry_demos/01_stable_topk_sla_and_roi.ipynb) và [`notebooks/industry_demos/02_nyc_crz_multimonth_analytics.ipynb`](notebooks/industry_demos/02_nyc_crz_multimonth_analytics.ipynb).
 
 ## Bài toán
 
@@ -178,9 +204,9 @@ Hình được chia theo mục đích: hình trình bày cố định nằm tron
 
 ## Giới hạn hiện tại
 
-- Năm input tháng có quy mô gần nhau; chưa chứng minh xu hướng hiệu năng khi dữ liệu tăng nhiều lần.
+- Năm input tháng Spark (tháng 01–05) có quy mô gần nhau; chưa kiểm chứng hiệu năng trên cụm nhiều máy vật lý tách biệt.
 - Chưa có LightGBM/ML skew detector, SparkListener tùy biến hoặc phép đo mức sử dụng CPU/RAM cgroup theo từng application.
-- Spatial analysis dùng một tháng hậu chính sách và nhóm Taxi Zone theo ranh giới xấp xỉ; không thể suy ra tác động nhân quả của chính sách thu phí.
-- DAG ND4 đã chạy thành công trên Compose; run xác nhận clean hoàn tất cả ba task. Airflow UI ở cổng 8085. Chưa có SparkListener tùy biến hoặc số đo mức sử dụng CPU/RAM cgroup theo từng application. Docker Hub có thể gặp timeout lại; host fallback không tương đương Compose và không được gộp vào kết quả official.
+- Tầng Gold Chương 3–4 dùng một tháng (`01/2026`); lớp mở rộng `analytics/` (`WP-AE1/AE3`) đã mở rộng theo dõi mô tả 9 tháng (`01–09/2026`, HVFHV + Yellow Taxi) nhưng vẫn là dữ liệu hậu chính sách với ranh giới 60th Street xấp xỉ — không suy ra tác động nhân quả (DiD) của chính sách thu phí.
+- DAG ND4 đã chạy thành công trên Compose; run xác nhận clean hoàn tất cả ba task (Airflow UI ở cổng 8085). Docker Hub có thể gặp timeout lại; host fallback không tương đương Compose và không được gộp vào kết quả official.
 
 Xem [ghi chú đối chiếu nghiên cứu](chapters/shared/research_alignment_notes.md) để biết project tham khảo CIBPartitioner, MFTune và nghiên cứu chính sách Zhang et al. ở phạm vi nào; project không tuyên bố đã triển khai các phương pháp đó.

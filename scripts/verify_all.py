@@ -93,7 +93,17 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     checks: list[tuple[str, list[str], dict[str, str] | None]] = [
-        ("Syntax compileall (scripts/)", [PY, "-m", "compileall", "-q", "scripts"], None),
+        ("Syntax compileall (scripts, stable_topk, analytics)", [PY, "-m", "compileall", "-q", "scripts", "stable_topk", "analytics"], None),
+        (
+            "Market SDK Unit Tests (stable_topk)",
+            [PY, "-m", "unittest", "discover", "-s", "stable_topk/tests", "-p", "test_*.py", "-v"],
+            None,
+        ),
+        (
+            "Market Analytics Unit Tests (analytics)",
+            [PY, "-m", "unittest", "discover", "-s", "analytics/tests", "-p", "test_*.py", "-v"],
+            None,
+        ),
         (
             "Ch.3 Zero-Scan & Proxy Unit Tests",
             [PY, "-m", "unittest", "discover", "-s", "scripts/chapter_03", "-p", "test_*.py", "-v"],

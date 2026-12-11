@@ -20,7 +20,6 @@ CH3_DIR = Path(__file__).resolve().parent
 if str(CH3_DIR) not in sys.path:
     sys.path.insert(0, str(CH3_DIR))
 
-from benchmark_engine import _urlopen_no_proxy
 from fit_wp_d3_breakeven_cost_model import fit_ols, parse_cell_features
 from zero_scan_metadata_advisor import decide_zero_scan, zero_scan_profile
 
@@ -90,6 +89,10 @@ class Chapter03ZeroScanTests(unittest.TestCase):
         self.assertEqual(fit["n_points"], 3)
 
     def test_urlopen_bypasses_http_proxy(self):
+        try:
+            from benchmark_engine import _urlopen_no_proxy
+        except ModuleNotFoundError:
+            self.skipTest("pyspark not installed in minimal CI environment")
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _OkHandler)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()

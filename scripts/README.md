@@ -9,7 +9,8 @@ Chạy lệnh từ project root. Thư mục `chapter_01`–`chapter_04` khớp t
 | `chapter_03/` | ND2/ND3, benchmark nhiều tháng độc lập, Phase C Track 1 (`v4`), `Zero-Scan` (`WP-D2`/`WP-D3`), OD, spatial Gold/Kepler | `run_benchmark_nd2.py`, `run_benchmark_nd3.py`, `zero_scan_metadata_advisor.py` |
 | `chapter_04/` | Tính lại bảng kết quả/correctness và vẽ hình benchmark tháng 01 cho Chương 4 | `build_chapter4_evidence.py`, `build_chapter4_figures.py` |
 | `chapter_05/` | Công cụ ND5 Kepler (`build_nd5_explorer.py`) và toàn bộ mã Alt Paper V2–V5 (`alternative_paper/`) | `alternative_paper/README.md` |
-| `verify_all.py` | Chạy kiểm định tổng hợp toàn repo (syntax, unit tests Ch.3 & Alt Paper V2–V5, audit chỉ đọc, liên kết `.md`, `.docx`) | `.venv/bin/python scripts/verify_all.py` |
+| `market_layer/` | Lớp mở rộng thị trường: `WP-AE2` (DuckDB vs Spark), `WP-AS2` (Economic Sensitivity matched-churn), `WP-AS1` (`R0` offline replay); kết hợp cùng `analytics/` & `stable_topk/` | `run_wp_ae2_duckdb_vs_spark.py`, `run_wp_as2_economic_sensitivity.py`, `run_wp_as1_intraday_r0_replay.py` |
+| `verify_all.py` | Chạy kiểm định tổng hợp toàn repo (syntax, unit tests Market + Ch.3 + Alt Paper V2–V5, audit chỉ đọc, liên kết `.md`, `.docx`) | `.venv/bin/python scripts/verify_all.py` |
 
 ## Chương 1 — Khảo sát ban đầu
 

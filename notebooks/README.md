@@ -7,6 +7,8 @@
 | **3 — Join** | `chapter_03/03_benchmark_join_skew.ipynb` | Đọc và giải thích ND3. |
 | **3 — Kiểm tra artifact** | `chapter_03/04_chapter3_artifact_checks.ipynb` | Kiểm tra artifacts Chương 3. |
 | **4 — Đánh giá** | Chưa có | Tổng hợp và vẽ bằng scripts trong `scripts/chapter_04/`. |
+| **Demo — Applied Scientist / ML** | `industry_demos/01_stable_topk_sla_and_roi.ipynb` | Smoke-test `stable_topk`, xem SLA (`WP-AS4`), matched-churn sensitivity (`WP-AS2`) và offline `R0` replay (`WP-AS1`). |
+| **Demo — Data & Analytics Eng** | `industry_demos/02_nyc_crz_multimonth_analytics.ipynb` | Xem đối chiếu DuckDB vs Spark (`WP-AE2`) và truy vấn KPI CRZ 9 tháng (`WP-AE1`/`WP-AE3`). |
 
 Notebook dùng runner và dữ liệu trong `scripts/chapter_03/` và `data/`. Mở/chạy từ môi trường project. `notebooks/logs/` giữ Spark event logs đã được cấu hình cho notebook; không phải notebook hoặc dữ liệu đầu vào.
 

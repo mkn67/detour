@@ -1,0 +1,70 @@
+name: CI Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  unit-and-structure-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install runtime dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install numpy pandas scipy pyarrow duckdb scikit-learn
+          pip install --no-deps -e .
+
+      - name: Compile-check Python scripts and packages
+        run: python -m compileall -q scripts stable_topk analytics
+
+      - name: Run unit tests (data-independent)
+        env:
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          python -m unittest discover -s stable_topk/tests -p 'test_*.py' -v
+          python -m unittest discover -s analytics/tests -p 'test_*.py' -v
+          python -m unittest discover -s scripts/chapter_03 -p 'test_*.py' -v
+          python -m unittest discover -s scripts/chapter_05/alternative_paper -p 'test_*.py' -v
+          python -c "
+          import pathlib, subprocess, sys
+          v3 = pathlib.Path('scripts/chapter_05/alternative_paper/v3')
+          mods = [p.stem for p in sorted(v3.glob('test_*.py')) if p.name != 'test_c2_nyc_integration.py']
+          rc = subprocess.call([sys.executable, '-m', 'unittest', '-v', *mods], cwd=v3)
+          sys.exit(rc)
+          "
+          python -m unittest discover -s scripts/chapter_05/alternative_paper/v4 -p 'test_*.py' -v
+          python -m unittest discover -s scripts/chapter_05/alternative_paper/v5 -p 'test_*.py' -v
+
+      - name: Check Markdown links and CLI entrypoints
+        run: |
+          stable-topk --help
+          python -c "
+          import pathlib, re
+          root = pathlib.Path('.').resolve()
+          pat = re.compile(r'\[([^\]]+)\]\(([^)]+)\)')
+          skip = {'chapters/05_conclusion_future_work/alternative_paper/v3/SCENARIO_GATE_DECISION.md'}
+          bad = []
+          for md in sorted(root.rglob('*.md')):
+              rel = md.relative_to(root)
+              if any(p in rel.parts for p in ('.venv', '.git')) or rel.parts[0] == 'data' or rel.as_posix() in skip:
+                  continue
+              for _, link in pat.findall(md.read_text(errors='ignore')):
+                  if link.startswith(('http://', 'https://', 'mailto:', '#')):
+                      continue
+                  tgt = link.split('#', 1)[0]
+                  if tgt and not (md.parent / tgt).resolve().exists():
+                      bad.append((rel.as_posix(), link))
+          assert not bad, f'Broken links: {bad}'
+          print('All active markdown links verified.')
+          "

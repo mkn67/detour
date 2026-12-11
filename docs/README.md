@@ -23,3 +23,4 @@ Thư mục này gom toàn bộ tài liệu nộp chính thức, hình ảnh minh
 | [detour-consolidation/experiment_registry.md](detour-consolidation/experiment_registry.md) | Sổ đăng ký hợp nhất các lượt thực nghiệm DETOUR |
 | [Báo cáo kỹ thuật Chương 3](../chapters/03_pipeline_skew_benchmarks/docs/) | Biên bản chi tiết Phase A/B/C và audit artifact Chương 3 |
 | [Tài liệu Alt Paper nguồn](../chapters/05_conclusion_future_work/alternative_paper/README.md) | Cấu trúc phân tầng rõ ràng: `publication_mdm2027/`, giao thức đóng băng `v3/`–`v5/`, lưu trữ `v2/`, gói review `review/` |
+| Lớp mở rộng sản phẩm & thị trường (`stable_topk/`, `analytics/`, `scripts/market_layer/`) | Đóng gói thư viện `stable-topk` (`WP-AS4`), Star Schema SQL 9 tháng (`WP-AE1`/`WP-AE3`), so sánh DuckDB vs Spark (`WP-AE2`), phân tích kinh tế matched-churn (`WP-AS2`) và replay `R0` (`WP-AS1`) tách biệt hoàn toàn với tag học thuật đã khóa |
