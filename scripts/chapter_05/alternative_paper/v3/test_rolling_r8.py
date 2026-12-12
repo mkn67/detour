@@ -1,6 +1,10 @@
+import sys
 import unittest
+from pathlib import Path
 import numpy as np
 import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from rolling_r8_diagnostic import intervals
 
 class RollingR8Tests(unittest.TestCase):

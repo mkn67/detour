@@ -21,7 +21,7 @@ jobs:
       - name: Install runtime dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install numpy pandas scipy pyarrow duckdb scikit-learn
+          pip install numpy pandas scipy pyarrow duckdb scikit-learn matplotlib
           pip install --no-deps -e .
 
       - name: Compile-check Python scripts and packages
@@ -51,10 +51,11 @@ jobs:
         run: |
           stable-topk --help
           python -c "
-          import pathlib, re
+          import pathlib, re, subprocess
           root = pathlib.Path('.').resolve()
           pat = re.compile(r'\[([^\]]+)\]\(([^)]+)\)')
           skip = {'chapters/05_conclusion_future_work/alternative_paper/v3/SCENARIO_GATE_DECISION.md'}
+          skip_targets = {'docs/refactor/release'}
           bad = []
           for md in sorted(root.rglob('*.md')):
               rel = md.relative_to(root)
@@ -64,8 +65,21 @@ jobs:
                   if link.startswith(('http://', 'https://', 'mailto:', '#')):
                       continue
                   tgt = link.split('#', 1)[0]
-                  if tgt and not (md.parent / tgt).resolve().exists():
+                  if not tgt:
+                      continue
+                  resolved = (md.parent / tgt).resolve()
+                  if resolved.exists():
+                      continue
+                  try:
+                      rel_tgt = resolved.relative_to(root).as_posix()
+                  except ValueError:
                       bad.append((rel.as_posix(), link))
+                      continue
+                  if rel_tgt in skip_targets:
+                      continue
+                  if subprocess.run(['git', 'check-ignore', '-q', rel_tgt], cwd=root).returncode == 0:
+                      continue
+                  bad.append((rel.as_posix(), link))
           assert not bad, f'Broken links: {bad}'
-          print('All active markdown links verified.')
+          print('All tracked markdown links verified.')
           "

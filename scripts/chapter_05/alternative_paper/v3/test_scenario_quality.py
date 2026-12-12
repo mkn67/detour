@@ -1,8 +1,11 @@
+import sys
 import unittest
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from scenario_quality_audit import (
     METHODS,
     generate_scenarios,

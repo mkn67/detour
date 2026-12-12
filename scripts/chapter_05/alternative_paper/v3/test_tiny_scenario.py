@@ -1,5 +1,9 @@
+import sys
 import unittest
+from pathlib import Path
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tiny_scenario_reference import tail, enumerate_schedules, analyze
 
 class TinyTests(unittest.TestCase):

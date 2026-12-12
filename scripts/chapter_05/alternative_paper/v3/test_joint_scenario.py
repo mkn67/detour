@@ -1,7 +1,11 @@
+import sys
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 from types import SimpleNamespace
 import numpy as np,pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from joint_scenario_diagnostic import generate,energy
 from scenario_milp import ScenarioSolveError,solve
 class TestJoint(unittest.TestCase):

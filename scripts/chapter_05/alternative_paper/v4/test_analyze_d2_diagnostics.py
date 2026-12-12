@@ -1,7 +1,10 @@
+import sys
 import unittest
+from pathlib import Path
 
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from analyze_d2_diagnostics import _block_indices, _exact_sign_flip_p, _holm_adjust
 
 
