@@ -34,6 +34,7 @@ jobs:
         run: |
           python -m unittest discover -s stable_topk/tests -p 'test_*.py' -v
           python -m unittest discover -s analytics/tests -p 'test_*.py' -v
+          python -m unittest discover -s scripts/market_layer -p 'test_*.py' -v
           python -m unittest discover -s scripts/chapter_03 -p 'test_*.py' -v
           python -m unittest discover -s scripts/chapter_05/alternative_paper -p 'test_*.py' -v
           python -c "

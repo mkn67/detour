@@ -12,6 +12,7 @@ import numpy as np
 from stable_topk import (
     SwapRiskOptimizer,
     compute_churn,
+    negative_gain_metrics,
     solve_greedy_cap,
     solve_hysteresis_for_target_churn,
     validate_schedule,
@@ -87,6 +88,32 @@ class StableTopKTests(unittest.TestCase):
             )
             self.assertEqual(rc, 0)
             self.assertTrue(out_csv.is_file())
+
+    def test_negative_gain_metrics_exposes_both_denominators(self):
+        # T=4 (3 transition slots); t=1 swaps & loses (-5), t=2 swaps & gains (+10), t=3 no swap
+        sched = np.array(
+            [
+                [True, False, False],
+                [False, True, False],
+                [True, False, False],
+                [True, False, False],
+            ]
+        )
+        actual = np.array(
+            [
+                [10.0, 10.0, 0.0],
+                [20.0, 15.0, 0.0],
+                [30.0, 20.0, 0.0],
+                [30.0, 20.0, 0.0],
+            ]
+        )
+        ng = negative_gain_metrics(sched, actual)
+        self.assertEqual(ng["negative_hours"], 1.0)
+        self.assertEqual(ng["transition_hours"], 2.0)
+        self.assertEqual(ng["total_slots"], 3.0)
+        self.assertAlmostEqual(ng["negative_fraction_given_swap"], 0.5)
+        self.assertAlmostEqual(ng["negative_fraction_all_slots"], 1.0 / 3.0)
+        self.assertAlmostEqual(ng["negative_swap_pickups"], 5.0)
 
 
 if __name__ == "__main__":

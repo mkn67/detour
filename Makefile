@@ -16,6 +16,7 @@ help:
 test:
 	$(PYTHON) -m unittest discover -s stable_topk/tests -p 'test_*.py' -v
 	$(PYTHON) -m unittest discover -s analytics/tests -p 'test_*.py' -v
+	$(PYTHON) -m unittest discover -s scripts/market_layer -p 'test_*.py' -v
 	$(PYTHON) -m unittest discover -s scripts/chapter_03 -p 'test_*.py' -v
 	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 $(PYTHON) -m unittest discover -s scripts/chapter_05/alternative_paper -p 'test_*.py' -v
 	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 $(PYTHON) -m unittest discover -s scripts/chapter_05/alternative_paper/v3 -p 'test_*.py' -v

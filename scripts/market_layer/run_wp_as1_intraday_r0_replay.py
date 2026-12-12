@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""WP-AS1: Offline Next-Hour Intraday ML Replay (R0) vs Monthly-Delayed Batch (R8).
+"""WP-AS1: Strictly Causal Day-Ahead Offline Replay (R0-D1 1-Day Lag vs F2-R8 8-Day Lag).
 
-Simulates live hourly telemetry availability (`R0`: lag_1h, lag_2h, lag_3h, lag_24h,
-lag_168h, intraday momentum) using `HistGradientBoostingRegressor` (Poisson mean +
-Quantile q10/q90), and compares forecast sharpness + constrained Top-K decision quality
-(Greedy Cap-2, Hysteresis Greedy, Nominal MILP, Swap-Risk MILP) against batch `F2-R8`
-across the 92-day HVFHV D2 holdout (Jul-Sep 2026).
+Eliminates intraday lookahead leakage by restricting all ML features for day `d`
+strictly to observations at or before `d - 1 23:00` (valid at 00:00 forecast origin).
+Models `HistGradientBoostingRegressor` (Poisson mean + Quantile q10/q90) compare
+latest 1-day-lag telemetry (`R0-D1`: yesterday's 22h/23h, yesterday same-hour,
+yesterday zone total, 7-day rolling mean, yesterday-vs-7d anomaly) against 8-day-delayed
+seasonal batch baseline (`F2-R8`) over the 92-day HVFHV D2 holdout (Jul-Sep 2026).
 
-Framing caveat: TLC trip data is released monthly; `R0` is an offline hourly replay
-simulating streaming feature availability (not a live deployment trace).
+Framing caveat: NYC TLC records are published monthly; `ML_R0_D1_Causal` simulates
+day-ahead 00:00 forecast origin availability (1-day lag), NOT intraday real-time updates.
 """
 from __future__ import annotations
 
@@ -16,7 +17,6 @@ import argparse
 import concurrent.futures
 import json
 import multiprocessing as mp
-import os
 import sys
 import time
 from pathlib import Path
@@ -52,15 +52,16 @@ from stable_topk import (  # noqa: E402
 DEFAULT_OUTPUT = REPO_ROOT / "data/market_layer/wp_as1_intraday_r0_replay"
 
 FEATURE_NAMES = [
-    "lag_1h",
-    "lag_2h",
-    "lag_3h",
-    "roll_mean_3h",
-    "lag_24h",
-    "lag_48h",
-    "lag_168h",
+    "lag_d1_same_hr",
+    "lag_d1_prev_hr",
+    "yesterday_23h",
+    "yesterday_22h",
+    "yesterday_zone_total",
+    "yesterday_vs_d8_total",
+    "lag_d2_same_hr",
+    "lag_d7_same_hr",
+    "roll_7d_same_hr",
     "roll_4w_same_hr",
-    "intraday_delta_1h_vs_24h",
     "hour_of_day",
     "day_of_week",
     "is_weekend",
@@ -68,8 +69,76 @@ FEATURE_NAMES = [
 ]
 
 
+def build_causal_day_ahead_features(
+    y: np.ndarray, idx: pd.DatetimeIndex
+) -> np.ndarray:
+    """Build strictly 00:00-causal (<= d-1 23:00) feature tensor from dense hourly matrix y (H, Z).
+
+    Every feature at timestamp `(d, h)` depends strictly on days `<= d - 1` so feeding
+    all 24 hours into a day-ahead MILP has zero same-day future leakage.
+    """
+    h_tot, n_zones = y.shape
+    if h_tot % 24 != 0:
+        raise ValueError(f"Expected multiple of 24 hours, got {h_tot}")
+    n_days = h_tot // 24
+    y_day = y.reshape(n_days, 24, n_zones)  # (D, 24, Z)
+
+    def day_shift(k_days: int) -> np.ndarray:
+        out = np.full_like(y_day, np.nan)
+        if k_days < n_days:
+            out[k_days:] = y_day[:-k_days]
+        return out
+
+    d1 = day_shift(1)
+    d2 = day_shift(2)
+    d7 = day_shift(7)
+    d8 = day_shift(8)
+    d14 = day_shift(14)
+    d21 = day_shift(21)
+    d28 = day_shift(28)
+
+    # Yesterday prev-hour: for h=0 use d-2 23:00 (still <= d-1!), for h>0 use d-1 h-1
+    d1_prev_hr = np.roll(d1, shift=1, axis=1)
+    d1_prev_hr[:, 0, :] = d2[:, 23, :]
+
+    # Broadcast yesterday 23:00, 22:00, and yesterday 24h zone total across all 24h of day d
+    y_23h = np.broadcast_to(d1[:, 23:24, :], (n_days, 24, n_zones))
+    y_22h = np.broadcast_to(d1[:, 22:23, :], (n_days, 24, n_zones))
+    y_tot = np.broadcast_to(d1.sum(axis=1, keepdims=True), (n_days, 24, n_zones))
+    d8_tot = np.broadcast_to(d8.sum(axis=1, keepdims=True), (n_days, 24, n_zones))
+    y_vs_d8_tot = y_tot - d8_tot
+
+    roll_7d = sum(day_shift(k) for k in range(1, 8)) / 7.0
+    roll_4w = (d7 + d14 + d21 + d28) / 4.0
+
+    feats_day = np.stack(
+        [
+            d1,
+            d1_prev_hr,
+            y_23h,
+            y_22h,
+            y_tot,
+            y_vs_d8_tot,
+            d2,
+            d7,
+            roll_7d,
+            roll_4w,
+        ],
+        axis=-1,
+    )  # (D, 24, Z, 10)
+    feats = feats_day.reshape(h_tot, n_zones, 10)
+
+    hours = np.broadcast_to(idx.hour.to_numpy(dtype=np.float64)[:, None], (h_tot, n_zones))
+    dows = np.broadcast_to(idx.dayofweek.to_numpy(dtype=np.float64)[:, None], (h_tot, n_zones))
+    wknd = (dows >= 5).astype(np.float64)
+    zones = np.broadcast_to(np.arange(n_zones, dtype=np.float64)[None, :], (h_tot, n_zones))
+
+    extra = np.stack([hours, dows, wknd, zones], axis=-1)
+    return np.concatenate([feats, extra], axis=-1)
+
+
 def build_hourly_feature_tensor(panel_path: Path) -> tuple[pd.DatetimeIndex, np.ndarray, np.ndarray]:
-    """Build dense continuous hourly panel & causal R0 lagged feature tensor."""
+    """Load HVFHV hourly panel and build 00:00-causal (R0-D1) feature tensor."""
     df = pd.read_parquet(panel_path)
     df["local_timestamp"] = pd.to_datetime(df["local_timestamp"])
     idx = pd.date_range("2026-01-01 00:00:00", "2026-09-30 23:00:00", freq="1h")
@@ -79,37 +148,7 @@ def build_hourly_feature_tensor(panel_path: Path) -> tuple[pd.DatetimeIndex, np.
         .fillna(0.0)
     )
     y = piv.to_numpy(dtype=np.float64)  # (H, 263)
-    h, z = y.shape
-
-    def lag(steps: int) -> np.ndarray:
-        out = np.full_like(y, np.nan)
-        out[steps:, :] = y[:-steps, :]
-        return out
-
-    l1 = lag(1)
-    l2 = lag(2)
-    l3 = lag(3)
-    l24 = lag(24)
-    l25 = lag(25)
-    l48 = lag(48)
-    l168 = lag(168)
-    l336 = lag(336)
-    l504 = lag(504)
-    l672 = lag(672)
-
-    roll_3h = (l1 + l2 + l3) / 3.0
-    roll_4w = (l168 + l336 + l504 + l672) / 4.0
-    delta_1_24 = l1 - l25
-
-    hours = np.broadcast_to(idx.hour.to_numpy(dtype=np.float64)[:, None], (h, z))
-    dows = np.broadcast_to(idx.dayofweek.to_numpy(dtype=np.float64)[:, None], (h, z))
-    wknd = (dows >= 5).astype(np.float64)
-    zones = np.broadcast_to(np.arange(z, dtype=np.float64)[None, :], (h, z))
-
-    feats = np.stack(
-        [l1, l2, l3, roll_3h, l24, l48, l168, roll_4w, delta_1_24, hours, dows, wknd, zones],
-        axis=-1,
-    )
+    feats = build_causal_day_ahead_features(y, idx)
     return idx, y, feats
 
 
@@ -162,6 +201,7 @@ def _eval_regime_day(task: tuple) -> list[dict[str, Any]]:
                 "churn": compute_churn(sched),
                 "negative_hours": int(ng["negative_hours"]),
                 "transition_hours": int(ng["transition_hours"]),
+                "total_slots": int(ng["total_slots"]),
                 "negative_swap_pickups": float(ng["negative_swap_pickups"]),
             }
         )
@@ -178,19 +218,17 @@ def run_replay(output_dir: Path, *, workers: int = 8) -> dict[str, Any]:
     dev_dates, dev_f2 = load_cached_f2("dev")
     d2_dates, d2_f2 = load_cached_f2("d2")
 
-    # Stage 1 model (trained Jan 29 - Apr 30) to generate clean out-of-sample Dev forecasts & residuals (May-Jun)
+    # Stage 1 model (trained Jan 29 - Apr 30) to generate out-of-sample Dev forecasts & residuals (May-Jun)
     x_tr1, y_tr1 = _flatten_window(idx, y_mat, feats, "2026-01-29", "2026-04-30")
     model_dev = HistGradientBoostingRegressor(
         loss="poisson", max_depth=8, learning_rate=0.06, max_iter=200, random_state=42
-    )
-    model_dev.fit(x_tr1, y_tr1)
+    ).fit(x_tr1, y_tr1)
 
-    # Stage 2 model (trained Jan 29 - Jun 30) + Quantile Uncertainty models for D2 (Jul-Sep)
+    # Stage 2 model (trained Jan 29 - Jun 30) + Quantile q10/q90 for D2 (Jul-Sep)
     x_tr2, y_tr2 = _flatten_window(idx, y_mat, feats, "2026-01-29", "2026-06-30")
     model_d2 = HistGradientBoostingRegressor(
         loss="poisson", max_depth=8, learning_rate=0.06, max_iter=200, random_state=42
-    )
-    model_d2.fit(x_tr2, y_tr2)
+    ).fit(x_tr2, y_tr2)
 
     q10_mod = HistGradientBoostingRegressor(
         loss="quantile", quantile=0.10, max_depth=6, learning_rate=0.08, max_iter=120, random_state=42
@@ -199,7 +237,6 @@ def run_replay(output_dir: Path, *, workers: int = 8) -> dict[str, Any]:
         loss="quantile", quantile=0.90, max_depth=6, learning_rate=0.08, max_iter=120, random_state=42
     ).fit(x_tr2, y_tr2)
 
-    # Predict continuous daily matrices for Dev (May-Jun, Stage1) and D2 (Jul-Sep, Stage2)
     def predict_daily(model, start_d: str, end_d: str) -> dict[str, np.ndarray]:
         sub_mask = (idx >= pd.Timestamp(start_d)) & (idx <= pd.Timestamp(end_d) + pd.Timedelta(hours=23))
         sub_idx = idx[sub_mask]
@@ -218,7 +255,6 @@ def run_replay(output_dir: Path, *, workers: int = 8) -> dict[str, Any]:
     d2_q10 = predict_daily(q10_mod, "2026-07-01", "2026-09-30")
     d2_q90 = predict_daily(q90_mod, "2026-07-01", "2026-09-30")
 
-    # Build causal R0 residual map (Jun 01..Sep 30: using Stage1 for Jun, Stage2/Jun+Jul for D2 history)
     jun_r0 = {k: v for k, v in dev_r0.items() if k >= "2026-06-01"}
     r0_all_preds = {**jun_r0, **d2_r0}
     r0_res_map: dict[pd.Timestamp, np.ndarray] = {}
@@ -227,7 +263,6 @@ def run_replay(output_dir: Path, *, workers: int = 8) -> dict[str, Any]:
         if d_ts in daily_panel:
             r0_res_map[d_ts] = daily_panel[d_ts] - pred_mat
 
-    # Forecast accuracy comparison on D2 (92 days)
     f2_abs_err, f2_sq_err, f2_tot = 0.0, 0.0, 0.0
     r0_abs_err, r0_sq_err, r0_tot = 0.0, 0.0, 0.0
     r0_pi80_cover, r0_pi80_width, r0_n_cells = 0.0, 0.0, 0
@@ -246,7 +281,6 @@ def run_replay(output_dir: Path, *, workers: int = 8) -> dict[str, Any]:
         r0_pi80_width += float(np.maximum(hi - lo, 0.0).sum())
         r0_n_cells += int(y_act.size)
 
-    # Calibrate Hysteresis tau cleanly on Dev (May-Jun) separately for R8 and R0 (~15% churn reduction target)
     def calibrate_tau(dev_dict: dict[str, np.ndarray], res_source: dict[pd.Timestamp, np.ndarray], cutoff_days: int) -> float:
         sample_days = [sorted(dev_dict)[i] for i in np.linspace(28, len(dev_dict) - 1, 8, dtype=int)]
         sr_churns = []
@@ -288,7 +322,7 @@ def run_replay(output_dir: Path, *, workers: int = 8) -> dict[str, Any]:
             ("F2_R8_Batch", d_s, d2_f2[d_s], y_act, np.stack([f2_res_map[s] for s in f2_elig], axis=0), tau_f2)
         )
         tasks.append(
-            ("ML_R0_Replay", d_s, d2_r0[d_s], y_act, np.stack([r0_res_map[s] for s in r0_elig], axis=0), tau_r0)
+            ("ML_R0_D1_Causal", d_s, d2_r0[d_s], y_act, np.stack([r0_res_map[s] for s in r0_elig], axis=0), tau_r0)
         )
 
     rows: list[dict[str, Any]] = []
@@ -308,6 +342,8 @@ def run_replay(output_dir: Path, *, workers: int = 8) -> dict[str, Any]:
         tot = float(grp["total_pickups"].sum())
         cov = float(grp["captured_pickups"].sum())
         th = float(grp["transition_hours"].sum())
+        ts = float(grp["total_slots"].sum())
+        neg_h = float(grp["negative_hours"].sum())
         summary_rows.append(
             {
                 "regime": reg,
@@ -316,33 +352,34 @@ def run_replay(output_dir: Path, *, workers: int = 8) -> dict[str, Any]:
                 "certified_days": int(grp["certified"].sum()),
                 "pooled_coverage_pct": 100.0 * cov / tot,
                 "mean_daily_churn": float(grp["churn"].mean()),
-                "neg_gain_hours_pct": 100.0 * float(grp["negative_hours"].sum()) / th if th else 0.0,
+                "neg_gain_all23_pct": 100.0 * neg_h / ts if ts else 0.0,
+                "neg_gain_given_swap_pct": 100.0 * neg_h / th if th else 0.0,
                 "negative_swap_pickups_sum": float(grp["negative_swap_pickups"].sum()),
             }
         )
     summary_df = pd.DataFrame(summary_rows)
     summary_df.to_csv(output_dir / "wp_as1_policy_summary.csv", index=False)
 
-    # Top feature importances on Stage2 mean model (permutation or tree impurity not exposed cleanly without perm; compute correlation/RMSE sensitivity)
     report = {
-        "experiment": "WP-AS1 Offline Next-Hour Replay (ML-R0 vs Batch F2-R8)",
+        "experiment": "WP-AS1 Strictly Causal Day-Ahead Replay (ML_R0_D1_Causal vs Batch F2_R8)",
         "disclaimer": (
-            "NYC TLC trip records are published monthly; R0 is an offline hourly replay assuming "
-            "live hourly zone count telemetry (1-hour lag) vs F2-R8 batch delay (8-day lag)."
+            "NYC TLC trip records are published monthly; ML_R0_D1_Causal uses strictly <= d-1 23:00 "
+            "telemetry (1-day lag available at 00:00 forecast origin) vs F2_R8 batch delay (8-day lag), "
+            "with zero same-day future leakage into 24h MILP."
         ),
         "forecast_accuracy_d2_92d": {
             "F2_R8_Batch": {
                 "wape_pct": round(100.0 * f2_abs_err / f2_tot, 4),
                 "rmse": round(float(np.sqrt(f2_sq_err / r0_n_cells)), 4),
             },
-            "ML_R0_Replay": {
+            "ML_R0_D1_Causal": {
                 "wape_pct": round(100.0 * r0_abs_err / r0_tot, 4),
                 "rmse": round(float(np.sqrt(r0_sq_err / r0_n_cells)), 4),
                 "pi80_empirical_coverage_pct": round(100.0 * r0_pi80_cover / r0_n_cells, 2),
                 "pi80_mean_width_pickups": round(r0_pi80_width / r0_n_cells, 2),
             },
         },
-        "dev_hysteresis_tau": {"F2_R8": tau_f2, "ML_R0": tau_r0},
+        "dev_hysteresis_tau": {"F2_R8": tau_f2, "ML_R0_D1_Causal": tau_r0},
         "policy_summary": summary_rows,
         "runtime_seconds": round(time.perf_counter() - t0, 2),
     }

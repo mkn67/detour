@@ -30,7 +30,9 @@ FROM src_raw_yellow;
 CREATE OR REPLACE VIEW _predicates AS
 SELECT
     mode,
-    strftime(COALESCE(dropoff_datetime, pickup_datetime), '%Y-%m') AS year_month,
+    -- Partition funnel audit by pickup_datetime month to match NYC TLC raw file boundaries
+    -- (avoids shifting Jan 31 23:xx -> Feb 01 00:xx midnight-crossing trips into Feb funnel).
+    strftime(COALESCE(pickup_datetime, dropoff_datetime), '%Y-%m') AS year_month,
     pickup_datetime,
     dropoff_datetime,
     PULocationID,

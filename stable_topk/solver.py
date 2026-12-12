@@ -110,7 +110,10 @@ def negative_gain_metrics(
     return {
         "negative_hours": float(neg_hours),
         "transition_hours": float(trans_hours),
+        "total_slots": float(max(0, s.shape[0] - 1)),
         "negative_fraction": float(neg_hours / trans_hours) if trans_hours else 0.0,
+        "negative_fraction_given_swap": float(neg_hours / trans_hours) if trans_hours else 0.0,
+        "negative_fraction_all_slots": float(neg_hours / (s.shape[0] - 1)) if s.shape[0] > 1 else 0.0,
         "negative_swap_pickups": float(neg_pickup_loss),
     }
 

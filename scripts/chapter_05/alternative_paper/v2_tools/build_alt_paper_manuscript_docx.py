@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[4]
 PUB_DIR = ROOT / "chapters/05_conclusion_future_work/alternative_paper/publication_mdm2027"
 TEX_SOURCE = PUB_DIR / "manuscript_src/main.tex"
+BIB_SOURCE = PUB_DIR / "manuscript_src/refs.bib"
 DOCX_OUTPUT = PUB_DIR / "ALT_PAPER_MANUSCRIPT_MDM2027_V5.docx"
 DELIVERABLES = (
     ROOT / "docs/deliverables/BigData_thesis_final.docx",
@@ -21,19 +22,161 @@ DELIVERABLES = (
     DOCX_OUTPUT,
 )
 
+LATEX_SYMBOLS = {
+    r"\le": "≤",
+    r"\leq": "≤",
+    r"\ge": "≥",
+    r"\geq": "≥",
+    r"\equiv": "≡",
+    r"\setminus": "\\",
+    r"\to": "→",
+    r"\rightarrow": "→",
+    r"\times": "×",
+    r"\cdot": "·",
+    r"\dots": "…",
+    r"\ldots": "…",
+    r"\sum": "∑",
+    r"\max": "max",
+    r"\min": "min",
+    r"\in": "∈",
+    r"\mathbb{Z}_{\ge 0}": "ℤ≥0",
+    r"\mathcal{X}": "X",
+    r"\hat{J}": "Ĵ",
+    r"\hat{y}": "ŷ",
+    r"\hat{R}": "R̂",
+    r"\sigma": "σ",
+    r"\lambda": "λ",
+    r"\beta": "β",
+    r"\alpha": "α",
+    r"\xi": "ξ",
+    r"\rho": "ρ",
+    r"\Delta": "Δ",
+    r"\pm": "±",
+    r"\approx": "≈",
+}
 
-def _clean_latex(text: str) -> str:
-    text = re.sub(r"\\cite\{([^}]+)\}", r"[\1]", text)
-    text = re.sub(r"\\ref\{([^}]+)\}", r"Section/Table", text)
-    text = re.sub(r"\\eqref\{([^}]+)\}", r"(Eq.)", text)
-    text = re.sub(r"\\texttt\{([^}]*)\}", r"\1", text)
-    text = re.sub(r"\\textbf\{([^}]*)\}", r"\1", text)
-    text = re.sub(r"\\emph\{([^}]*)\}", r"\1", text)
-    text = re.sub(r"\\text\{([^}]*)\}", r"\1", text)
-    text = text.replace(r"\%", "%").replace(r"\&", "&").replace(r"\_", "_").replace("--", "–")
+
+def _extract_braced(text: str, open_pos: int) -> tuple[str, int]:
+    """Extract balanced `{...}` substring starting at `open_pos`."""
+    if open_pos >= len(text) or text[open_pos] != "{":
+        return "", open_pos
+    depth = 0
+    for idx in range(open_pos, len(text)):
+        ch = text[idx]
+        if ch == "{" and (idx == 0 or text[idx - 1] != "\\"):
+            depth += 1
+        elif ch == "}" and (idx == 0 or text[idx - 1] != "\\"):
+            depth -= 1
+            if depth == 0:
+                return text[open_pos + 1 : idx], idx + 1
+    return text[open_pos + 1 :], len(text)
+
+
+def _parse_bib(bib_path: Path) -> dict[str, str]:
+    """Parse minimal BibTeX entries into IEEE-style strings."""
+    if not bib_path.is_file():
+        return {}
+    raw = bib_path.read_text(encoding="utf-8")
+    entries: dict[str, str] = {}
+    for m in re.finditer(r"@\w+\{([^,\s]+)\s*,", raw):
+        key = m.group(1).strip()
+        pos = m.end()
+        # Scan until matching closing brace of entry
+        depth = 1
+        end = pos
+        while end < len(raw) and depth > 0:
+            if raw[end] == "{":
+                depth += 1
+            elif raw[end] == "}":
+                depth -= 1
+            end += 1
+        body = raw[pos : end - 1]
+        fields: dict[str, str] = {}
+        for fm in re.finditer(r"(\w+)\s*=\s*", body):
+            fkey = fm.group(1).lower()
+            vstart = fm.end()
+            if vstart < len(body) and body[vstart] == "{":
+                val, _ = _extract_braced(body, vstart)
+            elif vstart < len(body) and body[vstart] == '"':
+                qm = re.search(r'"(.*?)"', body[vstart:], re.DOTALL)
+                val = qm.group(1) if qm else ""
+            else:
+                cm = re.match(r"([^,\n]+)", body[vstart:])
+                val = cm.group(1) if cm else ""
+            val = re.sub(r"[{}]", "", val)
+            val = re.sub(r"\s+", " ", val).strip()
+            fields[fkey] = val
+        author = fields.get("author", "").replace(" and ", ", ")
+        title = _clean_latex(fields.get("title", "").replace("``", "“").replace("''", "”").replace("$", "").replace("--", "–"))
+        venue = _clean_latex((fields.get("journal") or fields.get("booktitle") or fields.get("note") or "").replace("--", "–"))
+        year = fields.get("year", "")
+        vol = fields.get("volume", "")
+        pages = fields.get("pages", "").replace("--", "–")
+        doi = fields.get("doi", "")
+        parts = [p for p in [author, f"“{title}”" if title else "", venue, f"vol. {vol}" if vol else "", f"pp. {pages}" if pages else "", year] if p]
+        formatted = ", ".join(parts) + "."
+        if doi:
+            formatted += f" DOI: {doi}."
+        elif fields.get("howpublished"):
+            url = fields["howpublished"].replace(r"\url", "").strip()
+            formatted += f" {url}"
+        entries[key] = formatted
+    return entries
+
+
+def _clean_latex(
+    text: str,
+    *,
+    ref_map: dict[str, str] | None = None,
+    cite_order: list[str] | None = None,
+) -> str:
+    text = re.sub(r"\\label\{[^}]+\}", "", text)
+
+    def _replace_cite(match: re.Match[str]) -> str:
+        keys = [k.strip() for k in match.group(1).split(",") if k.strip()]
+        if cite_order is None:
+            return "[" + ", ".join(keys) + "]"
+        nums = []
+        for k in keys:
+            if k not in cite_order:
+                cite_order.append(k)
+            nums.append(str(cite_order.index(k) + 1))
+        return "[" + ", ".join(nums) + "]"
+
+    text = re.sub(r"\\cite\{([^}]+)\}", _replace_cite, text)
+
+    def _replace_ref(match: re.Match[str]) -> str:
+        lbl = match.group(1).strip()
+        if ref_map and lbl in ref_map:
+            return ref_map[lbl]
+        return lbl
+
+    text = re.sub(r"\\ref\{([^}]+)\}", _replace_ref, text)
+    text = re.sub(r"\\eqref\{([^}]+)\}", lambda m: f"({ref_map.get(m.group(1).strip(), m.group(1).strip())})" if ref_map else f"({m.group(1)})", text)
+
+    for macro in ("texttt", "textbf", "emph", "text", "mathrm", "operatorname"):
+        while True:
+            idx = text.find(f"\\{macro}{{")
+            if idx < 0:
+                break
+            inner, end_idx = _extract_braced(text, idx + len(macro) + 1)
+            text = text[:idx] + inner + text[end_idx:]
+
+    for k, v in LATEX_SYMBOLS.items():
+        text = text.replace(k, v)
+
+    text = re.sub(r"\\(quad|qquad|;|!|,)\s*", " ", text)
+    text = text.replace(r"\%", "%").replace(r"\&", "&").replace(r"\_", "_").replace(r"\{", "{").replace(r"\}", "}")
+    text = text.replace("--", "–").replace("``", "“").replace("''", "”").replace("`", "")
     text = text.replace("$", "").replace(r"\ ", " ").replace("~", " ")
-    text = re.sub(r"\\(quad|qquad|;|\!|,)\s*", " ", text)
+    # Collapse single-char braced tokens such as K{=}10, t{=}0, c^{rem}
+    text = re.sub(r"\{([^{}]{1,12})\}", r"\1", text)
+    text = re.sub(r"\s*([=<>≤≥≡])\s*", r" \1 ", text)
     text = re.sub(r"\s+", " ", text).strip()
+    # Clean unary +/- spacing after punctuation/whitespace while keeping tight +/- before numbers
+    text = re.sub(r"([(\[–—,\s])([+\-])\s+(?=\d)", r"\1\2", text)
+    text = re.sub(r"^([+\-])\s+(?=\d)", r"\1", text)
+    text = re.sub(r"\bby([+\-])(?=\d)", r"by \1", text)
     return text
 
 
@@ -52,16 +195,54 @@ def _ensure_python_docx_subprocess(args: list[str]) -> bool:
         )
 
 
-def _parse_tex(source: Path) -> tuple[str, str, list[dict]]:
+def _roman(n: int) -> str:
+    vals = [(10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")]
+    out = []
+    for v, s in vals:
+        while n >= v:
+            out.append(s)
+            n -= v
+    return "".join(out)
+
+
+def _build_ref_map(raw: str) -> dict[str, str]:
+    ref_map: dict[str, str] = {}
+    t_num = 0
+    for block in re.finditer(r"\\begin\{table\}.*?\\end\{table\}", raw, re.DOTALL):
+        t_num += 1
+        for lm in re.finditer(r"\\label\{([^}]+)\}", block.group(0)):
+            ref_map[lm.group(1)] = _roman(t_num)
+    e_num = 0
+    for block in re.finditer(r"\\begin\{(equation|align)\}.*?\\end\{\1\}", raw, re.DOTALL):
+        e_num += 1
+        for lm in re.finditer(r"\\label\{([^}]+)\}", block.group(0)):
+            ref_map[lm.group(1)] = str(e_num)
+    s_num = 0
+    for m in re.finditer(r"\\section\*?\{([^}]+)\}(?:\s*\\label\{([^}]+)\})?", raw):
+        s_num += 1
+        if m.group(2):
+            ref_map[m.group(2)] = f"Section {_roman(s_num)}"
+    return ref_map
+
+
+def _parse_tex(source: Path, bib_path: Path) -> tuple[str, str, list[dict]]:
     raw = source.read_text(encoding="utf-8")
-    title_m = re.search(r"\\title\{(.*?)\}\s*\n", raw, re.DOTALL)
-    title = _clean_latex(title_m.group(1)) if title_m else "Alternative Paper V5 Manuscript"
+    ref_map = _build_ref_map(raw)
+    bib_entries = _parse_bib(bib_path)
+    cite_order: list[str] = []
+
+    title_m = re.search(r"\\title\{", raw)
+    if title_m:
+        title_raw, _ = _extract_braced(raw, title_m.end() - 1)
+        title = _clean_latex(title_raw, ref_map=ref_map, cite_order=cite_order)
+    else:
+        title = "Alternative Paper V5 Manuscript"
 
     abs_m = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", raw, re.DOTALL)
-    abstract = _clean_latex(abs_m.group(1)) if abs_m else ""
+    abstract = _clean_latex(abs_m.group(1), ref_map=ref_map, cite_order=cite_order) if abs_m else ""
 
     kw_m = re.search(r"\\begin\{IEEEkeywords\}(.*?)\\end\{IEEEkeywords\}", raw, re.DOTALL)
-    keywords = _clean_latex(kw_m.group(1)) if kw_m else ""
+    keywords = _clean_latex(kw_m.group(1), ref_map=ref_map, cite_order=cite_order) if kw_m else ""
 
     blocks: list[dict] = []
     if abstract:
@@ -73,22 +254,26 @@ def _parse_tex(source: Path) -> tuple[str, str, list[dict]]:
     body = raw[kw_m.end():] if kw_m else raw
     lines = body.splitlines()
     i = 0
+    table_counter = 0
     while i < len(lines):
         line = lines[i].strip()
         if not line or line.startswith(("%", r"\label", r"\bibliographystyle", r"\bibliography", r"\end{document}")):
             i += 1
             continue
-        m_sec = re.match(r"\\section\*?\{(.+?)\}$", line)
+        m_sec = re.match(r"\\section\*?\{", line)
         if m_sec:
-            blocks.append({"type": "heading1", "text": _clean_latex(m_sec.group(1))})
+            sec_raw, _ = _extract_braced(line, line.find("{"))
+            blocks.append({"type": "heading1", "text": _clean_latex(sec_raw, ref_map=ref_map, cite_order=cite_order)})
             i += 1
             continue
-        m_sub = re.match(r"\\subsection\*?\{(.+?)\}$", line)
+        m_sub = re.match(r"\\subsection\*?\{", line)
         if m_sub:
-            blocks.append({"type": "heading2", "text": _clean_latex(m_sub.group(1))})
+            sub_raw, _ = _extract_braced(line, line.find("{"))
+            blocks.append({"type": "heading2", "text": _clean_latex(sub_raw, ref_map=ref_map, cite_order=cite_order)})
             i += 1
             continue
         if line.startswith(r"\begin{table}"):
+            table_counter += 1
             tbl_lines = []
             i += 1
             while i < len(lines) and not lines[i].strip().startswith(r"\end{table}"):
@@ -96,18 +281,31 @@ def _parse_tex(source: Path) -> tuple[str, str, list[dict]]:
                 i += 1
             i += 1
             tbl_raw = "\n".join(tbl_lines)
-            cap_m = re.search(r"\\caption\{(.*?)\}", tbl_raw, re.DOTALL)
-            caption = _clean_latex(cap_m.group(1)) if cap_m else ""
+            cap_idx = tbl_raw.find(r"\caption{")
+            caption = ""
+            if cap_idx >= 0:
+                cap_raw, _ = _extract_braced(tbl_raw, cap_idx + len(r"\caption"))
+                caption = _clean_latex(cap_raw, ref_map=ref_map, cite_order=cite_order)
             rows = []
             for rline in tbl_lines:
                 s = rline.strip()
                 if not s or s.startswith((r"\centering", r"\caption", r"\label", r"\scriptsize", r"\begin{tabular}", r"\end{tabular}", r"\toprule", r"\midrule", r"\bottomrule")):
                     continue
                 if "&" in s and s.endswith(r"\\"):
-                    cells = [_clean_latex(c) for c in s[:-2].split("&")]
-                    rows.append(cells)
+                    raw_cells = s[:-2].split("&")
+                    expanded: list[tuple[str, int]] = []
+                    for c in raw_cells:
+                        c_str = c.strip()
+                        mc = re.match(r"\\multicolumn\s*(?:\{(\d+)\}|(\d))\s*(?:\{[^}]*\}|[lcr|]+)\{(.*)\}$", c_str)
+                        if mc:
+                            span = int(mc.group(1) or mc.group(2))
+                            txt = _clean_latex(mc.group(3), ref_map=ref_map, cite_order=cite_order)
+                            expanded.append((txt, span))
+                        else:
+                            expanded.append((_clean_latex(c_str, ref_map=ref_map, cite_order=cite_order), 1))
+                    rows.append(expanded)
             if caption:
-                blocks.append({"type": "caption", "text": f"Table: {caption}"})
+                blocks.append({"type": "caption", "text": f"Table {_roman(table_counter)}. {caption}"})
             if rows:
                 blocks.append({"type": "table", "rows": rows})
             continue
@@ -117,7 +315,7 @@ def _parse_tex(source: Path) -> tuple[str, str, list[dict]]:
             while i < len(lines) and not lines[i].strip().startswith(r"\end{enumerate}"):
                 item = lines[i].strip()
                 if item.startswith(r"\item "):
-                    blocks.append({"type": "bullet", "text": f"{idx}. {_clean_latex(item[6:])}"})
+                    blocks.append({"type": "bullet", "text": f"{idx}. {_clean_latex(item[6:], ref_map=ref_map, cite_order=cite_order)}"})
                     idx += 1
                 i += 1
             i += 1
@@ -129,7 +327,7 @@ def _parse_tex(source: Path) -> tuple[str, str, list[dict]]:
                 eq_lines.append(lines[i].strip().replace("&", " "))
                 i += 1
             i += 1
-            blocks.append({"type": "equation", "text": _clean_latex(" ".join(eq_lines))})
+            blocks.append({"type": "equation", "text": _clean_latex(" ".join(eq_lines), ref_map=ref_map, cite_order=cite_order)})
             continue
         para_chunk = [line]
         i += 1
@@ -139,9 +337,16 @@ def _parse_tex(source: Path) -> tuple[str, str, list[dict]]:
                 break
             para_chunk.append(nxt)
             i += 1
-        cleaned = _clean_latex(" ".join(para_chunk))
+        cleaned = _clean_latex(" ".join(para_chunk), ref_map=ref_map, cite_order=cite_order)
         if cleaned:
             blocks.append({"type": "para", "text": cleaned})
+
+    if cite_order and bib_entries:
+        blocks.append({"type": "heading1", "text": "References"})
+        for num_idx, key in enumerate(cite_order, start=1):
+            entry_str = bib_entries.get(key, key)
+            blocks.append({"type": "bullet", "text": f"[{num_idx}] {entry_str}"})
+
     return title, "IEEE MDM 2027 — Research Track (V5 Synced with manuscript_src/main.tex)", blocks
 
 
@@ -155,7 +360,7 @@ def build_manuscript_docx(output_path: Path) -> Path:
 
     if not TEX_SOURCE.is_file():
         raise FileNotFoundError(TEX_SOURCE)
-    title, subtitle, blocks = _parse_tex(TEX_SOURCE)
+    title, subtitle, blocks = _parse_tex(TEX_SOURCE, BIB_SOURCE)
     doc = Document()
     sec = doc.sections[0]
     sec.page_width = Cm(21.0)
@@ -213,26 +418,37 @@ def build_manuscript_docx(output_path: Path) -> Path:
             p.add_run(b["text"])
         elif kind == "table":
             rows = b["rows"]
-            ncols = max(len(r) for r in rows)
+            ncols = max(sum(span for _, span in r) for r in rows)
             tbl = doc.add_table(rows=len(rows), cols=ncols)
             tbl.style = "Table Grid"
             for r_idx, row_vals in enumerate(rows):
                 row = tbl.rows[r_idx]
-                for c_idx in range(ncols):
-                    cell = row.cells[c_idx]
+                c_cursor = 0
+                is_hdr = r_idx == 0 or (len(rows) > 1 and any(sp > 1 for _, sp in rows[0]) and r_idx == 1)
+                for txt_val, span in row_vals:
+                    if c_cursor >= ncols:
+                        break
+                    cell = row.cells[c_cursor]
+                    if span > 1 and c_cursor + span - 1 < ncols:
+                        cell.merge(row.cells[c_cursor + span - 1])
                     cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
-                    cell.text = row_vals[c_idx] if c_idx < len(row_vals) else ""
+                    cell.text = txt_val
                     for cp in cell.paragraphs:
                         cp.paragraph_format.space_after = Pt(0)
+                        if span > 1:
+                            cp.alignment = WD_ALIGN_PARAGRAPH.CENTER
                         for cr in cp.runs:
                             cr.font.name = "Times New Roman"
                             cr.font.size = Pt(8.5)
-                            cr.bold = r_idx == 0
-                    if r_idx == 0:
-                        tc_pr = cell._tc.get_or_add_tcPr()
-                        shd = OxmlElement("w:shd")
-                        shd.set(qn("w:fill"), "DCE6F1")
-                        tc_pr.append(shd)
+                            cr.bold = is_hdr
+                    if is_hdr:
+                        for c_off in range(span):
+                            if c_cursor + c_off < ncols:
+                                tc_pr = row.cells[c_cursor + c_off]._tc.get_or_add_tcPr()
+                                shd = OxmlElement("w:shd")
+                                shd.set(qn("w:fill"), "DCE6F1")
+                                tc_pr.append(shd)
+                    c_cursor += span
             doc.add_paragraph().paragraph_format.space_after = Pt(2)
         else:
             doc.add_paragraph(b["text"])
@@ -248,27 +464,37 @@ def verify_deliverables() -> dict:
     results = []
     for path in DELIVERABLES:
         if not path.is_file():
-            raise FileNotFoundError(f"Missing deliverable DOCX: {path}")
+            results.append({"path": str(path), "exists": False, "testzip": "MISSING"})
+            continue
         with zipfile.ZipFile(path) as zf:
             corrupt = zf.testzip()
-            if corrupt is not None:
-                raise AssertionError(f"Corrupt ZIP member {corrupt} in {path}")
-        results.append({"file": str(path.relative_to(ROOT)), "bytes": path.stat().st_size, "testzip": "OK"})
-    return {"deliverables": results, "result": "PASS"}
+        results.append(
+            {
+                "path": str(path),
+                "exists": True,
+                "size_bytes": path.stat().st_size,
+                "testzip": corrupt,
+            }
+        )
+    return {"deliverables": results}
 
 
 def main(argv: list[str] | None = None) -> int:
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    _ensure_python_docx_subprocess(raw_argv)
+
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--verify-only", action="store_true", help="Verify ZIP/DOCX deliverables without rebuilding.")
-    parser.add_argument("--output", type=Path, default=DOCX_OUTPUT, help="Output DOCX path.")
-    args = parser.parse_args(argv)
-    if args.verify_only:
-        print(json.dumps(verify_deliverables(), indent=2))
-        return 0
-    _ensure_python_docx_subprocess(sys.argv[1:])
-    built = build_manuscript_docx(args.output.resolve())
-    info = verify_deliverables() if built == DOCX_OUTPUT else {"built": str(built)}
-    print(json.dumps({"built": str(built), **info}, indent=2))
+    parser.add_argument("--verify-only", action="store_true", help="Only verify deliverable DOCX ZIP integrity.")
+    parser.add_argument("--output", type=Path, default=DOCX_OUTPUT, help="Target DOCX output path.")
+    args = parser.parse_args(raw_argv)
+
+    if not args.verify_only:
+        built = build_manuscript_docx(args.output)
+        print(f"Built DOCX manuscript: {built} ({built.stat().st_size:,} bytes)")
+    summary = verify_deliverables()
+    print(json.dumps(summary, indent=2, ensure_ascii=False))
+    if any((not r["exists"]) or (r["testzip"] is not None) for r in summary["deliverables"]):
+        return 1
     return 0
 
 

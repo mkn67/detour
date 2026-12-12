@@ -92,17 +92,21 @@ def run_benchmark(output_dir: Path, *, iterations: int = 3, threads: int = 4) ->
         GROUP BY 1, 2
     """
 
+    jan_rows = int(con.execute(f"SELECT COUNT(*) FROM read_parquet([{jan_sql_list}])").fetchone()[0])
+    s3_rows = int(con.execute(f"SELECT COUNT(*) FROM read_parquet([{s3_silver_sql}])").fetchone()[0])
     duck_nd2 = _time_duckdb_query(con, q_nd2_jan, iterations=iterations)
     duck_nd3 = _time_duckdb_query(con, q_nd3_jan, iterations=iterations)
     duck_s3 = _time_duckdb_query(con, q_s3_5m, iterations=iterations)
     con.close()
 
-    # Load authoritative Spark summaries from repo artifacts
+    # Load authoritative Spark summaries from repo artifacts (S3 10-block 2x2-core session!)
     sp_nd2 = pd.read_csv(REPO_ROOT / "data/benchmarks/benchmark_nd2_aggregation_summary_official_standalone.csv")
     sp_nd3 = pd.read_csv(REPO_ROOT / "data/benchmarks/benchmark_nd3_join_summary_official_standalone.csv")
-    sp_s3 = pd.read_csv(
-        REPO_ROOT / "data/benchmarks/scaling/s3_jan_may/flowjoin_auto_strategy_20261122T074810Z/benchmark_nd3_join_summary_official_standalone_auto_strategy_comparison.csv"
+    sp_s3_path = (
+        REPO_ROOT
+        / "data/benchmarks/phase_c/s3_10block_20261123/retry_1500m/benchmark_nd3_join_summary_official_standalone_auto_strategy_comparison.csv"
     )
+    sp_s3 = pd.read_csv(sp_s3_path)
     sp_wide = pd.read_csv(REPO_ROOT / "data/benchmarks/phase_c/track1_v4_20261204T073741Z/reports/s3_widedim_summary.csv")
     wp_d2 = json.loads((REPO_ROOT / "data/benchmarks/phase_c/track1_v5_zero_scan_20261210/wp_d2_zero_scan_report.json").read_text())
 
@@ -112,17 +116,15 @@ def run_benchmark(output_dir: Path, *, iterations: int = 3, threads: int = 4) ->
     nd3_aqe_s = float(sp_nd3.loc[sp_nd3["Phương án"] == "Spark_AQE_Skew_Join", "Thời gian Median (s)"].iloc[0])
     nd3_salt_s = float(sp_nd3.loc[sp_nd3["Phương án"] == "Salting_Join_S8", "Thời gian Median (s)"].iloc[0])
 
-    s3_auto_row = sp_s3.loc[sp_s3["Phương án"].str.contains("Auto", case=False)]
-    s3_auto_s = float(s3_auto_row["Thời gian Median (s)"].iloc[0])
-    s3_aqe_row = sp_s3.loc[sp_s3["Phương án"].str.contains("AQE", case=False)]
-    s3_aqe_s = float(s3_aqe_row["Thời gian Median (s)"].iloc[0])
-    s3_smj_row = sp_s3.loc[sp_s3["Phương án"].str.contains("Baseline", case=False)]
-    s3_smj_s = float(s3_smj_row["Thời gian Median (s)"].iloc[0])
+    s3_auto_s = float(sp_s3.loc[sp_s3["Phương án"].str.contains("Auto", case=False), "Thời gian Median (s)"].iloc[0])
+    s3_aqe_s = float(sp_s3.loc[sp_s3["Phương án"].str.contains("AQE", case=False), "Thời gian Median (s)"].iloc[0])
+    s3_smj_s = float(sp_s3.loc[sp_s3["Phương án"].str.contains("Baseline", case=False), "Thời gian Median (s)"].iloc[0])
+    s3_salt_s = float(sp_s3.loc[sp_s3["Phương án"].str.contains("Salting", case=False), "Thời gian Median (s)"].iloc[0])
 
     # Hypothetical compute cost conversion ($0.05 / vCPU-hour example) - clearly marked as model assumption
     rate_per_vcpu_hr = 0.05
     duck_vcpus = threads
-    spark_vcpus = 4  # 2 workers * 2 cores (matching 4 total cores in S3 runs)
+    spark_vcpus = 4  # 2 workers * 2 cores (matching 4 total cores in ND2/ND3 & S3 10-block runs)
 
     def est_cost_per_1000_runs(sec: float, vcpus: int) -> float:
         return round(1000.0 * (sec / 3600.0) * vcpus * rate_per_vcpu_hr, 4)
@@ -130,7 +132,7 @@ def run_benchmark(output_dir: Path, *, iterations: int = 3, threads: int = 4) ->
     comparison = [
         {
             "workload": "ND2_Agg_Jan2026_20M",
-            "rows": 19993097,
+            "rows": jan_rows,
             "engine": "DuckDB_1.5.6_SingleNode",
             "strategy": "In-Process Vectorized HashAgg",
             "median_wall_s": duck_nd2["median_seconds"],
@@ -140,9 +142,9 @@ def run_benchmark(output_dir: Path, *, iterations: int = 3, threads: int = 4) ->
         },
         {
             "workload": "ND2_Agg_Jan2026_20M",
-            "rows": 19993097,
+            "rows": jan_rows,
             "engine": "Spark_3.5.9_Standalone",
-            "strategy": "Baseline_GroupBy (Measured Thesis)",
+            "strategy": "Baseline_GroupBy (Measured Thesis 2x2c)",
             "median_wall_s": nd2_base_s,
             "skew_split_count": 0,
             "memory_guard_status": "OK",
@@ -150,9 +152,9 @@ def run_benchmark(output_dir: Path, *, iterations: int = 3, threads: int = 4) ->
         },
         {
             "workload": "ND2_Agg_Jan2026_20M",
-            "rows": 19993097,
+            "rows": jan_rows,
             "engine": "Spark_3.5.9_Standalone",
-            "strategy": "Selective_Salting_S8 (Measured Thesis)",
+            "strategy": "Selective_Salting_S8 (Measured Thesis 2x2c)",
             "median_wall_s": nd2_salt_s,
             "skew_split_count": 0,
             "memory_guard_status": "OK (2-stage shuffle overhead)",
@@ -160,7 +162,7 @@ def run_benchmark(output_dir: Path, *, iterations: int = 3, threads: int = 4) ->
         },
         {
             "workload": "ND3_Join_Jan2026_20M",
-            "rows": 19993097,
+            "rows": jan_rows,
             "engine": "DuckDB_1.5.6_SingleNode",
             "strategy": "In-Process HashJoin",
             "median_wall_s": duck_nd3["median_seconds"],
@@ -170,9 +172,9 @@ def run_benchmark(output_dir: Path, *, iterations: int = 3, threads: int = 4) ->
         },
         {
             "workload": "ND3_Join_Jan2026_20M",
-            "rows": 19993097,
+            "rows": jan_rows,
             "engine": "Spark_3.5.9_Standalone",
-            "strategy": "Spark_AQE_Skew_Join (Measured Thesis)",
+            "strategy": "Spark_AQE_Skew_Join (Measured Thesis 2x2c)",
             "median_wall_s": nd3_aqe_s,
             "skew_split_count": 0,
             "memory_guard_status": "OK (480 MiB mem spill / 128 MiB disk)",
@@ -180,9 +182,9 @@ def run_benchmark(output_dir: Path, *, iterations: int = 3, threads: int = 4) ->
         },
         {
             "workload": "ND3_Join_Jan2026_20M",
-            "rows": 19993097,
+            "rows": jan_rows,
             "engine": "Spark_3.5.9_Standalone",
-            "strategy": "Baseline_SMJ (Measured Thesis)",
+            "strategy": "Baseline_SMJ (Measured Thesis 2x2c)",
             "median_wall_s": nd3_smj_s,
             "skew_split_count": 0,
             "memory_guard_status": "OK",
@@ -190,9 +192,9 @@ def run_benchmark(output_dir: Path, *, iterations: int = 3, threads: int = 4) ->
         },
         {
             "workload": "ND3_Join_Jan2026_20M",
-            "rows": 19993097,
+            "rows": jan_rows,
             "engine": "Spark_3.5.9_Standalone",
-            "strategy": "Salting_Join_S8 (Measured Thesis)",
+            "strategy": "Salting_Join_S8 (Measured Thesis 2x2c)",
             "median_wall_s": nd3_salt_s,
             "skew_split_count": 0,
             "memory_guard_status": "OK (OD +24,899 replicated rows)",
@@ -200,7 +202,7 @@ def run_benchmark(output_dir: Path, *, iterations: int = 3, threads: int = 4) ->
         },
         {
             "workload": "S3_5Months_101M",
-            "rows": 101264026,
+            "rows": s3_rows,
             "engine": "DuckDB_1.5.6_SingleNode",
             "strategy": "In-Process HashJoin (5-month Silver x OD)",
             "median_wall_s": duck_s3["median_seconds"],
@@ -210,9 +212,9 @@ def run_benchmark(output_dir: Path, *, iterations: int = 3, threads: int = 4) ->
         },
         {
             "workload": "S3_5Months_101M",
-            "rows": 101264026,
+            "rows": s3_rows,
             "engine": "Spark_3.5.9_Standalone",
-            "strategy": "Auto_Strategy_BHJ (Measured Thesis S3 10-block)",
+            "strategy": "Auto_Strategy_BHJ (Measured Thesis S3 10-block 2x2c)",
             "median_wall_s": s3_auto_s,
             "skew_split_count": 0,
             "memory_guard_status": "OK (dim ~2.5 MiB broadcastable)",
@@ -220,9 +222,19 @@ def run_benchmark(output_dir: Path, *, iterations: int = 3, threads: int = 4) ->
         },
         {
             "workload": "S3_5Months_101M",
-            "rows": 101264026,
+            "rows": s3_rows,
             "engine": "Spark_3.5.9_Standalone",
-            "strategy": "Spark_AQE_Skew (Measured Thesis S3)",
+            "strategy": "Baseline_SMJ (Measured Thesis S3 10-block 2x2c)",
+            "median_wall_s": s3_smj_s,
+            "skew_split_count": 0,
+            "memory_guard_status": "OK",
+            "hypothetical_usd_per_1k_runs": est_cost_per_1000_runs(s3_smj_s, spark_vcpus),
+        },
+        {
+            "workload": "S3_5Months_101M",
+            "rows": s3_rows,
+            "engine": "Spark_3.5.9_Standalone",
+            "strategy": "Spark_AQE_Skew (Measured Thesis S3 10-block 2x2c)",
             "median_wall_s": s3_aqe_s,
             "skew_split_count": 0,
             "memory_guard_status": "OK (no AQE skew partition split triggered)",
@@ -230,13 +242,13 @@ def run_benchmark(output_dir: Path, *, iterations: int = 3, threads: int = 4) ->
         },
         {
             "workload": "S3_5Months_101M",
-            "rows": 101264026,
+            "rows": s3_rows,
             "engine": "Spark_3.5.9_Standalone",
-            "strategy": "Baseline_SMJ (Measured Thesis S3)",
-            "median_wall_s": s3_smj_s,
+            "strategy": "Salting_Join_S8 (Measured Thesis S3 10-block 2x2c)",
+            "median_wall_s": s3_salt_s,
             "skew_split_count": 0,
-            "memory_guard_status": "OK",
-            "hypothetical_usd_per_1k_runs": est_cost_per_1000_runs(s3_smj_s, spark_vcpus),
+            "memory_guard_status": "OK (OD +25,256 replicated rows)",
+            "hypothetical_usd_per_1k_runs": est_cost_per_1000_runs(s3_salt_s, spark_vcpus),
         },
     ]
 

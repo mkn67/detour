@@ -124,6 +124,7 @@ def _eval_one_day(task: tuple) -> list[dict[str, Any]]:
                 "churn": ch,
                 "negative_hours": int(ng["negative_hours"]),
                 "transition_hours": int(ng["transition_hours"]),
+                "total_slots": int(ng["total_slots"]),
                 "negative_swap_pickups": float(ng["negative_swap_pickups"]),
                 "matched_day_tau": float(day_tau) if name == "Hysteresis_Greedy_MatchedDay" else float(dev_tau if name == "Hysteresis_Greedy_DevTau" else 0.0),
             }
@@ -258,6 +259,8 @@ def run_economic_sensitivity(output_dir: Path, *, max_workers: int = 6) -> dict[
         tot = float(grp["total_pickups"].sum())
         cap_sum = float(grp["captured_pickups"].sum())
         th = float(grp["transition_hours"].sum())
+        ts = float(grp["total_slots"].sum())
+        neg_h = float(grp["negative_hours"].sum())
         summary_rows.append(
             {
                 "dataset": ds,
@@ -268,7 +271,8 @@ def run_economic_sensitivity(output_dir: Path, *, max_workers: int = 6) -> dict[
                 "captured_pickups_sum": cap_sum,
                 "mean_daily_churn": float(grp["churn"].mean()),
                 "total_churn": int(grp["churn"].sum()),
-                "neg_gain_hours_pct": 100.0 * float(grp["negative_hours"].sum()) / th if th else 0.0,
+                "neg_gain_all23_pct": 100.0 * neg_h / ts if ts else 0.0,
+                "neg_gain_given_swap_pct": 100.0 * neg_h / th if th else 0.0,
                 "negative_swap_pickups_sum": float(grp["negative_swap_pickups"].sum()),
             }
         )

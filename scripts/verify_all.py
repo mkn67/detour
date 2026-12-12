@@ -105,6 +105,11 @@ def main(argv: list[str] | None = None) -> int:
             None,
         ),
         (
+            "Market Layer Methodology Tests (WP-AS1 anti-leakage)",
+            [PY, "-m", "unittest", "discover", "-s", "scripts/market_layer", "-p", "test_*.py", "-v"],
+            None,
+        ),
+        (
             "Ch.3 Zero-Scan & Proxy Unit Tests",
             [PY, "-m", "unittest", "discover", "-s", "scripts/chapter_03", "-p", "test_*.py", "-v"],
             None,
@@ -159,6 +164,11 @@ def main(argv: list[str] | None = None) -> int:
         ("Alt Paper V3 audit_gap_diagnostic", [PY, "scripts/chapter_05/alternative_paper/v3/audit_gap_diagnostic.py"], None),
         ("Alt Paper V3 audit_c3b_hourly_cap_regression", [PY, "scripts/chapter_05/alternative_paper/v3/audit_c3b_hourly_cap_regression.py", "--verify-only"], None),
         ("Alt Paper V3 audit_scenario_quality", [PY, "scripts/chapter_05/alternative_paper/v3/audit_scenario_quality.py"], None),
+        (
+            "Alt Paper V5 Proposition 1 Numerical Bound (368 instances)",
+            [PY, "scripts/chapter_05/alternative_paper/v5/verify_proposition1_bound.py", "--verify-only"],
+            None,
+        ),
     ]
 
     if args.with_spark:
