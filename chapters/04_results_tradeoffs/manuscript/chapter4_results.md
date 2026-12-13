@@ -451,20 +451,18 @@ Phiên chính Phase C ngày 23/11 (application `app-20261123043402-0000`) dùng 
 
 *Runtime S3 official ở Bảng 4.4 và 4.14 được đo với một core mỗi executor; phiên 10 block tại Bảng 4.17 dùng hai core mỗi executor. Do đó, mức Baseline khoảng 45,9 giây và 27,9 giây đến từ hai phiên có phân bổ tài nguyên khác nhau, không phải phép so sánh tốc độ được kiểm soát. Phân bổ core có thể góp phần tạo khác biệt, nhưng dữ liệu hiện có không cô lập được tác động của biến này.*
 
-*Runtime S3 official ở Bảng 4.4 và 4.14 được đo với một core mỗi executor; phiên 10 block tại Bảng 4.17 dùng hai core mỗi executor. Do đó, mức Baseline khoảng 45,9 giây và 27,9 giây đến từ hai phiên có phân bổ tài nguyên khác nhau, không phải phép so sánh tốc độ được kiểm soát. Phân bổ core có thể góp phần tạo khác biệt, nhưng dữ liệu hiện có không cô lập được tác động của biến này.*
+**Bảng 4.17. Thời gian, công việc executor và kiểm định Wilcoxon–Holm–Cliff trên phiên S3 10 block**
 
-**Bảng 4.17. Thời gian và công việc của executor trong phiên S3 10 block**
+| Phương án | Trung vị [min–max] (s) | Tỷ số ghép cặp với SMJ [KTC 95%] | Tổng thời gian task¹ (s) | CPU executor¹ (s) | JVM GC¹ (s) | Wilcoxon `p_raw` / `p_Holm` | Cliff's δ [mức] |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Baseline SMJ | 27,884 [26,419–28,439] | — | 106,457 | 98,053 | 1,406 | — | — |
+| AQE | 28,189 [25,621–29,631] | 1,019 [0,999–1,039] | 107,960 | 102,444 | 0,954 | 0,1602 / 0,1602 | +0,460 [medium] |
+| Salting S=8 | 32,345 [30,411–34,800] | 1,161 [1,138–1,202] | 124,898 | 116,246 | 1,354 | 0,0020 / 0,0059 | +1,000 [large] |
+| Spark tự chọn | 6,788 [5,551–7,183] | 0,244 [0,221–0,254] | 24,776 | 22,803 | 0,367 | 0,0020 / 0,0059 | −1,000 [large] |
 
-| Phương án | Trung vị [min–max] (s) | Tỷ số ghép cặp với SMJ [KTC 95%] | Tổng thời gian task¹ (s) | CPU executor¹ (s) | JVM GC¹ (s) |
-|---|---:|---:|---:|---:|---:|
-| Baseline SMJ | 27,884 [26,419–28,439] | — | 106,457 | 98,053 | 1,406 |
-| AQE | 28,189 [25,621–29,631] | 1,019 [0,999–1,039] | 107,960 | 102,444 | 0,954 |
-| Salting S=8 | 32,345 [30,411–34,800] | 1,161 [1,138–1,202] | 124,898 | 116,246 | 1,354 |
-| Spark tự chọn | 6,788 [5,551–7,183] | 0,244 [0,221–0,254] | 24,776 | 22,803 | 0,367 |
+*¹ Trung vị của các tổng theo lượt. Nguồn và cách ghép job group nằm trong [biên bản S3 10 block](../../03_pipeline_skew_benchmarks/docs/phase_c/s3_10block_20261123.md); kiểm định suy diễn tái lập trong `data/benchmarks/phase_c/formal_inference_summary.csv`.*
 
-*¹ Trung vị của các tổng theo lượt. Nguồn và cách ghép job group nằm trong [biên bản S3 10 block](../../03_pipeline_skew_benchmarks/docs/phase_c/s3_10block_20261123.md).*
-
-Theo ngưỡng 5%, AQE chưa cho thấy lợi thế thực hành rõ ràng so với Baseline. Salting chậm hơn và dùng tổng thời gian CPU nhiều hơn trong phiên. Spark tự chọn nhanh hơn, với 10/10 final plan dùng BroadcastHashJoin. Giá trị p sau hiệu chỉnh Holm lần lượt là 0,326, 0,0059 và 0,0059 cho ba so sánh với Baseline. Cả 10 plan AQE đều gộp phân vùng. Không quan sát thấy chia phân vùng lệch tải. Disk Spill và Memory Spill bằng 0 trong cả phiên. Với Salting, TSR/PSR giảm từ 1,98/1,95 xuống 1,76/1,55, trong khi Shuffle Read tăng từ 1.496,69 lên 1.650,64 MiB và tổng thời gian task tăng từ 106,457 lên 124,898 giây. Vì vậy, giảm chênh lệch tải giữa các task không bảo đảm giảm thời gian thực thi toàn phần trong workload này.
+Theo ngưỡng 5% và kiểm định suy diễn chính thức, AQE chưa cho thấy lợi thế thực hành rõ ràng so với Baseline (Wilcoxon `p_raw = p_Holm = 0,1602`; exact sign-flip `p_Holm = 0,3262`; Cliff's δ = +0,460 [medium]). Salting chậm hơn có ý nghĩa thống kê (`p_Holm = 0,0059`, δ = +1,000 [large]) và dùng tổng thời gian CPU nhiều hơn trong phiên. Spark tự chọn nhanh hơn 4,11 lần (`p_Holm = 0,0059`, δ = −1,000 [large]), với 10/10 final plan dùng `BroadcastHashJoin`. Cả 10 plan AQE đều gộp phân vùng. Không quan sát thấy chia phân vùng lệch tải. Disk Spill và Memory Spill bằng 0 trong cả phiên. Với Salting, TSR/PSR giảm từ 1,98/1,95 xuống 1,76/1,55, trong khi Shuffle Read tăng từ 1.496,69 lên 1.650,64 MiB và tổng thời gian task tăng từ 106,457 lên 124,898 giây. Vì vậy, giảm chênh lệch tải giữa các task không bảo đảm giảm thời gian thực thi toàn phần trong workload này.
 
 Job đo riêng tái tạo đúng 14 hotspot S3. Action đầu mất 3,953 giây, hai action sau mất 1,699 và 1,277 giây. Cộng action đầu với trung vị Salting cho ước lượng 36,298 giây khi phải phát hiện hotspot. Đây là tổng hai số đo từ hai application, chưa đo trực tiếp toàn bộ luồng đầu-cuối. Khi dùng danh sách P95 đã lưu, Salting vẫn chậm hơn SMJ trong phiên này (32,345 so với 27,884 giây), nên tái sử dụng danh sách không tạo điểm hòa vốn so với SMJ.
 
@@ -502,18 +500,22 @@ Phiên bổ sung gồm 96 lượt đo trên hai workload tổng hợp, với sá
 
 Trên workload 2 triệu dòng, final plan của C có coalescing nhưng không có marker skew split ở cả 8 block. Trên workload 10 triệu dòng, C có marker `SortMergeJoin(skew=true)` và shuffle read bị chia skew ở 8/8 block, trong khi B không có marker split ở 8/8 block. Các plan của cả hai workload giữ Sort-Merge Join. Do đó, đối chiếu C/B trên workload 10 triệu dòng đi kèm bằng chứng split, còn C/B trên workload 2 triệu dòng chỉ cho biết tác động của việc bật cấu hình khi không quan sát được cơ chế này.
 
-**Bảng 4.18a. Tỷ số thời gian ghép cặp của thực nghiệm bổ sung**
+**Bảng 4.18a. Kiểm định suy diễn ghép cặp (Wilcoxon–Holm và Cliff's δ) của thực nghiệm bổ sung 96 lượt**
 
-| Workload | Contrast | Median tỷ số | Bootstrap 95% CI | Diễn giải theo biên ±5% |
-|---|---|---:|---:|---|
-| 2 triệu | B/A0 — thêm coalescing | 0,642 | [0,546; 0,690] | Median thấp hơn 35,8%; khoảng nằm dưới 0,95 |
-| 2 triệu | C/B — bật skew optimization | 1,022 | [1,002; 1,080] | Không quan sát split; chưa phân định theo biên 5% |
-| 10 triệu | B/A0 — thêm coalescing | 0,821 | [0,787; 0,888] | Median thấp hơn 17,9%; khoảng nằm dưới 0,95 |
-| 10 triệu | C/B — bật skew optimization | 0,918 | [0,851; 0,989] | Median thấp hơn 8,2%; CI cắt biên 0,95 |
-| 10 triệu | E/C — Salting và coalescing so với AQE có skew | 1,148 | [1,065; 1,200] | Median cao hơn 14,8%; khoảng nằm trên 1,05 |
-| 10 triệu | D/A — Salting so với SMJ | 0,935 | [0,895; 0,957] | Median thấp hơn 6,5%; CI cắt biên 0,95 |
+| Workload | Contrast | Tỷ số [Bootstrap 95% CI] | Wilcoxon `p_raw` | `p_Holm (m=6)` | Cliff's δ [mức] | Diễn giải theo biên ±5% |
+|---|---|---:|---:|---:|---:|---|
+| 2 triệu | B/A0 — thêm coalescing | 0,642 [0,546; 0,690] | 0,0078 | 0,0469 | −1,000 [large] | Nhanh hơn 35,8%; khoảng nằm dưới 0,95 |
+| 2 triệu | C/B — bật skew optimization | 1,022 [1,002; 1,080] | 0,0547 | 0,0547 | +0,406 [medium] | Không quan sát split; chưa phân định ±5% |
+| 10 triệu | B/A0 — thêm coalescing | 0,821 [0,787; 0,888] | 0,0078 | 0,0469 | −1,000 [large] | Nhanh hơn 17,9%; khoảng nằm dưới 0,95 |
+| 10 triệu | C/B — bật skew optimization | 0,918 [0,851; 0,989] | 0,0234 | 0,0469 | −0,813 [large] | Giảm 8,2% (skew split 8/8); CI cắt biên 0,95 |
+| 10 triệu | E/C — Salting+coalescing vs AQE skew | 1,148 [1,065; 1,200] | 0,0078 | 0,0469 | +0,875 [large] | Chậm hơn 14,8%; khoảng nằm trên 1,05 |
+| 10 triệu | D/A — Salting so với SMJ | 0,935 [0,895; 0,957] | 0,0078 | — (khám phá) | −0,750 [large] | Nhanh hơn SMJ 6,5%; CI cắt biên 0,95 |
 
-*Tỷ số được tính trong cùng block; dưới 1 nghĩa là tử số nhanh hơn. CI percentile lấy mẫu lại 8 block, chưa hiệu chỉnh đồng thời. Kiểm định Wilcoxon–Holm bổ sung cho C/B của workload 10 triệu cho p hiệu chỉnh 0,0469; nhóm sáu kiểm định được chọn sau khi chạy. Đây là một application trên một máy vật lý, nên không coi các block là các lần triển khai độc lập.*
+*Tỷ số tính trong cùng block (< 1: tử số nhanh hơn). KTC 95% bootstrap percentile trên 8 block; nhóm 6 contrast chính khóa thành một họ Holm (`p_min = 0,0078`, sau hiệu chỉnh `0,0469`); D/A thuộc nhóm khám phá (đủ 12 cặp kèm `p_Holm (m=12)` xem trong `data/benchmarks/phase_c/formal_inference_summary.csv`). Đây là một application trên một máy vật lý.*
+
+#### 4.7.4.1b. Đối chứng với bộ phân vùng tầng engine (WP-R2: Hash Repartition & RangePartitioner)
+
+Trên cùng tập 10M Zipf(2,0), phiên đối chứng WP-R2 (`app-20261213132852-0000`, 8 block × 5 nhánh, pinned cores, DuckDB PASS `10.000.000/10.000.000`) cho thấy trong `8/8` block của nhánh `repartitionByRange(200, PULocationID, DOLocationID)`, Catalyst (`CollapseRepartition` / `EnsureRequirements`) ghi đè `RangePartitioning` về `Exchange hashpartitioning(PULocationID, DOLocationID, 200), REPARTITION_BY_NUM` do `SortMergeJoin` đòi hỏi `HashClusteredDistribution`, giữ `PSR = 241,13` và `TSR = 215,20` (`4,412 s` vs `4,548 s` SMJ mặc định; `p_Holm = 0,8438`, Cliff's `δ = −0,031` [negligible]). `AQE Skew Join` (`3,315 s`, `TSR = 1,28`, `skew=true` 8/8) nhanh hơn `RangePartitioner` 25,7% (tỷ số `0,743 [0,708; 0,790]`, `p_Holm = 0,0391`, `δ = −1,000` [large]) và nhanh hơn `Salting S=8` (`3,986 s`) 20,0% (`0,800 [0,784; 0,918]`, `p_Holm = 0,0391`, `δ = −0,875` [large]). Xem dữ liệu đầy đủ tại `data/benchmarks/phase_c/partitioner_comparison_audit/`.
 
 Các contrast B/A0 cho thấy coalescing đi cùng wall-time thấp hơn trong cả hai workload đã đo. Khi thêm skew optimization trên workload 10 triệu, kết quả nghiêng về giảm wall-time và final plan xác nhận split; khoảng tin cậy chưa đủ hẹp để khẳng định mức giảm vượt 5%. TSR median ở stage chứa join giảm từ 1,81 ở B xuống 1,21 ở C. Đối chiếu Event Log với SQL execution ID và codegen ID xác nhận stage được chọn chứa join ở 96/96 lượt, nhưng stage có thể chứa cả partial aggregation; TSR không phải số partition được split. Disk spill median do collector ghi cho action B và C lần lượt khoảng 156,8 và 179,6 MiB; tổng spill trong phạm vi collector đã được đối chiếu với task Event Log và không thể quy riêng cho join.
 
@@ -525,11 +527,11 @@ Trong workload 10 triệu, E chậm hơn C theo tỷ số median ghép cặp; D/
 
 Phiên synthetic bổ sung `app-20261128072824-0002` có 32 action đo, 8 block ghép cặp với bốn điều kiện B/E × mức thấp/cao. Collector và final plan đạt ở 32/32 lượt; chính output của 32 action được đối chiếu DuckDB ngoài đồng hồ và đều PASS. Event Log cho thấy metric `Generate` của nhánh E có 5.000.347 dòng ở cả tám lượt mức thấp và 5.700.347 dòng ở cả tám lượt mức cao, phù hợp số dòng dự kiến. Audit task xác nhận tổng shuffle read/write và memory/disk spill của 128 stage khớp collector; các tổng này không được gán riêng cho join.
 
-| Tỷ số trong cùng block | Median | Bootstrap 95% CI | Diễn giải theo biên ±5% |
-|---|---:|---:|---|
-| E/B mức thấp | 1,0096 | [0,9852; 1,0424] | Khoảng nằm trong [0,95; 1,05] |
-| E/B mức cao | 1,0063 | [0,9243; 1,0477] | Khoảng cắt biên dưới; chưa phân định |
-| (E/B cao)/(E/B thấp) | 0,9972 | [0,9381; 1,0632] | Khoảng cắt cả hai biên; chưa phân định |
+| Tỷ số trong cùng block | Median [Bootstrap 95% CI] | Wilcoxon `p_raw` | `p_Holm (m=3)` | Cliff's δ [mức] | Diễn giải theo biên ±5% |
+|---|---:|---:|---:|---:|---|
+| E/B mức thấp | 1,0096 [0,9852; 1,0424] | 0,6406 | 1,0000 | +0,125 [negligible] | Khoảng nằm trong [0,95; 1,05] |
+| E/B mức cao | 1,0063 [0,9243; 1,0477] | 0,8438 | 1,0000 | +0,031 [negligible] | Khoảng cắt biên dưới; chưa phân định |
+| (E/B cao)/(E/B thấp) | 0,9972 [0,9381; 1,0632] | 1,0000 | 1,0000 | −0,063 [negligible] | Khoảng cắt cả hai biên; chưa phân định |
 
 *CI percentile lấy mẫu lại tám block, chưa hiệu chỉnh đồng thời; 32 action chạy trong một application trên hai worker cùng host. Tỷ số dưới 1 nghĩa là tử số có wall-time nhỏ hơn mẫu số.*
 
@@ -586,6 +588,7 @@ Bảng 4.21 tóm lược các tín hiệu cần kiểm tra trước khi lựa ch
 | Cần đối chứng hoặc bài toán có nhiều khóa lệch | Uniform Salting để làm nhánh thử nghiệm | Uniform giảm một số tỷ số lệch task nhưng thời gian và ghi shuffle ND2 cao hơn | Chia mọi khóa làm tăng xử lý; không dùng mặc định nếu hotspot tập trung ở một nhóm nhỏ |
 | Join có thể hưởng lợi từ điều chỉnh runtime | Bật AQE rồi kiểm tra kế hoạch thực thi cuối | Tháng 01 AQE có median thấp nhất nhưng spill; ở S3 10 block AQE chưa phân định với SMJ theo δ và plan chỉ ghi nhận gộp phân vùng | AQE bật không đồng nghĩa skew split đã xảy ra; kiểm tra partition-level statistics, plan và spill |
 | Join còn skew sau AQE và phía dimension có thể nhân bản | Thử Salting Join có giới hạn | OD tăng 24.899 hàng ở tháng 01 và 25.256 ở S3; Salting có thời gian và Shuffle Read cao hơn Baseline trong hai phạm vi đã đo | Đo số hàng và byte phát sinh, shuffle, spill, correctness; chỉ giữ khi lợi ích bù được chi phí |
+| Muốn dùng `repartitionByRange` / `RangePartitioner` hoặc Hash Repartition để xử lý hot key trước join | Không dùng thay thế cho skew split hay broadcast | WP-R2 (40 lượt, 10M Zipf 2,0): Catalyst ghi đè `RangePartitioner` về `HashPartitioning(200)`, PSR giữ 241,13; AQE-Skew nhanh hơn 25,7% (`p_Holm = 0,0391`, Cliff's `δ = −1,000`) | Partitioner đơn trị `k → p(k)` không thể chia nhỏ một khóa đơn lẻ cực nóng; chỉ dùng khi cần gom khóa hoặc sắp thứ tự toàn cục |
 
 *Nguồn: tổng hợp và đề xuất của tác giả dựa trên các kết quả benchmark và kiểm toán trong chương; đây không phải ngưỡng quyết định đã được kiểm định độc lập.*
 

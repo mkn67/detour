@@ -24,7 +24,7 @@ email@example.org}
 \maketitle
 
 \begin{abstract}
-Selecting hourly Top-$K$ urban pickup watchlists from delayed day-ahead demand forecasts faces a core tension between capturing pickups (coverage) and limiting disruptive hour-to-hour turnover (churn). On a pre-locked 92-day NYC High-Volume For-Hire Vehicle (HVFHV) benchmark ($59.41\text{M}$ observed pickups, $K{=}10$, hourly cap $c{=}2$, 8-day operational lag $R8$), exact two-stage \texttt{Nominal MILP} beats \texttt{Greedy Cap-2} under identical daily budgets by a small yet highly consistent \textbf{$+0.02241$ percentage points} ($+13,314$ pickups; $13/13$ weekly blocks positive, exact sign-flip $p{=}0.00024$), closing only $5.03\%$ of constrained oracle headroom while raising negative-gain hourly swaps from $23.02\%$ to $25.61\%$. Rather than dismissing or inflating this modest margin, we explain \emph{why} it is small, \emph{when} lookahead matters, and \emph{how} to fix its negative-gain penalty across two independent mobility modes: NYC HVFHV ($59.41\text{M}$ D2 pickups) and a pre-registered confirmatory holdout on NYC Yellow Taxi ($33.52\text{M}$ 9-month panel; $10.72\text{M}$ confirmatory pickups). First, \textbf{Proposition~1} proves a tight upper bound on predicted lookahead gain in terms of per-hour bottleneck deficits ($0/368$ violations; $56.6\%$--$82.6\%$ tightness), explaining both cap-relaxation collapse ($c{=}1{\to}2$: $10\times$ bound drop) and budget-starvation amplification. Second, contrasting fixed reference budgets (\textbf{Estimand~1}) against policy-specific budgets (\textbf{Estimand~2}, pre-registered via git tag) reveals a major methodological pitfall: fixed budgets starve noisier forecasts ($F1$) of $+3.70$ to $+4.85$ swaps/day, artificially inflating $F1$'s MILP gain by $2.3\times$--$3.4\times$; under Estimand~2, our locked test rejects a ``high-noise regime'' on both modes, proving that \emph{constraint tightness} ($c{=}1$ closing $31\%$--$50\%$ of oracle gap across all models) dominates forecast noise. Third, we propose \textbf{Shrinkage Joint Downside Swap-Risk MILP} (\texttt{Swap-Risk MILP}), penalizing incoming-minus-outgoing residual downside with an $L_1$ diagonal floor ($\beta{=}0.25$) that eliminates high-dimensional optimizer's curse ($\text{CalRatio}$ improves from $0.465$ at $\beta{=}0$ to $1.11$--$1.31$). Transferred zero-shot ($\lambda{=}0.5, \beta{=}0.25, M{=}28$) to confirmatory NYC Yellow Taxi, \texttt{Swap-Risk MILP} passes all $3/3$ pre-registered hypotheses ($+0.1556$~pp vs.\ Greedy, $13/13$ blocks, $p{=}0.00024$; $-22.2\%$ churn; $17.96\%$ vs.\ $25.38\%$ negative-gain swaps; $\text{CalRatio}{=}1.232$) and retains full three-axis Pareto dominance under continuous 92-day rolling deployment without midnight resets.
+Selecting hourly Top-$K$ urban pickup watchlists from delayed day-ahead demand forecasts faces a core tension between capturing pickups (coverage) and limiting disruptive hour-to-hour turnover (churn). On a pre-locked 92-day NYC High-Volume For-Hire Vehicle (HVFHV) benchmark ($59.41\text{M}$ observed pickups, $K{=}10$, hourly cap $c{=}2$, 8-day operational lag $R8$), exact two-stage \texttt{Nominal MILP} beats \texttt{Greedy Cap-2} under identical daily budgets by a small yet highly consistent \textbf{$+0.02241$ percentage points} ($+13,314$ pickups; $13/13$ weekly blocks positive, exact sign-flip $p{=}0.00024$), closing only $5.03\%$ of constrained oracle headroom while raising negative-gain hourly swaps from $23.02\%$ to $25.61\%$. Rather than dismissing or inflating this modest margin, we explain \emph{why} it is small, \emph{when} lookahead matters, and \emph{how} to fix its negative-gain penalty across two independent mobility modes: NYC HVFHV ($59.41\text{M}$ D2 pickups) and a pre-locked zero-shot out-of-domain validation on NYC Yellow Taxi ($33.52\text{M}$ 9-month panel; $10.72\text{M}$ holdout pickups). First, \textbf{Proposition~1} proves a tight deterministic upper bound on predicted lookahead gain in terms of per-hour bottleneck deficits ($0/368$ day-instance violations across $4,685$ bottleneck hours; $56.6\%$--$82.7\%$ tightness), explaining both cap-relaxation collapse ($c{=}1{\to}2$: $10\times$ bound drop) and budget-starvation amplification. Second, contrasting fixed reference budgets (\textbf{Estimand~1}) against policy-specific budgets (\textbf{Estimand~2}, locked via git tag) reveals a major methodological pitfall: fixed budgets starve noisier forecasts ($F1$) of $+3.70$ to $+4.85$ swaps/day, artificially inflating $F1$'s MILP gain by $2.3\times$--$3.4\times$; under Estimand~2, our locked test rejects a ``high-noise regime'' on both modes, proving that \emph{constraint tightness} ($c{=}1$ closing $31\%$--$50\%$ of oracle gap across all models) dominates forecast noise. Third, we propose \textbf{Shrinkage Joint Downside Swap-Risk MILP} (\texttt{Swap-Risk MILP}), penalizing incoming-minus-outgoing residual downside with an $L_1$ diagonal floor ($\beta{=}0.25$) that eliminates high-dimensional optimizer's curse ($\text{CalRatio}$ improves from $0.465$ at $\beta{=}0$ to $1.11$--$1.31$). Transferred zero-shot ($\lambda{=}0.5, \beta{=}0.25, M{=}28$) to pre-locked NYC Yellow Taxi, \texttt{Swap-Risk MILP} passes all $3/3$ locked out-of-domain hypotheses ($+0.1556$~pp vs.\ Greedy, $13/13$ blocks, $p{=}0.00024$; $-22.2\%$ churn; $17.96\%$ vs.\ $25.38\%$ negative-gain swaps; $\text{CalRatio}{=}1.232$) and retains full three-axis Pareto dominance under continuous 92-day rolling deployment without midnight resets.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -37,11 +37,11 @@ Mobility platforms and municipal analytics dashboards routinely maintain a compa
 
 Our investigation begins transparently from a pre-locked 92-day Stage~D2 evaluation on NYC HVFHV ($59,409,097$ pickups, July--September 2026, $K{=}10$, $c{=}2$, 8-day reporting lag $R8$): under identical daily switching budgets, certified two-stage \texttt{Nominal MILP} outperforms \texttt{Greedy Cap-2} by \textbf{$+0.02241$ percentage points} ($14.0587\%$ vs.\ $14.0363\%$, $+13,314$ pickups), positive in \textbf{$13/13$ contiguous weekly blocks} (exact sign-flip $p{=}0.00024$). Yet this consistent gain closes only $5.03\%$ of the gap to a constrained hindsight oracle ($O_2$, $14.4817\%$) while increasing negative-gain hourly transitions from $23.02\%$ to $25.61\%$.
 
-Reporting this small, pre-locked margin upfront serves as anti-cherry-picking evidence and motivates four deeper scientific contributions validated across both NYC HVFHV and a pre-registered confirmatory holdout on \textbf{NYC Yellow Taxi 2026} ($33.52\text{M}$ nine-month pickups; $10.72\text{M}$ July--September holdout, frozen under git tag \texttt{v5-dataset2-confirmatory-frozen} prior to data download):
+Reporting this small, pre-locked margin upfront serves as anti-cherry-picking evidence and motivates four deeper scientific contributions validated across both NYC HVFHV and a zero-shot transfer evaluation with protocol locked via git tag on \textbf{NYC Yellow Taxi 2026} ($33.52\text{M}$ nine-month pickups; $10.72\text{M}$ July--September holdout, frozen under git tag \texttt{v5-dataset2-confirmatory-frozen} prior to data download):
 \begin{enumerate}
-    \item \textbf{Theoretical Bottleneck Characterization (Proposition~1):} We prove an exact closed-form upper bound on predicted lookahead gain $\hat{J}(x^M) - \hat{J}(x^G)$ via per-hour bottleneck deficits $\max(0, d_t - c_t^{\text{rem}})$. Verified with $0/368$ violations on HVFHV D2 ($56.6\%$--$82.6\%$ empirical tightness), it explains both why MILP collapses by an order of magnitude from $c{=}1$ to $c{=}2$ and why budget starvation ($c_t^{\text{rem}} \to 0$) artificially inflates noisy-forecast solver gains.
+    \item \textbf{Theoretical Bottleneck Characterization (Proposition~1):} We prove an exact closed-form upper bound on predicted lookahead gain $\hat{J}(x^M) - \hat{J}(x^G)$ via per-hour bottleneck deficits $\max(0, d_t - c_t^{\text{rem}})$ (full proof in Appendix~\ref{app:prop1_proof}). Verified with $0/368$ day-instance violations ($92$ days $\times 4$ modes; $4,685$ total bottleneck hours; $56.6\%$--$82.7\%$ empirical tightness), it explains both why MILP collapses by an order of magnitude from $c{=}1$ to $c{=}2$ and why budget starvation ($c_t^{\text{rem}} \to 0$) artificially inflates noisy-forecast solver gains.
     \item \textbf{Estimand~1 vs.\ Estimand~2 Budget-Starvation Discovery:} Comparing fixed reference budgets (Estimand~1) against policy-specific end-to-end budgets (Estimand~2, locked under \texttt{v5-wp-a2-a3-protocol-frozen}) reveals that holding $F2$'s budget fixed starves noisier $F1$ Greedy of $+4.85$ swaps/day (HVFHV) and $+3.70$ swaps/day (Yellow Taxi), inflating $F1$'s apparent MILP gain by $3.4\times$ ($+0.1278 \to +0.0378$~pp) and $2.3\times$ ($+0.5140 \to +0.2263$~pp). Under locked criteria, we \emph{reject} a ``high-noise regime'' on both datasets and show that \textbf{constraint tightness} ($c{=}1$ closing $31\%$--$35\%$ of oracle gap on HVFHV and $48\%$--$50\%$ on Yellow Taxi across all models) governs lookahead value.
-    \item \textbf{Shrinkage Joint Downside Swap-Risk MILP (\texttt{Swap-Risk MILP}):} Using the exact identity $a_{z,t} - r_{z,t} \equiv x_{z,t} - x_{z,t-1}$ (zero new binary variables), we penalize the empirical downside of the exact incoming-minus-outgoing swap bundle regularized by an $L_1$ diagonal floor ($\beta \in [0,1]$) that eliminates high-dimensional optimizer's curse ($\text{CalRatio}$ rises from $0.465$--$0.644$ at $\beta{=}0$ to $1.11$--$1.31$ at $\beta{=}0.25$). Tuned solely on HVFHV Dev ($\lambda{=}0.5, \beta{=}0.25, M{=}28$), \texttt{Swap-Risk MILP} dominates \texttt{Greedy Cap-2}, \texttt{Greedy Cap-3}, and \texttt{Nominal MILP} on HVFHV D2 (post-hoc) and passes all $3/3$ pre-registered zero-shot confirmatory hypotheses ($H_1$--$H_3$) on NYC Yellow Taxi ($+0.1556$~pp, $13/13$ blocks, $-22.2\%$ churn, $17.96\%$ negative-gain swaps, $\text{CalRatio}{=}1.232$).
+    \item \textbf{Shrinkage Joint Downside Swap-Risk MILP (\texttt{Swap-Risk MILP}):} Using the exact identity $a_{z,t} - r_{z,t} \equiv x_{z,t} - x_{z,t-1}$ (zero new binary variables), we penalize the empirical downside of the exact incoming-minus-outgoing swap bundle regularized by an $L_1$ diagonal floor ($\beta \in [0,1]$) that eliminates high-dimensional optimizer's curse ($\text{CalRatio}$ rises from $0.465$--$0.644$ at $\beta{=}0$ to $1.11$--$1.31$ at $\beta{=}0.25$). Tuned solely on HVFHV Dev ($\lambda{=}0.5, \beta{=}0.25, M{=}28$), \texttt{Swap-Risk MILP} dominates \texttt{Greedy Cap-2}, \texttt{Greedy Cap-3}, and \texttt{Nominal MILP} on HVFHV D2 (post-hoc) and achieves zero-shot transfer with protocol locked via git tag on NYC Yellow Taxi, passing all $3/3$ locked out-of-domain hypotheses ($H_1$--$H_3$: $+0.1556$~pp, $13/13$ blocks, $-22.2\%$ churn, $17.96\%$ negative-gain swaps, $\text{CalRatio}{=}1.232$).
     \item \textbf{Continuous Multi-Day Rolling Horizon (No Midnight Reset):} Removing the artificial \texttt{00:00} reset exposes $1.63$ (HVFHV) and $2.26$ (Yellow Taxi) hidden swaps/night in legacy daily-reset evaluations and confirms that \texttt{Swap-Risk MILP} preserves three-axis Pareto dominance over continuous 92-day ($2,208$-hour) deployment.
 \end{enumerate}
 
@@ -73,10 +73,13 @@ Let $x^G$ be \texttt{Greedy Cap-$c$}, $x^M$ be \texttt{Nominal MILP}, $S_t^{\tex
 \begin{equation}
 0 \le \hat{J}(x^M) - \hat{J}(x^G) \le \sum_{t=1}^{T-1}\sum_{j = c_t^{\text{rem}}+1}^{d_t} g_t^{(j)} \le \sum_{t=1}^{T-1}\max(0, d_t - c_t^{\text{rem}})\,g_t^{(c_t^{\text{rem}}+1)}. \label{eq:prop1}
 \end{equation}
+\emph{Proof:} See Appendix~\ref{app:prop1_proof}.
 
-\emph{Proof sketch.} Hour $t{=}0$ cancels ($x^M_{\cdot,0} = x^G_{\cdot,0} = I$), and $\hat{J}(x^M) \le \hat{J}(x^{\text{unc}})$. At each $t \ge 1$, Top-$K$ optimality implies the top $d_t$ incoming candidates outside $S_{t-1}^G$ are $A_t$ and bottom $d_t$ outgoing candidates in $S_{t-1}^G$ are $R_t$. Greedy executes the first $\min(d_t, c_t^{\text{rem}})$ strictly positive pairs, leaving exact hour-$t$ deficit $\sum_{j > c_t^{\text{rem}}} g_t^{(j)}$. Summing over $t \ge 1$ yields~\eqref{eq:prop1}. $\square$
-
-\textbf{Implications.} (i) Under unstarved budgets ($B = \text{Churn}(x^G)$, so $c_t^{\text{rem}} = c$), relaxing $c$ strips the largest gains $g_t^{(1)},\dots,g_t^{(c)}$, collapsing lookahead toward zero when $c \ge \max_t d_t$. (ii) Under \emph{fixed} budgets smaller than a noisy model's native churn, Greedy exhausts $B$ early ($c_t^{\text{rem}} \to 0$), exposing the entire sum $\sum_{j=1}^{d_t} g_t^{(j)}$ to MILP reallocation.
+\textbf{Corollaries (Explaining Empirical Regimes).} (1) \emph{Cap-relaxation collapse:} Under unstarved matched budgets ($B = \text{Churn}(x^G)$, so $c_t^{\text{rem}} = c$), increasing $c$ strips the largest gains $g_t^{(1)},\dots,g_t^{(c)}$ from~\eqref{eq:prop1}, collapsing lookahead to zero when $c \ge \max_t d_t$. (2) \emph{Budget-starvation amplification:} Under fixed budgets smaller than a noisy model's native churn, Greedy exhausts $B$ early ($c_t^{\text{rem}} \to 0$), exposing the full sum $\sum_{j=1}^{d_t} g_t^{(j)}$ to MILP reallocation. (3) \emph{Realized-coverage decomposition:} Writing realized pickups as $y_{z,t} = \hat{y}_{z,t} + e_{z,t}$, realized lookahead coverage equals
+\begin{equation}
+J(x^M) - J(x^G) = \big(\hat{J}(x^M) - \hat{J}(x^G)\big) + \sum_{t=1}^{T-1}\sum_{z=1}^Z e_{z,t}\,(x^M_{z,t} - x^G_{z,t}). \label{eq:realized}
+\end{equation}
+Proposition~1 bounds only the deterministic predicted objective $\hat{J}(x^M) - \hat{J}(x^G)$; realized coverage depends additionally on the forecast-error perturbation $\sum e_{z,t}(x^M_{z,t} - x^G_{z,t})$.
 
 \subsection{Shrinkage Joint Downside Swap-Risk MILP}
 Because $|S_t|=|S_{t-1}|=K$, defining removal indicator $r_{z,t} = x_{z,t-1}\wedge \neg x_{z,t}$ yields two exact binary identities requiring \textbf{zero additional binary variables}:
@@ -91,12 +94,12 @@ P_t(x; \beta) = (1{-}\beta)\frac{1}{M}\sum_{s \in \mathcal{S}_D} u_t^{(s)} + \be
 \end{equation}
 and maximize $\sum_{t,z}\hat{y}_{z,t} x_{z,t} - \lambda \sum_{t=1}^{T-1} P_t(x; \beta)$ over $\mathcal{X}(I,K,c,B)$ (reducing strictly to \texttt{Nominal MILP} at $\lambda{=}0$). Unlike myopic \texttt{UAS-Q} (a hard 1-hour $q_{0.20}$ pairwise greedy gate), $P_t(x;\beta)$ penalizes the joint hour-$t$ transition bundle while inheriting the 24-hour multi-hour objective of \texttt{Nominal MILP}.
 
-\section{Data, Pre-Registration Tags, and Estimand Discipline}
+\section{Data, Protocol Freezing, and Confirmatory Evaluation Design}
 
 We evaluate two independent nine-month NYC TLC datasets (`2026-01` to `2026-09`, local time \texttt{America/New\_York}, $263$ Taxi Zones, skipping the incomplete DST day `2026-03-08`):
 \begin{enumerate}
     \item \textbf{NYC HVFHV (`105M+` Jan--May, `59.41M` Jul--Sep):} Geographically dispersed (`14.0%` Top-10 pickup share). \emph{Dev} (`May--Jun`, $n{=}61$) is strictly tuning-only; \emph{Stage~D2} (`Jul--Sep`, $n{=}92$) is pre-locked for the original 4-policy contrast (`C1`) and explicitly labeled \textbf{post-hoc} for all V4/V5 additions.
-    \item \textbf{NYC Yellow Taxi (`33.52M` Jan--Sep, `10.72M` Jul--Sep):} Heavily concentrated (`37.8%` Top-10 share, higher WAPE: $24.77\%$ vs.\ $14.73\%$). Frozen under git tag \texttt{v5-dataset2-confirmatory-frozen} \emph{before downloading a single parquet file}; serves as the \textbf{sole confirmatory holdout} with zero hyperparameter re-tuning.
+    \item \textbf{NYC Yellow Taxi (`33.52M` Jan--Sep, `10.72M` Jul--Sep):} Heavily concentrated (`37.8%` Top-10 share, higher WAPE: $24.77\%$ vs.\ $14.73\%$). Serves as the \textbf{sole pre-locked zero-shot out-of-domain evaluation} (`Confirmatory Evaluation` under locked hypotheses $H_1$--$H_3$).\footnote{Protocol frozen via git tag \texttt{v5-dataset2-confirmatory-frozen} prior to data download and inspection; underlying NYC TLC 2026 files were publicly available at freeze time. Zero Yellow Taxi data were used for model selection or hyperparameter tuning.}
 \end{enumerate}
 
 All V5 thresholds and grids were frozen prior to execution under git tag \texttt{v5-wp-a2-a3-protocol-frozen}. Three $R8$-safe forecasters are compared: single-lag \texttt{F1-R8-lag14}, 4-week seasonal mean \texttt{F2-R8}, and walk-forward Poisson GBDT \texttt{F4-R8}. Under \textbf{Estimand~2} (policy-specific $I^{(m)}, B^{(m)}$), cross-model comparisons strictly use within-model contrasts $\Delta^{(m)} = \text{Cov}(\text{MILP}^{(m)}) - \text{Cov}(\text{Greedy}^{(m)})$, pooled oracle closure $\rho^{(m)} = \Delta_{\text{pool}}^{(m)} / \text{Gap}_{\text{pool}}^{(m)}$ (guarded by $\text{Gap} \ge 0.01$~pp), and paired Difference-in-Differences (DiD) with Holm adjustment over the primary $m_{\text{fam}}{=}2$ family $\{\text{F1{-}F2}, \text{F1{-}F4}\}$ on $13$ contiguous blocks ($12{\times}7{+}8$ days). We disclose explicitly that the `WP-A2` Scenario~A threshold ($+0.050$~pp, ${\ge}2\times$ ratio) was set after observing V4 `3B` (non-blind, chosen as $\approx 2\times$ D2's $+0.02241$~pp) prior to running Estimand~2.
@@ -106,11 +109,12 @@ All V5 thresholds and grids were frozen prior to execution under git tag \texttt
 \subsection{Pre-Locked HVFHV D2 Baseline and Proposition~1 Tightness}
 On pre-locked HVFHV D2 (`92` days, `59,409,097` pickups, $K{=}10, c{=}2, F2$-$R8$), \texttt{Nominal MILP} reaches $14.0587\%$ pooled coverage vs.\ $14.0363\%$ for \texttt{Greedy Cap-2} ($+0.02241$~pp, $+13,314$ pickups, $13/13$ weekly blocks positive, exact sign-flip $p{=}0.00024$, Holm $p{=}0.00293$), closing $5.03\%$ of the gap to constrained oracle $O_2$ ($14.4817\%$) while raising negative-gain swaps ($25.61\%$ vs.\ $23.02\%$). Exploratory \texttt{UAS-Q} cuts churn ($27.15$ vs.\ $36.47$) at a steep coverage cost ($13.9469\%$, $-0.0894$~pp).
 
-Verifying Proposition~1 across $368$ HVFHV D2 day-instances confirms \textbf{$0$ violations} and $56.6\%$--$82.6\%$ empirical tightness (Table~\ref{tab:prop1}): moving $F2$ from $c{=}1$ to $c{=}2$ cuts the theoretical RHS by \textbf{$10.0\times$} ($1,781.3 \to 177.5$ pickups/day), while forcing $F1$ into $F2$'s budget (Estimand~1) creates $2.51$ budget-starved hours/day ($c_t^{\text{rem}}{=}0$), inflating the RHS by $3.1\times$ ($459.6 \to 1,408.8$).
+Verifying Proposition~1 across $368$ HVFHV D2 day-instances ($92$ days $\times 4$ regimes, comprising $4,685$ total bottleneck hours) confirms \textbf{$0/368$ day-instance violations} and $56.6\%$--$82.7\%$ empirical tightness (Table~\ref{tab:prop1}): moving $F2$ from $c{=}1$ to $c{=}2$ cuts the theoretical RHS by \textbf{$10.0\times$} ($1,781.3 \to 177.5$ pickups/day), while forcing $F1$ into $F2$'s budget (Estimand~1) creates $2.63$ budget-starved hours/day ($c_t^{\text{rem}}{=}0$), inflating the RHS by $3.05\times$ ($459.6 \to 1,400.4$).
 
+% BEGIN AUTO-GEN: tab:prop1
 \begin{table}[t]
 \centering
-\caption{Numerical Verification of Proposition~1 on HVFHV D2 ($92$ Days Each; $0/368$ Violations)}
+\caption{Numerical Verification of Proposition~1 on HVFHV D2 ($368$ Day-Instances $= 92$ Days $\times 4$ Modes; 4,685 Total Bottleneck Hours; $0/368$ Violations)}
 \label{tab:prop1}
 \scriptsize
 \begin{tabular}{@{}lcccc@{}}
@@ -118,16 +122,19 @@ Verifying Proposition~1 across $368$ HVFHV D2 day-instances confirms \textbf{$0$
 \textbf{Regime ($K{=}10$)} & \textbf{Mean $\Delta\hat{J}$} & \textbf{Prop.~1 RHS} & \textbf{Tightness} & \textbf{Bn. / Starved Hrs} \\
 \midrule
 F2, $c{=}1$, E2 & 1,114.0 & 1,781.3 & 62.5\% & 18.11 / 0.00 \\
-F2, $c{=}2$, E2 & 106.4 & 177.5 & 60.0\% & 7.22 / 0.00 \\
-F1, $c{=}2$, E1 (Starved) & 1,164.2 & 1,408.8 & 82.6\% & 13.54 / \textbf{2.51} \\
+F2, $c{=}2$, E2 & 106.4 & 177.5 & 60.0\% & 7.22 / 0.03 \\
+F1, $c{=}2$, E1 (Starved) & 1,158.8 & 1,400.4 & 82.7\% & 13.62 / \textbf{2.63} \\
 F1, $c{=}2$, E2 (Unstarved) & 260.4 & 459.6 & 56.6\% & 11.98 / 0.00 \\
 \bottomrule
 \end{tabular}
+\par\smallskip\raggedright\footnotesize\textit{Note:} Day-instances $= 92$ days $\times 4$ modes ($368$ total); mean per-day bottleneck and budget-starved hours are reported separately.
 \end{table}
+% END AUTO-GEN: tab:prop1
 
 \subsection{Estimand 1 vs.\ Estimand 2: Rejecting the ``High-Noise Regime''}
-Table~\ref{tab:estimand} contrasts Estimand~1 and Estimand~2 on HVFHV D2 (post-hoc) and NYC Yellow Taxi (confirmatory). On \textbf{both} datasets at $c{=}2$, fixed-$F2$ budgets (Estimand~1) starve noisy $F1$ of $+4.85$ swaps/day (HVFHV: $B^{(F1)}{=}41.32$ vs.\ $B^{(F2)}{=}36.47$) and $+3.70$ swaps/day (Yellow Taxi), artificially inflating $F1$'s MILP gain by \textbf{$3.4\times$} on HVFHV ($+0.1278 \to +0.0378$~pp, ratio $5.70\times \to 1.69\times$, $p_{\text{Holm}}{=}0.123$) and \textbf{$2.3\times$} on Yellow Taxi ($+0.5140 \to +0.2263$~pp, ratio $3.24\times \to 1.43\times$). Both datasets trigger our locked verdict \texttt{SCENARIO\_B\_REJECT\_HIGH\_NOISE\_REGIME}. Conversely, under tight switching ($c{=}1$), MILP closes \textbf{$31.0\%$--$35.3\%$} of oracle gap on HVFHV and \textbf{$48.3\%$--$50.5\%$} on Yellow Taxi ($+1.00$--$+1.06$~pp) uniformly across $F1, F2, F4$.
+Table~\ref{tab:estimand} contrasts Estimand~1 and Estimand~2 on HVFHV D2 (post-hoc) and NYC Yellow Taxi (pre-locked zero-shot). On \textbf{both} datasets at $c{=}2$, fixed-$F2$ budgets (Estimand~1) starve noisy $F1$ of $+4.85$ swaps/day (HVFHV: $B^{(F1)}{=}41.32$ vs.\ $B^{(F2)}{=}36.47$) and $+3.70$ swaps/day (Yellow Taxi), artificially inflating $F1$'s MILP gain by \textbf{$3.4\times$} on HVFHV ($+0.1278 \to +0.0378$~pp, ratio $5.70\times \to 1.69\times$, $p_{\text{Holm}}{=}0.123$) and \textbf{$2.3\times$} on Yellow Taxi ($+0.5140 \to +0.2263$~pp, ratio $3.24\times \to 1.43\times$). Both datasets trigger our locked verdict \texttt{SCENARIO\_B\_REJECT\_HIGH\_NOISE\_REGIME}. Conversely, under tight switching ($c{=}1$), MILP closes \textbf{$31.0\%$--$35.3\%$} of oracle gap on HVFHV and \textbf{$48.3\%$--$50.5\%$} on Yellow Taxi ($+0.99$--$+1.06$~pp) uniformly across $F1, F2, F4$.
 
+% BEGIN AUTO-GEN: tab:estimand
 \begin{table}[t]
 \centering
 \caption{Estimand 1 (Fixed $F2$ Budget) vs.\ Estimand 2 (Policy-Specific Budget) at $K{=}10$ ($92$ Days Each; $100\%$ Certified)}
@@ -135,16 +142,16 @@ Table~\ref{tab:estimand} contrasts Estimand~1 and Estimand~2 on HVFHV D2 (post-h
 \scriptsize
 \begin{tabular}{@{}lcc|cc|cc@{}}
 \toprule
-& & & \multicolumn{2}{c|}{\textbf{HVFHV D2 (Post-Hoc)}} & \multicolumn{2}{c}{\textbf{Yellow Taxi (Confirmatory)}} \\
+& & & \multicolumn{2}{c|}{\textbf{HVFHV D2 (Post-Hoc)}} & \multicolumn{2}{c}{\textbf{Yellow Taxi (Pre-Locked Zero-Shot)}} \\
 \textbf{Est.} & \textbf{$c$} & \textbf{Model} & \textbf{$\Delta_{\text{pool}}$ (pp)} & \textbf{$\rho$ (Gap)} & \textbf{$\Delta_{\text{pool}}$ (pp)} & \textbf{$\rho$ (Gap)} \\
 \midrule
 E1 & 2 & F1-R8 & $+0.1278$ & 17.9\% & $+0.5140$ & 27.2\% \\
-E1 & 2 & F2-R8 & $+0.0224$ & 5.0\%  & $+0.1585$ & 12.2\% \\
-E1 & 2 & F4-R8 & $+0.0225$ & 5.0\%  & $+0.2365$ & 17.1\% \\
+E1 & 2 & F2-R8 & $+0.0224$ & 5.0\% & $+0.1585$ & 12.2\% \\
+E1 & 2 & F4-R8 & $+0.0225$ & 5.0\% & $+0.2365$ & 17.1\% \\
 \midrule
 E2 & 2 & F1-R8 & $\mathbf{+0.0378}$ & 5.9\% & $\mathbf{+0.2263}$ & 13.9\% \\
-E2 & 2 & F2-R8 & $+0.0224$ & 5.0\%  & $+0.1585$ & 12.2\% \\
-E2 & 2 & F4-R8 & $+0.0171$ & 3.8\%  & $+0.1707$ & 13.0\% \\
+E2 & 2 & F2-R8 & $+0.0224$ & 5.0\% & $+0.1585$ & 12.2\% \\
+E2 & 2 & F4-R8 & $+0.0171$ & 3.8\% & $+0.1707$ & 13.0\% \\
 \midrule
 E2 & 1 & F1-R8 & $+0.2154$ & 31.0\% & $+1.0605$ & 48.3\% \\
 E2 & 1 & F2-R8 & $+0.1793$ & 34.5\% & $+1.0001$ & 50.4\% \\
@@ -152,12 +159,14 @@ E2 & 1 & F4-R8 & $+0.1846$ & 35.3\% & $+0.9933$ & 50.5\% \\
 \bottomrule
 \end{tabular}
 \end{table}
+% END AUTO-GEN: tab:estimand
 
-\subsection{Calibration Audit \& Zero-Shot Confirmatory \texttt{Swap-Risk MILP}}
+\subsection{Calibration Audit \& Zero-Shot \texttt{Swap-Risk MILP}}
 Across the 48-configuration HVFHV Dev calibration grid ($n{=}61$), pure SAA ($\beta{=}0, M{=}28$) exhibits clear \emph{optimizer's curse}: $\text{CalRatio} = \hat{R}_{\text{pred}}/R_{\text{real}}$ falls monotonically from $0.631$ ($\lambda{=}0.1$) to $0.465$ ($\lambda{=}2.0$, failing $[0.5, 2.0]$), whereas pure diagonal $\beta{=}1.0$ over-penalizes ($\text{CalRatio}{=}2.19$--$2.66$). Shrinkage $\beta{=}0.25$ achieves near-unit calibration ($\text{CalRatio}{=}0.96$--$1.18$). Our locked constrained Dev selector uniquely selects \textbf{$(\lambda^*{=}0.5, \beta^*{=}0.25, M^*{=}28)$} ($14.0955\%$ Dev cov, exact to 15 digits between active-set and full-263 solves, $\text{CalRatio}{=}1.110$).
 
-Table~\ref{tab:swaprisk} reports full-263 certified evaluation (`92/92` each) on HVFHV D2 (post-hoc) and zero-shot confirmatory NYC Yellow Taxi. On HVFHV D2, \texttt{Swap-Risk MILP} strictly Pareto-dominates \texttt{Greedy Cap-2}, \texttt{Greedy Cap-3}, and \texttt{Nominal MILP} on all three axes ($+0.0294$~pp vs.\ Greedy, $12/13$ blocks, $p{=}0.00049$; $-22.8\%$ churn; $-6.19$~pp negative-gain swaps vs.\ Nominal; $\text{CalRatio}{=}1.313$). Transferred \textbf{zero-shot} to confirmatory NYC Yellow Taxi, it passes all \textbf{$3/3$ pre-registered hypotheses ($H_1$--$H_3$)}: $+0.1556$~pp over \texttt{Greedy Cap-2} ($13/13$ blocks, $p{=}0.00024$, MBB-7d $[+0.1274, +0.1833]$), beating \texttt{Greedy Cap-3} ($37.7730\%$) with $13.3$ fewer swaps/day, statistically tied with \texttt{Nominal MILP} ($-0.0029$~pp, $p{=}0.744$) while cutting churn by \textbf{$-22.2\%$} ($28.80$ vs.\ $37.04$) and slashing negative-gain swaps by \textbf{$-7.42$~pp} ($17.96\%$ vs.\ $25.38\%$), with well-calibrated $\text{CalRatio}{=}1.232$.
+Table~\ref{tab:swaprisk} reports full-263 certified evaluation (`92/92` each) on HVFHV D2 (post-hoc) and pre-locked zero-shot NYC Yellow Taxi. On HVFHV D2, \texttt{Swap-Risk MILP} strictly Pareto-dominates \texttt{Greedy Cap-2}, \texttt{Greedy Cap-3}, and \texttt{Nominal MILP} on all three axes ($+0.0294$~pp vs.\ Greedy, $12/13$ blocks, $p{=}0.00049$; $-22.8\%$ churn; $-6.19$~pp negative-gain swaps vs.\ Nominal; $\text{CalRatio}{=}1.313$). Under zero-shot transfer with protocol locked via git tag to NYC Yellow Taxi, it passes all \textbf{$3/3$ locked hypotheses ($H_1$--$H_3$)}: $+0.1556$~pp over \texttt{Greedy Cap-2} ($13/13$ blocks, $p{=}0.00024$, MBB-7d $[+0.1274, +0.1833]$), beating \texttt{Greedy Cap-3} ($37.7730\%$) with $13.3$ fewer swaps/day, statistically tied with \texttt{Nominal MILP} ($-0.0029$~pp, $p{=}0.744$) while cutting churn by \textbf{$-22.2\%$} ($28.80$ vs.\ $37.04$) and slashing negative-gain swaps by \textbf{$-7.42$~pp} ($17.96\%$ vs.\ $25.38\%$), with well-calibrated $\text{CalRatio}{=}1.232$.
 
+% BEGIN AUTO-GEN: tab:swaprisk
 \begin{table}[t]
 \centering
 \caption{Full-263 Certified Evaluation of Frozen \texttt{Swap-Risk MILP} ($\lambda{=}0.5, \beta{=}0.25, M{=}28$) at $K{=}10, c{=}2, F2$-$R8$}
@@ -165,13 +174,13 @@ Table~\ref{tab:swaprisk} reports full-263 certified evaluation (`92/92` each) on
 \scriptsize
 \begin{tabular}{@{}l|ccc|ccc@{}}
 \toprule
-& \multicolumn{3}{c|}{\textbf{HVFHV D2 (Post-Hoc, $59.4\text{M}$)}} & \multicolumn{3}{c}{\textbf{Yellow Taxi (Confirmatory, $10.7\text{M}$)}} \\
+& \multicolumn{3}{c|}{\textbf{HVFHV D2 (Post-Hoc, $59.4\text{M}$)}} & \multicolumn{3}{c}{\textbf{Yellow Taxi (Pre-Locked Zero-Shot, $10.7\text{M}$)}} \\
 \textbf{Policy} & \textbf{Cov (\%)} & \textbf{Churn} & \textbf{Neg.\%} & \textbf{Cov (\%)} & \textbf{Churn} & \textbf{Neg.\%} \\
 \midrule
-Greedy Cap-1     & 13.8146 & 21.95 & 14.93 & 36.5025 & 22.64 & 13.00 \\
-Greedy Cap-2     & 14.0363 & 36.47 & 23.02 & 37.6384 & 37.04 & 21.64 \\
-Greedy Cap-3     & 14.0533 & 41.52 & 25.57 & 37.7730 & 42.12 & 24.48 \\
-Nominal MILP     & 14.0587 & 35.78 & 25.61 & \textbf{37.7969} & 36.41 & 25.38 \\
+Greedy Cap-1 & 13.8146 & 21.95 & 14.93 & 36.5025 & 22.64 & 13.00 \\
+Greedy Cap-2 & 14.0363 & 36.47 & 23.02 & 37.6384 & 37.04 & 21.64 \\
+Greedy Cap-3 & 14.0533 & 41.52 & 25.57 & 37.7730 & 42.12 & 24.48 \\
+Nominal MILP & 14.0587 & 35.78 & 25.61 & \textbf{37.7969} & 36.41 & 25.38 \\
 \textbf{Swap-Risk MILP} & \textbf{14.0657} & \textbf{28.15} & \textbf{19.42} & 37.7940 & \textbf{28.80} & \textbf{17.96} \\
 \midrule
 \multicolumn{7}{@{}l@{}}{\textit{Rolling Horizon (92d continuous, no 00:00 reset; hidden swaps: 1.63 HVFHV / 2.26 Yellow):}} \\
@@ -181,9 +190,10 @@ Nominal MILP (Roll) & 14.0602 & 37.18 & 26.05 & \textbf{37.8081} & 38.16 & 24.88
 \bottomrule
 \end{tabular}
 \end{table}
+% END AUTO-GEN: tab:swaprisk
 
 \subsection{Continuous Multi-Day Rolling Horizon (No \texttt{00:00} Reset)}
-Removing midnight resets (bottom panel of Table~\ref{tab:swaprisk}) uncovers an average of $1.63$ (HVFHV) and $2.26$ (Yellow Taxi) uncounted midnight swaps per night (up to $4$/night) hidden by daily-reset evaluation. Across all $2,208$ consecutive hours, \texttt{Swap-Risk MILP} preserves full dominance on both HVFHV ($+0.0295$~pp, $12/13$ blocks, $p{=}0.00049$; $-22.1\%$ churn; $19.53\%$ neg-gain) and confirmatory Yellow Taxi ($+0.1550$~pp, $13/13$ blocks, $p{=}0.00024$; $-21.5\%$ churn; $17.81\%$ neg-gain).
+Removing midnight resets (bottom panel of Table~\ref{tab:swaprisk}) uncovers an average of $1.63$ (HVFHV) and $2.26$ (Yellow Taxi) uncounted midnight swaps per night (up to $4$/night) hidden by daily-reset evaluation. Across all $2,208$ consecutive hours, \texttt{Swap-Risk MILP} preserves full dominance on both HVFHV ($+0.0295$~pp, $12/13$ blocks, $p{=}0.00049$; $-22.1\%$ churn; $19.53\%$ neg-gain) and pre-locked zero-shot Yellow Taxi ($+0.1550$~pp, $13/13$ blocks, $p{=}0.00024$; $-21.5\%$ churn; $17.81\%$ neg-gain).
 
 \section{Limitations and Threats to Validity}
 \label{sec:limitations}
@@ -197,10 +207,39 @@ Removing midnight resets (bottom panel of Table~\ref{tab:swaprisk}) uncovers an 
 
 \section{Conclusion}
 
-Starting transparently from our pre-locked $+0.02241$~pp HVFHV baseline, we established \emph{when} combinatorial lookahead matters in stable Top-$K$ hotspot selection and \emph{how} to eliminate its negative-gain penalty. Proposition~1 tightly bounds lookahead gains via per-hour bottleneck deficits ($56.6\%$--$82.6\%$ tightness); pre-registered Estimand~2 disproves an apparent ``high-noise regime'' across both HVFHV and Yellow Taxi by exposing cross-model budget starvation ($+3.70$--$+4.85$ swaps/day); and our Shrinkage \texttt{Swap-Risk MILP} overcomes optimizer's curse ($\text{CalRatio}{=}1.11$--$1.31$) to achieve zero-shot three-axis Pareto dominance on confirmatory NYC Yellow Taxi ($3/3$ hypotheses passed) under both daily and continuous 92-day rolling horizons.
+Starting transparently from our pre-locked $+0.02241$~pp HVFHV baseline, we established \emph{when} combinatorial lookahead matters in stable Top-$K$ hotspot selection and \emph{how} to eliminate its negative-gain penalty. Proposition~1 tightly bounds predicted lookahead gains via per-hour bottleneck deficits ($0/368$ day-instance violations across $4,685$ bottleneck hours; $56.6\%$--$82.7\%$ tightness); locked Estimand~2 disproves an apparent ``high-noise regime'' across both HVFHV and Yellow Taxi by exposing cross-model budget starvation ($+3.70$--$+4.85$ swaps/day); and our Shrinkage \texttt{Swap-Risk MILP} overcomes optimizer's curse ($\text{CalRatio}{=}1.11$--$1.31$) to achieve zero-shot three-axis Pareto dominance on pre-locked NYC Yellow Taxi ($3/3$ hypotheses passed) under both daily and continuous 92-day rolling horizons.
+
+\appendices
+
+\section{Full Proof of Proposition 1}
+\label{app:prop1_proof}
+
+Let $x^G \in \mathcal{X}(I, K, c, B)$ be the schedule produced by \texttt{Greedy Cap-$c$} with remaining daily budget $B_{\text{rem},t}^G = B - \sum_{\tau=1}^{t-1}\sum_{z=1}^Z a_{z,\tau}^G$ and effective available swaps $c_t^{\text{rem}} = \min(c, B_{\text{rem},t}^G)$ at hour $t \ge 1$. Let $x^M \in \arg\max_{x \in \mathcal{X}(I,K,c,B)} \hat{J}(x)$ be an optimal \texttt{Nominal MILP} schedule and $S_t^{\text{unc}} = \text{Top-}K(\hat{y}_{\cdot,t})$.
+
+\textbf{Step 1 (Feasibility and Unconstrained Dominance).}
+Because \texttt{Greedy Cap-$c$} swaps at most $\min(c, B_{\text{rem},t}^G)$ pairs per hour, $x^G$ is feasible in $\mathcal{X}(I, K, c, B)$, so $\hat{J}(x^M) \ge \hat{J}(x^G)$. Moreover, $x^M_{z,0} = x^G_{z,0} = I_z$ for all $z$, so hour $t{=}0$ cancels in $\hat{J}(x^M) - \hat{J}(x^G)$. At every hour $t \ge 1$, $\sum_z x^M_{z,t} = K$ implies $\sum_z \hat{y}_{z,t} x^M_{z,t} \le \sum_{z \in S_t^{\text{unc}}} \hat{y}_{z,t}$, yielding
+\begin{equation}
+0 \le \hat{J}(x^M) - \hat{J}(x^G) \le \sum_{t=1}^{T-1}\left(\sum_{z \in S_t^{\text{unc}}} \hat{y}_{z,t} - \sum_{z \in S_t^G} \hat{y}_{z,t}\right). \label{eq:app_step1}
+\end{equation}
+
+\textbf{Step 2 (Exact Characterization of Greedy's Hour-$t$ Deficit).}
+Fix $t \ge 1$ and define $A_t = S_t^{\text{unc}} \setminus S_{t-1}^G$ and $R_t = S_{t-1}^G \setminus S_t^{\text{unc}}$. Because $|S_t^{\text{unc}}| = |S_{t-1}^G| = K$, both sets share cardinality $d_t = |A_t| = |R_t|$. By optimality of $S_t^{\text{unc}}$ for unconstrained Top-$K$ at hour $t$:
+\begin{itemize}
+    \item Every zone in $A_t$ has score $\hat{y}_{z,t}$ at least as large as every zone outside $S_{t-1}^G \cup S_t^{\text{unc}}$, so $A_t$ (sorted descending $a_{t,1} \ge \dots \ge a_{t,d_t}$) comprises the top $d_t$ incoming candidates outside $S_{t-1}^G$.
+    \item Every zone in $R_t$ has score $\hat{y}_{z,t}$ at most as large as every zone in $S_{t-1}^G \cap S_t^{\text{unc}}$, so $R_t$ (sorted ascending $r_{t,1} \le \dots \le r_{t,d_t}$) comprises the bottom $d_t$ outgoing candidates inside $S_{t-1}^G$.
+    \item Every paired score satisfies $a_{t,j} \ge r_{t,j}$, making $g_t^{(j)} = a_{t,j} - r_{t,j} \ge 0$ nonincreasing in $j = 1,\dots,d_t$.
+\end{itemize}
+At hour $t$, \texttt{Greedy Cap-$c$} executes the first $m_t \le \min(d_t, c_t^{\text{rem}})$ strictly positive pairs ($a_{t,j} > r_{t,j}$), stopping early only if $a_{t,j} = r_{t,j}$ (in which case $g_t^{(j')} = 0$ for all $j' \ge j$). Therefore,
+\begin{align}
+\sum_{z \in S_t^{\text{unc}}} \hat{y}_{z,t} - \sum_{z \in S_t^G} \hat{y}_{z,t}
+&= \sum_{j=1}^{d_t} g_t^{(j)} - \sum_{j=1}^{m_t} g_t^{(j)}
+= \sum_{j = c_t^{\text{rem}}+1}^{d_t} g_t^{(j)} \nonumber \\
+&\le \max\!\big(0,\, d_t - c_t^{\text{rem}}\big)\cdot g_t^{(c_t^{\text{rem}}+1)}. \label{eq:app_step2}
+\end{align}
+Summing~\eqref{eq:app_step2} over $t = 1,\dots,T{-}1$ and substituting into~\eqref{eq:app_step1} establishes~\eqref{eq:prop1}. $\blacksquare$
 
 \section*{Acknowledgments}
-Pre-registered git tags (\texttt{v4-robustness-protocol-frozen}, \texttt{v5-wp-a2-a3-protocol-frozen}, \texttt{v5-dataset2-confirmatory-frozen}), SHA-256 ledgers, unit tests, and certified solver scripts are archived in the accompanying repository.
+Pre-locked protocol git tags (\texttt{v4-robustness-protocol-frozen}, \texttt{v5-wp-a2-a3-protocol-frozen}, \texttt{v5-dataset2-confirmatory-frozen}), SHA-256 ledgers, unit tests, and certified solver scripts are archived in the accompanying artifact package.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

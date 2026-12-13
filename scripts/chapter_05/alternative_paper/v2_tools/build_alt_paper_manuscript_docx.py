@@ -153,13 +153,19 @@ def _clean_latex(
     text = re.sub(r"\\ref\{([^}]+)\}", _replace_ref, text)
     text = re.sub(r"\\eqref\{([^}]+)\}", lambda m: f"({ref_map.get(m.group(1).strip(), m.group(1).strip())})" if ref_map else f"({m.group(1)})", text)
 
-    for macro in ("texttt", "textbf", "emph", "text", "mathrm", "operatorname"):
+    for macro in ("texttt", "textbf", "emph", "textit", "text", "mathrm", "operatorname"):
         while True:
             idx = text.find(f"\\{macro}{{")
             if idx < 0:
                 break
             inner, end_idx = _extract_braced(text, idx + len(macro) + 1)
             text = text[:idx] + inner + text[end_idx:]
+    while True:
+        idx = text.find(r"\footnote{")
+        if idx < 0:
+            break
+        inner, end_idx = _extract_braced(text, idx + len(r"\footnote"))
+        text = text[:idx] + f" [Note: {inner}]" + text[end_idx:]
 
     for k, v in LATEX_SYMBOLS.items():
         text = text.replace(k, v)
@@ -256,7 +262,7 @@ def _parse_tex(source: Path, bib_path: Path) -> tuple[str, str, list[dict]]:
     table_counter = 0
     while i < len(lines):
         line = lines[i].strip()
-        if not line or line.startswith(("%", r"\label", r"\bibliographystyle", r"\bibliography", r"\end{document}")):
+        if not line or line.startswith(("%", r"\label", r"\bibliographystyle", r"\bibliography", r"\end{document}", r"\appendices")):
             i += 1
             continue
         m_sec = re.match(r"\\section\*?\{", line)
@@ -307,6 +313,15 @@ def _parse_tex(source: Path, bib_path: Path) -> tuple[str, str, list[dict]]:
                 blocks.append({"type": "caption", "text": f"Table {_roman(table_counter)}. {caption}"})
             if rows:
                 blocks.append({"type": "table", "rows": rows})
+            continue
+        if line.startswith(r"\begin{itemize}"):
+            i += 1
+            while i < len(lines) and not lines[i].strip().startswith(r"\end{itemize}"):
+                item = lines[i].strip()
+                if item.startswith(r"\item "):
+                    blocks.append({"type": "bullet", "text": f"• {_clean_latex(item[6:], ref_map=ref_map, cite_order=cite_order)}"})
+                i += 1
+            i += 1
             continue
         if line.startswith(r"\begin{enumerate}"):
             i += 1

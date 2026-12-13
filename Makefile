@@ -1,11 +1,15 @@
 PYTHON ?= .venv/bin/python
 
-.PHONY: help test verify wp-as4 wp-as2 wp-ae2 wp-ae1-ae3 wp-as1 market-all clean
+.PHONY: help test verify regen-tables check-tables build-artifact build-artifact-anon wp-as4 wp-as2 wp-ae2 wp-ae1-ae3 wp-as1 market-all clean
 
 help:
 	@echo "DETOUR Market & Academic Verification Targets:"
-	@echo "  make test         - Run all unit tests (stable_topk, analytics, Ch.3 Zero-Scan, Alt Paper V2-V5)"
-	@echo "  make verify       - Run full repository verification (scripts/verify_all.py)"
+	@echo "  make test                - Run all unit tests (stable_topk, analytics, Ch.3 Zero-Scan, Alt Paper V2-V5)"
+	@echo "  make verify              - Run full repository verification (scripts/verify_all.py)"
+	@echo "  make regen-tables        - Regenerate LaTeX tables in manuscript_src/main.tex from JSON/CSV outputs"
+	@echo "  make check-tables        - Fail if manuscript_src/main.tex tables drift from canonical JSON/CSV outputs"
+	@echo "  make build-artifact      - Build standalone Stable Top-K artifact bundle under dist/"
+	@echo "  make build-artifact-anon - Build anonymized artifact bundle + compact panels under dist/"
 	@echo "  make wp-as4       - Run stable_topk SLA latency & timeout-fallback benchmark"
 	@echo "  make wp-as2       - Run matched-churn Economic Sensitivity analysis (HVFHV + Yellow)"
 	@echo "  make wp-ae2       - Run DuckDB vs Spark cost-aware benchmark comparison"
@@ -25,6 +29,19 @@ test:
 
 verify:
 	$(PYTHON) scripts/verify_all.py
+
+regen-tables:
+	$(PYTHON) scripts/chapter_05/alternative_paper/v5/regen_manuscript_tables.py
+
+check-tables:
+	$(PYTHON) scripts/chapter_05/alternative_paper/v5/regen_manuscript_tables.py --check
+
+build-artifact:
+	$(PYTHON) scripts/chapter_05/alternative_paper/v5/build_artifact_bundle.py --output dist/stable-topk-artifact
+
+build-artifact-anon:
+	$(PYTHON) scripts/chapter_05/alternative_paper/v5/download_data.py --dataset yellow --verify-only --export-panels dist/compact_panels
+	$(PYTHON) scripts/chapter_05/alternative_paper/v5/build_artifact_bundle.py --output dist/stable-topk-artifact-anon --anonymous --panels-dir dist/compact_panels
 
 wp-as4:
 	PYTHONPATH=. $(PYTHON) -m stable_topk.benchmark_sla --output data/market_layer/wp_as4_serving_sla
