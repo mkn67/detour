@@ -201,10 +201,10 @@ def plot_fig3_pareto() -> None:
     # Explicit non-overlapping label offsets in (dx_pts, dy_pts, ha)
     hvf_offsets = {
         "Greedy Cap-1": (6, 4, "left"),
-        "Greedy Cap-2": (-4, -18, "center"),
-        "Greedy Cap-3": (4, -24, "right"),
+        "Greedy Cap-2": (-8, -24, "center"),
+        "Greedy Cap-3": (6, -24, "right"),
         "UAS-Q": (8, -2, "left"),
-        "Fixed-Gain 10": (-8, -26, "right"),
+        "Fixed-Gain 10": (-10, -26, "right"),
         "Hysteresis (Matched)": (-14, -18, "right"),
         "Nominal MILP": (10, 24, "left"),
         r"Pure SAA ($\beta=0$)": (-2, 24, "center"),
@@ -214,11 +214,11 @@ def plot_fig3_pareto() -> None:
     }
     yel_offsets = {
         "Greedy Cap-1": (6, 4, "left"),
-        "Greedy Cap-2": (-6, -18, "center"),
+        "Greedy Cap-2": (-6, -24, "center"),
         "Greedy Cap-3": (6, -24, "right"),
         "Hysteresis (Matched)": (-14, -18, "right"),
         "Nominal MILP": (10, 22, "left"),
-        r"Pure SAA ($\beta=0$)": (0, -24, "center"),
+        r"Pure SAA ($\beta=0$)": (0, -20, "center"),
         r"Pure Diag $L_1$ ($\beta=1$)": (-12, 16, "right"),
         "ConstCost MILP": (-12, -22, "right"),
         "Swap-Risk MILP": (-2, 34, "center"),
@@ -248,7 +248,7 @@ def plot_fig3_pareto() -> None:
                 fontsize=5.3,
                 color="#1a202c",
                 zorder=4,
-                bbox={"facecolor": "white", "alpha": 0.78, "edgecolor": "none", "pad": 0.35},
+                bbox={"facecolor": "white", "alpha": 0.72, "edgecolor": "none", "pad": 0.2},
                 arrowprops={"arrowstyle": "-", "color": "#a0aec0", "lw": 0.6, "shrinkA": 0, "shrinkB": 2},
             )
         ax.set_xlim(18.5, 44.5)
@@ -257,7 +257,6 @@ def plot_fig3_pareto() -> None:
         ax.set_title(title, fontsize=8.8)
         ax.grid(True, linestyle=":", alpha=0.5)
     axes[0].set_ylabel("Pooled Realized Coverage (%)", fontsize=8)
-    fig.suptitle("Three-Axis Stability–Coverage–NegGain Comparison (Labels Show Neg-Gain % Across 23 Transitions)", fontsize=9, y=1.01)
     plt.tight_layout()
     _save_both(fig, "fig3_pareto_frontier")
 

@@ -447,7 +447,7 @@ def build_swaprisk_table() -> str:
             *rows_tex,
             r"\bottomrule",
             r"\end{tabular}",
-            r"\par\smallskip\raggedright\footnotesize\textit{Note:} Neg.\% uses all $23$ hourly transitions/day ($2,116$ total). Calibration ratios on HVFHV / Yellow: Pure SAA $0.725/0.591$, Pure Diag $L_1$ $2.812/2.981$, \texttt{Swap-Risk} $1.313/1.232$. Dashes (`--') mark legacy V3/D2 HVFHV-only heuristics omitted from the locked V5 Yellow Taxi protocol.",
+            r"\par\smallskip\raggedright\footnotesize\textit{Note:} Neg.\% uses all $23$ hourly transitions/day ($2,116$ total). Calibration ratios on HVFHV / Yellow: Pure SAA $0.725/0.591$, Pure Diag $L_1$ $2.812/2.981$, \texttt{Swap-Risk} $1.313/1.232$. Dashes (--) mark legacy V3/D2 HVFHV-only heuristics omitted from the locked V5 Yellow Taxi protocol.",
             r"\end{table*}",
             SWAPRISK_END,
         ]
