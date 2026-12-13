@@ -172,7 +172,7 @@ def run_economic_sensitivity(output_dir: Path, *, max_workers: int = 6) -> dict[
     # 1. HVFHV Dev + D2
     hvfhv_daily = load_complete_daily_panel(HVFHV_PANEL_PATH)
     hvfhv_res = build_f2_residual_history(hvfhv_daily)
-    dev_dates, dev_f2 = load_cached_f2("dev")
+    _, dev_f2 = load_cached_f2("dev")
     d2_dates, d2_f2 = load_cached_f2("d2")
 
     # Swap-Risk Dev mean churn from V5 summary is ~29.33; calibrate Hysteresis tau on HVFHV Dev only

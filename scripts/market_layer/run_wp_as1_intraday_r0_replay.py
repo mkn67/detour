@@ -215,7 +215,7 @@ def run_replay(output_dir: Path, *, workers: int = 8) -> dict[str, Any]:
     idx, y_mat, feats = build_hourly_feature_tensor(PANEL_PATH)
     daily_panel = load_complete_daily_panel(PANEL_PATH)
     f2_res_map = build_f2_residual_history(daily_panel)
-    dev_dates, dev_f2 = load_cached_f2("dev")
+    _, dev_f2 = load_cached_f2("dev")
     d2_dates, d2_f2 = load_cached_f2("d2")
 
     # Stage 1 model (trained Jan 29 - Apr 30) to generate out-of-sample Dev forecasts & residuals (May-Jun)
