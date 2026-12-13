@@ -12,11 +12,11 @@
 - **Common Denominator:** `59,409,097` observed HVFHV pickups (`24h × 263` NYC Taxi Zones/day).
 - **Schedule Commitment & Certificates:** Schedules committed and hashed prior to label access (`schedule_commitment.json`); `92/92` constrained hindsight-oracle solves (`O2`) and `92/92` Nominal MILP solves independently certified (`mip_gap <= 1e-8`, `|val - bound| <= 1e-8`).
 - **Locked Primary Result:**
-  - `Nominal MILP`: **14.0587%** pooled coverage (`8,352,131` pickups)
-  - `Greedy Cap-2`: **14.0363%** pooled coverage (`8,338,817` pickups)
+  - `Nominal MILP`: **14.0587%** pooled coverage (`8,352,147` pickups)
+  - `Greedy Cap-2`: **14.0363%** pooled coverage (`8,338,833` pickups)
   - `UAS-Q`: **13.9469%** pooled coverage
   - `Fixed-Gain 10`: **14.0355%** pooled coverage
-  - **Paired Contrast (`Nominal MILP − Greedy Cap-2`):** **`+0.02241 pp`** (`+13,314` observed pickup records over 92 days $\approx +144.7$/day), closing **`5.03%`** of the constrained `Greedy Cap-2 → Oracle O2` coverage gap (`14.4817%` oracle pooled coverage).
+  - **Paired Contrast (`Nominal MILP − Greedy Cap-2`):** **`+0.02241 pp`** (`+13,314` observed pickup records over 92 days $\approx +144.7$/day), closing **`5.03%`** of the constrained `Greedy Cap-2 → Oracle O2` coverage gap (`14.4821%` oracle pooled coverage).
 - **Interpretation Boundary:** Presented strictly as a **pre-locked descriptive evaluation** (`Stage D2`), not confirmatory statistical superiority.
 
 ---

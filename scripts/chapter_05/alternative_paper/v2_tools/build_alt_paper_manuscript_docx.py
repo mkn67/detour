@@ -314,6 +314,26 @@ def _parse_tex(source: Path, bib_path: Path) -> tuple[str, str, list[dict]]:
             if rows:
                 blocks.append({"type": "table", "rows": rows})
             continue
+        if line.startswith(r"\begin{figure}"):
+            fig_lines = []
+            i += 1
+            while i < len(lines) and not lines[i].strip().startswith(r"\end{figure}"):
+                fig_lines.append(lines[i].strip())
+                i += 1
+            i += 1
+            fig_raw = "\n".join(fig_lines)
+            img_m = re.search(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", fig_raw)
+            cap_idx = fig_raw.find(r"\caption{")
+            caption = ""
+            if cap_idx >= 0:
+                cap_raw, _ = _extract_braced(fig_raw, cap_idx + len(r"\caption"))
+                caption = _clean_latex(cap_raw, ref_map=ref_map, cite_order=cite_order)
+            if img_m:
+                img_rel = img_m.group(1)
+                img_path = (source.parent / img_rel).with_suffix(".png")
+                if img_path.is_file():
+                    blocks.append({"type": "figure", "path": str(img_path), "caption": caption})
+            continue
         if line.startswith(r"\begin{itemize}"):
             i += 1
             while i < len(lines) and not lines[i].strip().startswith(r"\end{itemize}"):
@@ -420,6 +440,16 @@ def build_manuscript_docx(output_path: Path) -> Path:
             run = p.add_run(b["text"])
             run.bold = True
             run.font.size = Pt(9.5)
+        elif kind == "figure":
+            p_img = doc.add_paragraph()
+            p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p_img.add_run().add_picture(b["path"], width=Cm(16.0))
+            if b.get("caption"):
+                p_cap = doc.add_paragraph()
+                p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                rc = p_cap.add_run(b["caption"])
+                rc.italic = True
+                rc.font.size = Pt(9.0)
         elif kind == "equation":
             p = doc.add_paragraph()
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER

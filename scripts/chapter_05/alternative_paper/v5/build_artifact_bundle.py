@@ -157,6 +157,10 @@ def build_bundle(
         PUBLICATION_DIR / "reproducibility_package/Dockerfile.artifact",
         output_dir / "Dockerfile.artifact",
     )
+    shutil.copy2(
+        PUBLICATION_DIR / "reproducibility_package/LICENSE",
+        output_dir / "LICENSE",
+    )
 
     # 2. Decision / V3 / V4 / V5 scripts
     scripts_dst = output_dir / "scripts/chapter_05/alternative_paper"

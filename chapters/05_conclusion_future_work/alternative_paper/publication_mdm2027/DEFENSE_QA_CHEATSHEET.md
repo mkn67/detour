@@ -59,3 +59,22 @@ Tài liệu đối chiếu nhanh mọi câu hỏi phản biện về **tham số
 
 - **Tái sử dụng trực tiếp (Vertical Reuse):** Dùng chung tầng dữ liệu sạch `Silver` (`data/silver/fhvhv_2026_XX_clean.parquet`), bộ 263 Taxi Zones, múi giờ `America/New_York`, và kiểm toán đối soát DuckDB (`0` sai lệch đếm).
 - **Tách biệt đóng góp:** Thesis mẹ giải bài toán hệ thống dữ liệu lớn (Spark skew `ND2/ND3/ND4`, Zero-Scan Cost Advisor, mô tả mật độ Manhattan); bản con giải bài toán tối ưu ra quyết định hạ nguồn (Stable Top-$K$ MILP, Proposition 1, Estimand Bias, Swap-Risk).
+
+---
+
+## 7. C2 Ablation: Shrinkage Swap-Risk khác gì chi phí đổi hằng số ($\gamma$ mỗi swap) hay Pure SAA / Pure Diagonal?
+
+Chạy thực nghiệm post-hoc `WP-A6` ([run_wp_a6_c2_ablation.py](../../../../scripts/chapter_05/alternative_paper/v5/run_wp_a6_c2_ablation.py)) giữ nguyên $\lambda=0.5, M=28$ từ HVFHV Dev (hoặc tối ưu $\gamma^* = 15.0$ khớp churn trên Dev cho `ConstCost_MILP`, không chạm test D2/Yellow):
+- **`Pure SAA` ($\beta=0, M=28$):** Giữ được coverage (`14.0609%` HVFHV, `37.7948%` Yellow), nhưng bị *optimizer's curse* nặng — `CalRatio` sụp xuống **`0.725`** (HVFHV) và **`0.591`** (Yellow), còn churn chỉ giảm nhẹ (`32.16` / `32.97`) và `neg-gain` cao (`21.83%` / `21.41%`).
+- **`ConstCost_MILP` ($\gamma^*=15.0$, khớp churn trên Dev):** Đặt chi phí đồng nhất cho mọi zone giúp giảm churn tương đương (`27.90` / `26.64`), nhưng không phân biệt được zone biến động cao/thấp theo dữ liệu lịch sử $\Rightarrow$ giữ **`neg-gain` cao hơn `Swap-Risk`** trên cả HVFHV (`21.79%` vs **`19.42%`**) lẫn Yellow (`18.19%` vs **`17.96%`**) dù coverage thấp hơn hoặc tương đương.
+- **`Pure Diag L1` ($\lambda=0.25, \beta=1.0$):** Cho churn thấp nhất nhưng phạt bảo thủ quá mức (`CalRatio = 2.812–2.981`) và thua coverage trên Yellow (`37.7862%` vs `37.7940%`).
+- **Kết luận:** Cần cả **hai thành phần** (hiệp biến đồng thời qua các ngày $M$ + sàn $L_1$ $\beta=0.25$) mới vừa cân chỉnh được rủi ro (`CalRatio = 1.232–1.313`) vừa hạ đồng thời churn và `neg-gain` trên cùng coverage.
+
+---
+
+## 8. Bốn câu hỏi khó thường gặp khi phản biện (N1, N6, C5, B1)
+
+1. **Proposition 1 (`N1`) có phải định lý sâu sắc không?** Thành thật khi trả lời: Không nên thổi phồng. Giá trị vế phải chặt của Proposition 1 bằng **đúng `0.0` sai khác** (trên toàn bộ 276 lượt kiểm định) so với khoảng hở thư giãn không ràng buộc $\hat{J}(x^{\text{unc}}) - \hat{J}(x^G)$ — giá trị của Proposition 1 là **công cụ chẩn đoán giải thích trực giác** (phân rã theo giờ nghẽn cổ chai $\max(0, d_t - c_t^{\text{rem}})$ để giải thích bước nhảy `10×` từ `Cap=1 → 2` và bẫy cạn ngân sách `Estimand 1`).
+2. **Ngưỡng `H1–H3` của Yellow Taxi (`N6`) khóa lúc nào và kiểm định ra sao?** Được thêm vào file `protocol_dataset2_yellow_confirmatory.json` sau khi đã hoàn tất chạy HVFHV `WP-A3` (cách `~43 giây` trước tag `v5-dataset2-confirmatory-frozen`) nhưng **trước khi tải dữ liệu Yellow Taxi**. Ba giả thuyết được kiểm định đồng thời theo phép giao (**conjunctive intersection-union test**: cả 3 phải cùng PASS nên tỷ lệ dương tính giả Family-Wise không phình quá từng phép thử đơn lẻ): `H1` (`Swap-Risk − Greedy ≥ +0.050 pp` trên pooled coverage & $\ge 10/13$ khối tuần, kết quả `+0.1556 pp`, `13/13`), `H2` (churn $\le 0.90 \times$ Greedy, kết quả `0.778×`), `H3` (`neg-gain ≤ Nominal − 2.0 pp`, kết quả `-7.42 pp`).
+3. **Độ tập trung theo zone (`C5`) trên cả 2 dataset ra sao?** Trên HVFHV D2, riêng Zone `61` đóng góp `+6,250 / +13,314` (`46.9%` net gain `Nominal − Greedy`). Trên Yellow Taxi, Zone `142` đóng góp `48.2%` (`+8,189 / +16,999`) của `Nominal − Greedy` và Zone `170` đóng góp `59.2%` (`+9,881 / +16,683`) của `Swap-Risk − Greedy` (trong khi Zone `48` âm `-10,592`). Điều này chứng minh hiệu ứng tuyệt đối nhỏ thường dồn vào vài zone biên tranh chấp — được nêu thẳng trong Threats to Validity.
+4. **Định nghĩa nhất quán `negative-gain swap` (`B1`):** Trong giờ chuyển tiếp $t \ge 1$, so sánh **trên cùng giờ $t$** tổng pickup thực tế của tập zone đi vào $\mathcal{I}_t$ với tập zone rời đi $\mathcal{O}_t$: một bước chuyển tiếp được tính là `neg-gain` khi $\sum_{z \in \mathcal{I}_t} y_{z,t} < \sum_{z \in \mathcal{O}_t} y_{z,t}$. Mẫu số chính toàn bài là **tổng 23 bước chuyển tiếp/ngày** ($92 \times 23 = 2,116$ transitions), kèm mẫu số phụ **có điều kiện trên giờ có swap** ($|\mathcal{I}_t| > 0$).
