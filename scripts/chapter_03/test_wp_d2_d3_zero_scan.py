@@ -21,6 +21,12 @@ if str(CH3_DIR) not in sys.path:
     sys.path.insert(0, str(CH3_DIR))
 
 from fit_wp_d3_breakeven_cost_model import fit_ols, parse_cell_features
+from fit_wp_d3_network_aware import (
+    broadcast_network_seconds,
+    network_seconds,
+    smj_network_seconds,
+    torrent_broadcast_fanout_factor,
+)
 from zero_scan_metadata_advisor import decide_zero_scan, zero_scan_profile
 
 
@@ -87,6 +93,20 @@ class Chapter03ZeroScanTests(unittest.TestCase):
         self.assertAlmostEqual(fit["r_squared"], 1.0, places=9)
         self.assertAlmostEqual(fit["mae_seconds"], 0.0, places=9)
         self.assertEqual(fit["n_points"], 3)
+
+    def test_wp_d3_network_aware_formulas(self):
+        self.assertAlmostEqual(network_seconds(1_000_000_000, 1.0), 8.0)
+        self.assertAlmostEqual(
+            smj_network_seconds(100.0, 10.0, parallelism=4, bandwidth_gbps=1.0),
+            0.00000023,
+        )
+        self.assertAlmostEqual(
+            broadcast_network_seconds(100.0, parallelism=4, bandwidth_gbps=1.0),
+            0.0000012,
+        )
+        self.assertAlmostEqual(torrent_broadcast_fanout_factor(4), 1.5)
+        with self.assertRaises(ValueError):
+            network_seconds(-1.0, 1.0)
 
     def test_urlopen_bypasses_http_proxy(self):
         try:

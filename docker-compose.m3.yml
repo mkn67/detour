@@ -1,0 +1,18 @@
+version: "3.8"
+
+services:
+  spark-worker-1:
+    environment:
+      SPARK_LOCAL_DIRS: /var/tmp/detour-m3/spark-local
+    volumes:
+      - ./data/benchmarks/phase_c/wp_m3_out_of_core/local:/var/tmp/detour-m3:z
+
+  spark-worker-2:
+    environment:
+      SPARK_LOCAL_DIRS: /var/tmp/detour-m3/spark-local
+    volumes:
+      - ./data/benchmarks/phase_c/wp_m3_out_of_core/local:/var/tmp/detour-m3:z
+
+  spark-driver:
+    volumes:
+      - ./data/benchmarks/phase_c/wp_m3_out_of_core/local:/var/tmp/detour-m3:z

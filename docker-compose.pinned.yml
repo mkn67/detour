@@ -1,0 +1,17 @@
+version: "3.8"
+
+services:
+  spark-worker-1:
+    cpuset: "0,1,2,3"
+
+  spark-worker-2:
+    cpuset: "4,5,6,7"
+
+  spark-master:
+    cpuset: "8,9"
+
+  spark-driver:
+    cpuset: "10,11"
+
+  airflow-standalone:
+    cpuset: "12,13"
