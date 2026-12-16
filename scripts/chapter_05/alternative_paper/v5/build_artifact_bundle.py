@@ -104,7 +104,7 @@ docker run --rm stable-topk-artifact
 def _ignore_junk(_src: str, names: list[str]) -> list[str]:
     ignored = []
     for n in names:
-        if n in ("__pycache__", ".pytest_cache", ".DS_Store") or n.endswith((".pyc", ".pyo")):
+        if n in ("__pycache__", ".pytest_cache", ".DS_Store", "diagnostics") or n.endswith((".pyc", ".pyo")):
             ignored.append(n)
     return ignored
 
@@ -195,11 +195,12 @@ def build_bundle(
     if panels_dir is not None:
         _copy_tree(panels_dir, output_dir / "compact_panels")
 
-    # In anonymous mode, omit the bundler itself and scrub any accidental repo-root / author mentions in docs
+    # In anonymous mode, omit the bundler and DOCX builder and scrub any accidental repo-root / author mentions in docs
     if anonymous:
-        bundler_copy = scripts_dst / "v5/build_artifact_bundle.py"
-        if bundler_copy.is_file():
-            bundler_copy.unlink()
+        for extra_tool in ("v5/build_artifact_bundle.py", "v5/build_alt_paper_manuscript_docx.py"):
+            tool_copy = scripts_dst / extra_tool
+            if tool_copy.is_file():
+                tool_copy.unlink()
         for md_file in output_dir.rglob("*.md"):
             txt = md_file.read_text(encoding="utf-8")
             cleaned = re.sub(r"/home/kedora/[^\s)`\"']+", "<REPO_ROOT>", txt)

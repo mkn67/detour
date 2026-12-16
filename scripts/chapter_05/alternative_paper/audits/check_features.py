@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 
 ALT_DIR = Path(__file__).resolve().parents[1]
-for p in (ALT_DIR, ALT_DIR / 'v2_tools'):
+for p in (ALT_DIR, ALT_DIR / 'legacy_v2'):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 

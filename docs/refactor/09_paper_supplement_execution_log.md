@@ -54,7 +54,7 @@ Pilot `supplement_pilot_20261125_OQ8HCM` đã chạy từ Fedora terminal trên 
 
 ## Confirmation ablation đã hoàn tất
 
-[`run_phase_c_supplement_ablation.py`](../../scripts/chapter_03/run_phase_c_supplement_ablation.py) cài đặt sáu nhánh A/A0/B/C/D/E theo ma trận trong plan. [`run_phase_c_supplement_confirmation.sh`](../../scripts/chapter_03/run_phase_c_supplement_confirmation.sh) khóa hai workload và chạy 8 block mỗi workload: strong-large v3 (2M fact rows; năm AQE plans trước đó coalescing-only) và pilot strong 10M (skew split đã xác nhận). Hai workload dùng chung dimension lớn 5.000.256 hàng. Do quy mô fact khác nhau, các contrast được diễn giải riêng trong từng workload, không gộp thành so sánh trực tiếp giữa workload.
+[`run_phase_c_supplement_ablation.py`](../../scripts/chapter_03/phase_c/run_phase_c_supplement_ablation.py) cài đặt sáu nhánh A/A0/B/C/D/E theo ma trận trong plan. [`run_phase_c_supplement_confirmation.sh`](../../scripts/chapter_03/phase_c/run_phase_c_supplement_confirmation.sh) khóa hai workload và chạy 8 block mỗi workload: strong-large v3 (2M fact rows; năm AQE plans trước đó coalescing-only) và pilot strong 10M (skew split đã xác nhận). Hai workload dùng chung dimension lớn 5.000.256 hàng. Do quy mô fact khác nhau, các contrast được diễn giải riêng trong từng workload, không gộp thành so sánh trực tiếp giữa workload.
 
 Confirmation đã chạy trên Fedora Standalone. Có đủ 96/96 dòng đo, 8 block trong mỗi nhóm workload/nhánh, 96/96 collector OK và 96 final plans. DuckDB PASS cho 12 phép kiểm tra chạy lại theo workload và phương án; trạng thái này được chép lên 96 dòng đo, không kiểm chứng riêng mỗi lượt đo. Cả hai workload giữ Sort-Merge Join, không có broadcast. Workload 2M có 8/8 final plans coalescing-only ở B/C/E và 0/8 skew split. Workload 10M có 8/8 skew split ở C; B và E đều coalescing-only. Runner tạo `runs.partial.csv` theo block cùng `runs.csv`, `summary.csv`, `duckdb_audit.csv`, `progress.json` và plans trong `data/benchmarks/phase_c/supplement_pilot_20261125_OQ8HCM/results/phase_c_supplement_confirmation_20261125T142141Z/`.
 
@@ -90,8 +90,8 @@ Phân tích có thể tái tạo bằng [`analyze_phase_c_supplement_confirmatio
 - Kiểm toán bằng chứng: [`02_evidence_audit.md`](02_evidence_audit.md)
 - Audit confirmation, stage và giới hạn: [`10_confirmation_evidence_audit.md`](10_confirmation_evidence_audit.md)
 - Audit stage theo SQL execution: [`audit_supplement_stage_events.py`](../../scripts/chapter_03/supplement_audit/audit_supplement_stage_events.py)
-- Script audit plan: [`audit_phase_c_aqe_plans.py`](../../scripts/chapter_03/audit_phase_c_aqe_plans.py)
-- Script pilot: [`run_phase_c_supplement_pilot.sh`](../../scripts/chapter_03/run_phase_c_supplement_pilot.sh)
+- Script audit plan: [`audit_phase_c_aqe_plans.py`](../../scripts/chapter_03/phase_c/audit_phase_c_aqe_plans.py)
+- Script pilot: [`run_phase_c_supplement_pilot.sh`](../../scripts/chapter_03/phase_c/run_phase_c_supplement_pilot.sh)
 - Bảng audit 85 plan: [`phase_c_aqe_final_plan_audit.csv`](evidence/phase_c_aqe_final_plan_audit.csv)
 - Final plans: `data/benchmarks/phase_c/synthetic_grid_v3_20261123/`, `data/benchmarks/phase_c/sensitivity_v3_20261123/` và `data/benchmarks/phase_c/s3_10block_20261123/retry_1500m/`
 

@@ -18,7 +18,7 @@
 - ND2/ND3: `scripts/chapter_03/benchmark_engine.py`, `scripts/chapter_03/run_benchmark_nd2.py`, `scripts/chapter_03/run_benchmark_nd3.py`.
 - Scaling: `scripts/chapter_03/run_monthly_scaling_benchmarks.sh`, `scripts/chapter_03/aggregate_scaling_benchmarks.py`, `scripts/chapter_03/build_monthly_od_matrix.py`.
 - Hình 3.4 quy mô Raw theo tháng: notebook `notebooks/chapter_03/04_chapter3_artifact_checks.ipynb`, mục Hình 3.4.
-- Spatial/Kepler: `scripts/chapter_03/build_spatial_gold.py`, `scripts/chapter_03/build_kepler_spatial_artifact.py`.
+- Spatial/Kepler: `scripts/chapter_03/spatial_and_viz/build_spatial_gold.py`, `scripts/chapter_03/spatial_and_viz/build_kepler_spatial_artifact.py`.
 - Phân tích ổn định hotspot theo giờ: `scripts/chapter_03/analysis/analyze_hotspot_hourly_stability.py`.
 - Notebook: `notebooks/chapter_03/02_benchmark_aggregation_salting.ipynb`, `notebooks/chapter_03/03_benchmark_join_skew.ipynb`, `notebooks/chapter_03/04_chapter3_artifact_checks.ipynb`.
 

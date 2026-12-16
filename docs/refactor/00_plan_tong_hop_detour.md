@@ -232,7 +232,7 @@ Phạm vi là ND3 trên Spark 3.5.9. Bản IS405 đã có kết quả quan sát 
 
 Chứng cứ hiện có giúp chọn thí nghiệm tiếp theo. Trên 12 ô synthetic v3, nhánh AQE có median thấp nhất và cả 60 final plan có coalescing. Lưới chưa ghi nhận skew split. Trên NYC S3, phân tích hậu nghiệm của 10 block cho tỷ số thời gian ghép cặp Salting/AQE khoảng 1,160, KTC bootstrap 95% [1,121; 1,187]. Ở ô synthetic `strong_large`, bảng chiều có 5.000.256 hàng nhưng Salting chỉ nhân thêm 91 hàng. Các kết quả này là mốc tham chiếu theo workload, cấu hình và phạm vi đo đã có.
 
-Nguồn: [Chương 4](../../chapters/04_results_tradeoffs/manuscript/chapter4_results.md), [kiểm toán bằng chứng](02_evidence_audit.md), [lưới v3](evidence/cell_results.csv), [bộ sinh synthetic v3](../../scripts/chapter_03/generate_phase_c_synthetic.py).
+Nguồn: [Chương 4](../../chapters/04_results_tradeoffs/manuscript/chapter4_results.md), [kiểm toán bằng chứng](02_evidence_audit.md), [lưới v3](evidence/cell_results.csv), [bộ sinh synthetic v3](../../scripts/chapter_03/phase_c/generate_phase_c_synthetic.py).
 
 ## 2. Công việc theo thứ tự
 
@@ -285,7 +285,7 @@ Nguồn cấu hình và điều kiện Spark: [Spark 3.5.9 — SQL Performance T
 | File hoặc đường dẫn | Loại | Thay đổi dự kiến |
 | --- | --- | --- |
 | [`benchmark_engine.py`](../../scripts/chapter_03/benchmark_engine.py) và [`run_benchmark_nd3.py`](../../scripts/chapter_03/run_benchmark_nd3.py) | CODE | Thêm chế độ riêng cho ma trận ablation, set tường minh cờ theo nhánh, log cấu hình hiệu lực. Hành vi mặc định của các lệnh cũ tiếp tục phục vụ benchmark IS405. |
-| [`generate_phase_c_synthetic.py`](../../scripts/chapter_03/generate_phase_c_synthetic.py) | CODE | Mở rộng bộ sinh cho workload kiểm chứng split và can thiệp số hàng chiều được salt. Ghi bộ dữ liệu mới theo manifest riêng có checksum và thông số sinh. |
+| [`generate_phase_c_synthetic.py`](../../scripts/chapter_03/phase_c/generate_phase_c_synthetic.py) | CODE | Mở rộng bộ sinh cho workload kiểm chứng split và can thiệp số hàng chiều được salt. Ghi bộ dữ liệu mới theo manifest riêng có checksum và thông số sinh. |
 | [`analyze_phase_c_paired.py`](../../scripts/chapter_03/analysis/analyze_phase_c_paired.py) | CODE + AUDIT | Tái sử dụng phân tích ghép cặp cho bộ contrast mới. Kiểm tra alignment theo block, phạm vi stage, plan và cấu hình trước khi xuất bảng. |
 | `data/benchmarks/phase_c/` | AUDIT | Lưu thư mục mới theo phiên với protocol version, seed, raw CSV, final plans, Event Logs hoặc đường dẫn truy nguyên và DuckDB audit. |
 | [Sổ thực nghiệm](01_experiment_registry.md), [kiểm toán](02_evidence_audit.md), [dàn ý paper](07_paper_outline.md) | DOC | Chỉ cập nhật số liệu sau nghiệm thu phiên xác nhận. Gắn từng claim với contrast và workload. Bản Word/PDF IS405 đã phát hành tiếp tục là mốc của đợt consolidation. |

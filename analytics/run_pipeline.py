@@ -33,8 +33,8 @@ def build_spatial_zones_table(
     """Reuse EPSG:32618 shapefile area and approx 60th St classification from Ch.3."""
     import geopandas as gpd
 
-    if str(REPO_ROOT / "scripts/chapter_03") not in sys.path:
-        sys.path.insert(0, str(REPO_ROOT / "scripts/chapter_03"))
+    if str(REPO_ROOT / "scripts/chapter_03/spatial_and_viz") not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT / "scripts/chapter_03/spatial_and_viz"))
     from build_spatial_gold import classify_zones, validate_boundary_assignments
 
     shp = shapefile_path or (REPO_ROOT / "data/zones/shp/taxi_zones.shp")

@@ -6,7 +6,7 @@ Chạy lệnh từ project root. Thư mục `chapter_01`–`chapter_04` khớp t
 |---|---|---|
 | `chapter_01/` | Khảo sát sơ bộ dữ liệu | `01_explore_and_hotspot.py` (script cũ; không phải nguồn hotspot benchmark chính thức) |
 | `chapter_02/` | Làm sạch, Silver, audit, boundary và hình Chương 2 | `02_preprocess_and_audit.py` |
-| `chapter_03/` | ND2/ND3, benchmark nhiều tháng độc lập, Phase C Track 1 (`v4`), `Zero-Scan` (`WP-D2`/`WP-D3`), OD, spatial Gold/Kepler | `run_benchmark_nd2.py`, `run_benchmark_nd3.py`, `zero_scan_metadata_advisor.py` |
+| `chapter_03/` | Lõi ND2/ND3 (`benchmark_engine.py`, `run_benchmark_nd2/3.py`) cùng các thư mục con `phase_c/`, `track1_v4/`, `v5_zero_scan/`, `spatial_and_viz/`, `analysis/`, `supplement_audit/`, `tests/` | `run_benchmark_nd2.py`, `run_benchmark_nd3.py`, `v5_zero_scan/zero_scan_metadata_advisor.py` |
 | `chapter_04/` | Tính lại bảng kết quả/correctness và vẽ hình benchmark tháng 01 cho Chương 4 | `build_chapter4_evidence.py`, `build_chapter4_figures.py` |
 | `chapter_05/` | Công cụ ND5 Kepler (`build_nd5_explorer.py`) và toàn bộ mã Alt Paper V2–V5 (`alternative_paper/`) | `alternative_paper/README.md` |
 | `market_layer/` | Lớp mở rộng thị trường: `WP-AE2` (DuckDB vs Spark), `WP-AS2` (Economic Sensitivity matched-churn), `WP-AS1` (`R0` offline replay); kết hợp cùng `analytics/` & `stable_topk/` | `run_wp_ae2_duckdb_vs_spark.py`, `run_wp_as2_economic_sensitivity.py`, `run_wp_as1_intraday_r0_replay.py` |
@@ -33,8 +33,8 @@ Ví dụ: `python scripts/chapter_02/02_preprocess_and_audit.py`.
 - Engine dùng chung: `chapter_03/benchmark_engine.py`.
 - Scaling tháng độc lập: `chapter_03/run_monthly_scaling_benchmarks.sh`.
 - Hình quy mô input Raw theo tháng: ô Hình 3.4 trong `notebooks/chapter_03/04_chapter3_artifact_checks.ipynb`.
-- Spatial Gold và Kepler: `chapter_03/build_spatial_gold.py`, `chapter_03/build_kepler_spatial_artifact.py`.
-- Tạo/kiểm tra notebook và Zero-Scan (`WP-D2/D3`): `chapter_03/generate_notebooks.py`, `chapter_03/test_notebook_execution.py --all`, `chapter_03/test_wp_d2_d3_zero_scan.py`.
+- Spatial Gold và Kepler: `chapter_03/spatial_and_viz/build_spatial_gold.py`, `chapter_03/spatial_and_viz/build_kepler_spatial_artifact.py`.
+- Tạo/kiểm tra notebook và Zero-Scan (`WP-D2/D3`): `chapter_03/spatial_and_viz/generate_notebooks.py`, `chapter_03/spatial_and_viz/test_notebook_execution.py --all`, `chapter_03/tests/test_wp_d2_d3_zero_scan.py`.
 
 Ví dụ chạy thử:
 

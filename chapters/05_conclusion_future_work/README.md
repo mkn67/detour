@@ -6,7 +6,7 @@
 
 ## Alternative Paper: điểm bắt đầu
 
-[Notebook workflow](../../notebooks/chapter_05/01_alternative_paper_workflow.ipynb) hiển thị các kết quả V2 và diagnostic V3 đã lưu. [Hướng dẫn script](../../scripts/chapter_05/alternative_paper/README.md) mô tả ranh giới giữa các module khóa SHA-256 ở gốc, `audits/`, `v2_tools/`, `v3/`, `v4/` và `v5/`.
+[Notebook workflow](../../notebooks/chapter_05/01_alternative_paper_workflow.ipynb) hiển thị các kết quả V2 và diagnostic V3 đã lưu. [Hướng dẫn script](../../scripts/chapter_05/alternative_paper/README.md) mô tả ranh giới giữa các module khóa SHA-256 ở gốc, `audits/`, `v3/` (`v3/diagnostics/`), `v4/`, `v5/` và lưu trữ `legacy_v2/`.
 
 ## Tạo lại bản đồ và bảng xếp hạng
 

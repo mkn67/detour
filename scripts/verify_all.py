@@ -172,7 +172,7 @@ def main(argv: list[str] | None = None) -> int:
             "Ch.3 Track1 Event Audit (held_out)",
             [
                 PY,
-                "scripts/chapter_03/audit_track1_spark_events.py",
+                "scripts/chapter_03/track1_v4/audit_track1_spark_events.py",
                 "--run-root",
                 "data/benchmarks/phase_c/track1_v4_20261204T073741Z",
                 "--split",
@@ -204,7 +204,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.with_spark:
         checks.append(
-            ("Ch.3 Live Spark Notebooks 02+03", [PY, "scripts/chapter_03/test_notebook_execution.py", "--all"], None)
+            ("Ch.3 Live Spark Notebooks 02+03", [PY, "scripts/chapter_03/spatial_and_viz/test_notebook_execution.py", "--all"], None)
         )
 
     all_ok = True

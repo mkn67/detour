@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
-for path in (HERE, HERE / 'v2_tools'):
+for path in (HERE, HERE / 'legacy_v2'):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 

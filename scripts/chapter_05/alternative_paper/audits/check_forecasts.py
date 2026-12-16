@@ -4,9 +4,9 @@ import sys
 import numpy as np
 import pandas as pd
 
-V2_TOOLS = Path(__file__).resolve().parents[1] / 'v2_tools'
-if str(V2_TOOLS) not in sys.path:
-    sys.path.insert(0, str(V2_TOOLS))
+LEGACY_V2 = Path(__file__).resolve().parents[1] / 'legacy_v2'
+if str(LEGACY_V2) not in sys.path:
+    sys.path.insert(0, str(LEGACY_V2))
 
 from seasonal_forecasts import forecast_day
 
