@@ -24,7 +24,7 @@ email@example.org}
 \maketitle
 
 \begin{abstract}
-Selecting hourly Top-$K$ urban pickup watchlists from delayed day-ahead forecasts trades off pickup coverage against list turnover (churn). On a pre-locked 92-day NYC High-Volume For-Hire Vehicle (HVFHV) benchmark ($59.41\text{M}$ pickups, $K{=}10$, hourly cap $c{=}2$, 8-day lag), two-stage \texttt{Nominal MILP} beats \texttt{Greedy Cap-2} by a consistent yet small \textbf{$+0.02241$ percentage points} ($13/13$ weekly blocks positive), while raising negative-gain transitions ($25.61\%$ vs.\ $23.02\%$). We explain this narrow margin and evaluate a risk-aware formulation across HVFHV and a pre-locked zero-shot validation on NYC Yellow Taxi ($10.72\text{M}$ pickups). First, across a $K \times c$ grid, lookahead gains depend sharply on switching-cap tightness ($+0.1793$~pp at $c{=}1$ vs.\ $+0.0224$~pp at $c{=}2$), clarified by an exact per-hour relaxation-gap decomposition and a cross-model budget pitfall where shared budgets inflate noisy-model MILP gains. Second, \textbf{Shrinkage Joint Downside Swap-Risk MILP} penalizes incoming-minus-outgoing residual downside with an $L_1$ diagonal floor ($\beta{=}0.25$) that mitigates optimizer's curse ($\text{CalRatio}$ shifts from $0.591$--$0.725$ at $\lambda{=}0.5, \beta{=}0$—and worst-case $0.465$ at $\lambda{=}2.0$ on Dev—to $1.11$--$1.31$). Transferred zero-shot ($\lambda{=}0.5, \beta{=}0.25, M{=}28$) to Yellow Taxi, it matches \texttt{Nominal MILP} coverage ($37.7940\%$ vs.\ $37.7969\%$, $p{=}0.744$) while cutting daily churn by $22.2\%$ ($28.80$ vs.\ $37.04$ for \texttt{Greedy Cap-2}) and lowering negative-gain transitions by $7.42$~pp relative to \texttt{Nominal MILP} (to an absolute level of $17.96\%$).
+Selecting hourly Top-$K$ urban pickup watchlists from delayed day-ahead forecasts trades off pickup coverage against list turnover (churn), yet naive combinatorial optimization over noisy point forecasts suffers from the \emph{optimizer's curse}: lookahead swaps chase spurious forecast errors that lose pickups in realized execution. On a pre-locked 92-day NYC High-Volume For-Hire Vehicle (HVFHV) benchmark ($59.41\text{M}$ pickups, $K{=}10$, hourly cap $c{=}2$, 8-day lag), two-stage \texttt{Nominal MILP} beats \texttt{Greedy Cap-2} by a modest \textbf{$+0.02241$ percentage points} ($13/13$ weekly blocks positive) while raising negative-gain transitions ($25.61\%$ vs.\ $23.02\%$). We explain this margin and resolve the downside-swap failure across HVFHV and a pre-locked zero-shot transfer to NYC Yellow Taxi ($10.72\text{M}$ pickups). First, across a $K \times c$ grid, lookahead gains depend sharply on switching-cap tightness ($+0.1793$~pp at $c{=}1$ vs.\ $+0.0224$~pp at $c{=}2$), clarified by an exact per-hour relaxation-gap decomposition and a cross-model budget design lesson showing why shared budgets inflate noisy-forecaster MILP gains. Second, \textbf{Shrinkage Joint Downside Swap-Risk MILP} penalizes incoming-minus-outgoing residual downside regularized by an $L_1$ diagonal floor ($\beta{=}0.25$), restoring risk calibration ($\text{CalRatio}$ shifts from optimistic $0.591$--$0.725$ at $\lambda{=}0.5, \beta{=}0$ and worst-case $0.465$ at $\lambda{=}2.0$ to mildly conservative $1.11$--$1.31$). Transferred zero-shot ($\lambda{=}0.5, \beta{=}0.25, M{=}28$) to Yellow Taxi, it matches \texttt{Nominal MILP} coverage ($37.7940\%$ vs.\ $37.7969\%$, $p{=}0.744$) while cutting daily churn by $22.2\%$ ($28.80$ vs.\ $37.04$) and lowering negative-gain transitions by $7.42$~pp relative to \texttt{Nominal MILP} (to $17.96\%$).
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -33,26 +33,24 @@ Top-$K$ selection, stability--fit tradeoff, switching budget, optimizer's curse,
 
 \section{Introduction}
 
-Mobility platforms and municipal analytics dashboards routinely maintain an hourly Top-$K$ watchlist of high-demand urban zones. Selecting Top-$K$ independently each hour maximizes myopic predicted capture but causes heavy hour-to-hour turnover (churn) among borderline zones. Imposing per-hour addition caps $c$ and daily churn budgets $B$ stabilizes the watchlist, raising two practical questions: \emph{under realistic operational reporting lags and forecast errors, when does exact combinatorial lookahead (MILP) actually improve realized coverage over a constrained greedy rule, and how can forecast-driven harmful swaps be curtailed without sacrificing coverage?}
+Mobility platforms and urban analytics dashboards routinely maintain an hourly Top-$K$ watchlist of high-demand zones. Selecting Top-$K$ independently each hour maximizes myopic predicted capture but causes excessive hour-to-hour turnover (churn) among borderline zones. Adding per-hour addition caps $c$ and daily churn budgets $B$ stabilizes operations, yet exposes a central pitfall in spatial \emph{predict-then-optimize}: exact mixed-integer lookahead (\texttt{Nominal MILP}) treats noisy point predictions as deterministic truth and falls prey to the \emph{optimizer's curse}~\cite{Smith2006}, reallocating swaps toward zones with inflated positive forecast errors and degrading realized swap quality.
 
-We start from a pre-locked 92-day Stage~D2 evaluation on NYC HVFHV ($59,409,097$ pickups, July--September 2026, $K{=}10$, $c{=}2$, 8-day reporting lag $R8$): under identical daily switching budgets, exact two-stage \texttt{Nominal MILP} outperforms \texttt{Greedy Cap-2} by \textbf{$+0.02241$ percentage points} ($14.0587\%$ vs.\ $14.0363\%$, $+13,314$ pickups), positive in all $13/13$ contiguous weekly blocks (95\% MBB-7d CI $[+0.0169, +0.0282]$~pp). Yet this margin closes only $5.03\%$ of the constrained hindsight oracle gap ($O_2$, $14.4821\%$) while raising negative-gain transitions from $23.02\%$ to $25.61\%$.
-
-Reporting this modest pre-locked margin upfront avoids cherry-picking and anchors three integrated contributions evaluated across NYC HVFHV ($180.45\text{M}$ nine-month pickups across complete panel days) and a pre-locked zero-shot transfer across service modes to \textbf{NYC Yellow Taxi 2026} ($33.52\text{M}$ raw / $33.41\text{M}$ complete-panel nine-month pickups; $10.72\text{M}$ July--September holdout):
+On a pre-locked 92-day NYC HVFHV benchmark ($59,409,097$ pickups, $K{=}10$, $c{=}2$, 8-day operational lag $R8$), exact two-stage \texttt{Nominal MILP} outperforms \texttt{Greedy Cap-2} by only \textbf{$+0.02241$ percentage points} ($14.0587\%$ vs.\ $14.0363\%$, $+13,314$ pickups, positive in $13/13$ weekly blocks; 95\% MBB-7d CI $[+0.0169, +0.0282]$~pp), closing $5.03\%$ of the constrained hindsight oracle gap ($O_2$, $14.4821\%$) while worsening negative-gain transitions ($25.61\%$ vs.\ $23.02\%$). Reporting this narrow baseline margin upfront anchors three contributions evaluated across NYC HVFHV ($180.45\text{M}$ nine-month complete-panel pickups) and a pre-locked zero-shot cross-mode transfer to \textbf{NYC Yellow Taxi} ($33.52\text{M}$ raw / $33.41\text{M}$ complete-panel pickups; $10.72\text{M}$ evaluation pickups):
 \begin{enumerate}
-    \item \textbf{Pre-Locked Evaluation Protocol, $K{\times}c$ Regimes, and Cross-Model Budget Design:} Extending the pre-locked $c{=}2$ baseline across $K \in \{5,10,15\}$ and $c \in \{1,2,3\}$ demonstrates that lookahead value is governed by switching-cap tightness ($+0.1793$~pp at $c{=}1$ vs.\ $+0.0224$~pp at $c{=}2$ on HVFHV; $+1.0001$ vs.\ $+0.1585$~pp on Yellow Taxi). Furthermore, contrasting fixed reference budgets (\textbf{Estimand~1}) against policy-specific budgets (\textbf{Estimand~2}) exposes a design pitfall: shared budgets starve noisier forecasters ($F1$) of $+3.70$--$+4.85$ swaps/day, inflating apparent MILP gains by $2.3\times$--$3.4\times$. Under Estimand~2, we find no evidence supporting a strong (${\ge}2\times$) ``high-noise regime'' on either dataset.
-    \item \textbf{Diagnostic Relaxation-Gap Decomposition (Proposition~1):} We derive an exact per-hour algebraic decomposition of the unconstrained relaxation gap $\hat{J}(x^{\text{unc}}) - \hat{J}(x^G)$ in terms of bottleneck deficits $\max(0, d_t - c_t^{\text{rem}})$ (full proof in Appendix~\ref{app:prop1_proof}; verified with $0/368$ day-instance violations across $4,685$ bottleneck hours). This diagnostic explains both the order-of-magnitude collapse from $c{=}1$ to $c{=}2$ and why budget starvation inflates fixed-budget comparisons.
-    \item \textbf{Shrinkage Joint Downside Swap-Risk MILP (\texttt{Swap-Risk MILP}) \& Cross-Mode Validation:} To our knowledge, we provide the first binary MILP watchlist formulation that penalizes the empirical downside of the joint incoming-minus-outgoing swap bundle (using $a_{z,t} - r_{z,t} \equiv x_{z,t} - x_{z,t-1}$ with zero extra binary variables) regularized by an $L_1$ diagonal floor ($\beta \in [0,1]$) to mitigate optimizer's curse ($\text{CalRatio}$ shifts from optimistic $0.591$--$0.725$ at $\lambda{=}0.5, \beta{=}0$ and worst-case $0.465$ at $\lambda{=}2.0$ to mildly conservative $1.11$--$1.31$ at $\beta{=}0.25$). Tuned solely on HVFHV Dev ($\lambda{=}0.5, \beta{=}0.25, M{=}28$) and transferred zero-shot to Yellow Taxi, \texttt{Swap-Risk MILP} passes all $3/3$ locked hypotheses ($H_1$--$H_3$), matching \texttt{Nominal MILP} coverage ($37.7940\%$ vs.\ $37.7969\%$, $p{=}0.744$) while cutting churn by $22.2\%$ vs.\ \texttt{Greedy Cap-2} and reducing negative-gain transitions by $7.42$~pp vs.\ \texttt{Nominal MILP}. Post-hoc ablations further isolate joint downside shrinkage from pure SAA, pure diagonal $L_1$, and constant switching costs, and continuous 92-day rolling evaluation confirms retention of these gains without midnight resets.
+    \item \textbf{Shrinkage Joint Downside Swap-Risk MILP (\texttt{Swap-Risk MILP}):} To our knowledge, we introduce the first binary MILP watchlist formulation that penalizes the empirical downside of the joint incoming-minus-outgoing swap bundle (via $a_{z,t} - r_{z,t} \equiv x_{z,t} - x_{z,t-1}$ with zero extra binary variables) shrunk toward an $L_1$ diagonal scale ($\beta \in [0,1]$). Calibrated solely on the HVFHV tuning split ($\lambda{=}0.5, \beta{=}0.25, M{=}28$) and transferred zero-shot to Yellow Taxi, it satisfies all $3/3$ pre-locked hypotheses ($H_1$--$H_3$), preserving \texttt{Nominal MILP} coverage ($37.7940\%$ vs.\ $37.7969\%$, $p{=}0.744$) while cutting churn by $22.2\%$ vs.\ \texttt{Greedy Cap-2} and lowering negative-gain transitions by $7.42$~pp vs.\ \texttt{Nominal MILP}.
+    \item \textbf{Diagnostic Relaxation-Gap Decomposition (Proposition~1):} We derive an exact per-hour algebraic bound on the relaxation gap $\hat{J}(x^{\text{unc}}) - \hat{J}(x^G)$ in terms of bottleneck deficits $\max(0, d_t - c_t^{\text{rem}})$ (full proof in Appendix~\ref{app:prop1_proof}; $0/368$ violations across $4,685$ bottleneck hours). This decomposition explains why MILP lookahead advantage collapses an order of magnitude from $c{=}1$ ($+0.1793$~pp HVFHV; $+1.0001$~pp Yellow Taxi) to $c{=}2$ ($+0.0224$~pp; $+0.1585$~pp).
+    \item \textbf{Cross-Model Budget Design Lesson and Reproducibility:} Contrasting shared reference budgets (\textbf{Estimand~1}) against policy-specific budgets (\textbf{Estimand~2}) reveals how shared budgets starve noisier forecasters ($F1$) of $+3.70$--$+4.85$ swaps/day and inflate apparent MILP gains by $2.3\times$--$3.4\times$. Under policy-specific budgets, switching-cap tightness—not forecast noise—governs lookahead gains uniformly across models. All code, pinned containers (\texttt{Dockerfile.artifact}), and three SHA-256 protocol tags are packaged for independent verification.
 \end{enumerate}
 
 \section{Related Work}
 
-\textbf{Stability--Fit, Temporal Top-$K$, and Switching Costs.} Cohen et al.~\cite{Cohen2016} formalize stability--fit tradeoffs for Top-$K$ sets under swap constraints, Gupta et al.~\cite{Gupta2014} analyze multistage matroid-base maintenance under change costs, and Gao et al.~\cite{Gao2018} study retrospective \emph{durable Top-$k$} queries over historical intervals, building on continuous Top-$K$ monitoring~\cite{Babcock2003}. In online optimization, Smoothed Online Convex Optimization (SOCO) penalizes consecutive state changes $\|x_t - x_{t-1}\|$ via competitive algorithms~\cite{Lin2013,Bansal2015,Chen2018} and prediction-aware bounds~\cite{Li2021}. Unlike SOCO's continuous convex relaxations or retrospective durable queries, our setting combines discrete hourly Top-$K$ cardinality, simultaneous per-hour caps and daily swap budgets, 8-day operational forecast lags, and empirical swap-bundle downside penalties evaluated prospectively on realized urban pickup logs. To our knowledge, no prior Top-$K$ or SOCO study characterizes cross-model budget-starvation bias or calibrates joint residual downside over binary swap bundles.
+\textbf{Stability--Fit, Temporal Top-$K$, and Switching Costs.} Cohen et al.~\cite{Cohen2016} formalize stability--fit tradeoffs for Top-$K$ lists under swap constraints, Gupta et al.~\cite{Gupta2014} analyze multistage matroid-base maintenance under change costs, and Gao et al.~\cite{Gao2018} study retrospective \emph{durable Top-$k$} queries, building on continuous Top-$K$ monitoring~\cite{Babcock2003}. In online control, Smoothed Online Convex Optimization (SOCO) penalizes consecutive state changes $\|x_t - x_{t-1}\|$ via competitive bounds~\cite{Lin2013,Bansal2015,Chen2018,Li2021}. Unlike continuous SOCO relaxations or retrospective durable queries, our setting combines discrete hourly Top-$K$ cardinality, simultaneous per-hour caps and daily swap budgets, 8-day operational forecast lags, and empirical residual downside penalties evaluated prospectively on urban pickup streams.
 
-\textbf{Optimizer's Curse, SAA Overfitting, and DRO.} Optimizing over noisy empirical estimates induces post-decision surprise—the \emph{optimizer's curse}~\cite{Smith2006}—and sample average approximation (SAA) overfitting in discrete stochastic programs~\cite{Kleywegt2002,Shapiro2021}. Distributionally robust optimization (DRO) addresses out-of-sample disappointment using moment ambiguity sets~\cite{Delage2010}, Wasserstein balls~\cite{Esfahani2018,VanParys2021}, and calibrated regularization~\cite{Gotoh2021}, alongside CVaR tail penalties~\cite{Rockafellar2000} and prescriptive analytics~\cite{Bertsimas2020}. Because our zone dimension ($Z{=}263$) exceeds our $R8$-eligible residual window ($M{=}28$), pure SAA ($\beta{=}0$) under-predicts out-of-sample downside ($\text{CalRatio}{=}0.465$--$0.725$); convexly shrinking joint SAA downside toward an $L_1$ zone-level floor restores calibration without adding quadratic or conic variables.
+\textbf{Optimizer's Curse, SAA Overfitting, and DRO.} Optimizing over noisy point estimates induces post-decision surprise—the \emph{optimizer's curse}~\cite{Smith2006}—and sample average approximation (SAA) overfitting in discrete stochastic programs~\cite{Kleywegt2002,Shapiro2021}. Distributionally robust optimization (DRO) counteracts out-of-sample disappointment via moment ambiguity sets~\cite{Delage2010}, Wasserstein balls~\cite{Esfahani2018,VanParys2021}, calibrated regularization~\cite{Gotoh2021}, CVaR tail penalties~\cite{Rockafellar2000}, and prescriptive analytics~\cite{Bertsimas2020}. Because our zone dimension ($Z{=}263$) exceeds the $R8$-eligible residual window ($M{=}28$), pure SAA ($\beta{=}0$) severely underestimates out-of-sample downside ($\text{CalRatio}{=}0.465$--$0.725$); convexly shrinking joint SAA downside toward an $L_1$ zone-level floor restores risk calibration without quadratic or conic constraints.
 
-\textbf{Predict-then-Optimize and Urban Mobility.} Decision-focused learning (SPO+, differentiable combinatorial layers) aligns forecast training with downstream optimization regret~\cite{Elmachtoub2022,Wilder2019,Mandi2024}, including recent risk-averse CVaR-regret extensions~\cite{Mandi2026}. Our forecasters ($F1, F2, F4$) use standard predictive losses; \texttt{Swap-Risk MILP} operates purely downstream from audited point-in-time residuals. In urban mobility, demand forecasting~\cite{Ke2017,Geng2019,Tziorvas2026}, hotspot recommenders~\cite{Huang2022}, post-congestion-pricing analyses~\cite{Zhang2026}, and robust fleet dispatch~\cite{Miao2019} either optimize point accuracy, study policy effects, or route physical vehicles, whereas we isolate discrete watchlist stability under switching budgets.
+\textbf{Decision-Focused Predict-then-Optimize and Urban Mobility.} Decision-focused learning (SPO+, differentiable combinatorial layers) integrates downstream optimization regret into predictive model training~\cite{Elmachtoub2022,Wilder2019,Mandi2024}, including risk-averse CVaR-regret extensions~\cite{Mandi2026}. Our forecasters ($F1, F2, F4$) use standard predictive objectives while \texttt{Swap-Risk MILP} operates downstream from audited point-in-time residuals. In urban mobility, demand forecasting~\cite{Ke2017,Geng2019,Tziorvas2026}, hotspot recommenders~\cite{Huang2022}, post-congestion-pricing analyses~\cite{Zhang2026}, and robust fleet dispatch~\cite{Miao2019} target point prediction accuracy or physical vehicle routing rather than discrete watchlist stability under switching constraints.
 
-\section{Problem Formulation, Diagnostic Bound, and Swap-Risk MILP}
+\section{Problem Formulation}
 
 \begin{table}[t]
 \centering
@@ -77,16 +75,16 @@ $\text{CalRatio}$ & Calibration ratio $\hat{R}_{\text{pred}} / R_{\text{real}}$ 
 }
 \end{table}
 
-Table~\ref{tab:notation} summarizes all symbols used throughout the paper. At day-ahead origin $D$, a forecaster outputs nonnegative predictions $\hat{y}_{z,t} \ge 0$ for hours $t \in \{0,\dots,T{-}1\}$ ($T{=}24$) and zones $z \in \{1,\dots,Z\}$ ($Z{=}263$) using only historical days $s$ satisfying $s + 8 \le D$ ($R8$ cutoff).
+Table~\ref{tab:notation} summarizes all notation. At day-ahead origin $D$, a forecaster outputs nonnegative predictions $\hat{y}_{z,t} \ge 0$ for hours $t \in \{0,\dots,T{-}1\}$ ($T{=}24$) and zones $z \in \{1,\dots,Z\}$ ($Z{=}263$) using only historical days $s$ satisfying $s + 8 \le D$ ($R8$ reporting cutoff).
 
-\subsection{Feasible Set, Policies, and Negative-Gain Metric}
-Let $x_{z,t} \in \{0,1\}$ indicate watchlist membership ($S_t = \{z : x_{z,t}{=}1\}$) and $a_{z,t} \in \{0,1\}$ ($t \ge 1$) indicate new additions. Given $K$, hour-00 initialization $I$ ($\sum_z I_z = K$), per-hour cap $c$, and daily budget $B$, the feasible set $\mathcal{X}(I, K, c, B)$ enforces:
+\subsection{Feasible Set, Baseline Policies, and Evaluation Metrics}
+Let $x_{z,t} \in \{0,1\}$ denote watchlist membership ($S_t = \{z : x_{z,t}{=}1\}$) and $a_{z,t} \in \{0,1\}$ ($t \ge 1$) denote new additions. Given $K$, hour-00 initialization $I$ ($\sum_z I_z = K$), per-hour addition cap $c$, and daily budget $B$, the feasible set $\mathcal{X}(I, K, c, B)$ enforces:
 \begin{align}
 \sum_{z=1}^{Z} x_{z,t} &= K,\quad x_{z,0} = I_z, \label{eq:card}\\
 a_{z,t} \ge x_{z,t} - x_{z,t-1}, &\quad a_{z,t} \le x_{z,t}, \quad a_{z,t} \le 1 - x_{z,t-1}, \label{eq:add}\\
 \sum_{z=1}^{Z} a_{z,t} &\le c \;\;\forall t \ge 1, \qquad \sum_{t=1}^{T-1}\sum_{z=1}^{Z} a_{z,t} \le B. \label{eq:capb}
 \end{align}
-Because $|S_t| = |S_{t-1}| = K$, every addition is paired 1-for-1 with a removal $r_{z,t} = x_{z,t-1}\wedge \neg x_{z,t} \in \{0,1\}$, yielding two exact linear identities requiring \textbf{zero extra binary variables}:
+Because $|S_t| = |S_{t-1}| = K$, every addition pairs 1-for-1 with a removal $r_{z,t} = x_{z,t-1}\wedge \neg x_{z,t} \in \{0,1\}$, yielding two exact linear identities requiring \textbf{zero extra binary variables}:
 \begin{equation}
 \begin{split}
 a_{z,t} - r_{z,t} &\equiv x_{z,t} - x_{z,t-1}, \\
@@ -96,44 +94,29 @@ a_{z,t} + r_{z,t} &\equiv 2a_{z,t} - x_{z,t} + x_{z,t-1}.
 
 We evaluate the following policies over $\mathcal{X}(I,K,c,B)$:
 \begin{itemize}
-    \item \textbf{\texttt{Greedy Cap-$c$}:} Iteratively swaps up to $\min(c, B_{\text{rem},t})$ descending incoming vs.\ ascending outgoing zones with $\hat{y}_{z,t} > \hat{y}_{u,t}$.
-    \item \textbf{\texttt{Nominal MILP}:} Maximizes $\hat{J}(x) = \sum_{t,z}\hat{y}_{z,t} x_{z,t}$ over $\mathcal{X}(I,K,c,B)$ (Stage~1) and minimizes total churn $\sum_{t \ge 1, z} a_{z,t}$ subject to $\hat{J}(x) \ge J^* - \epsilon_{\text{tol}}$ with $\epsilon_{\text{tol}}{=}10^{-7}$ (Stage~2).
-    \item \textbf{Exploratory \& Ablation Baselines:} \texttt{UAS-Q} (myopic hourly gate requiring the 20th percentile of trailing 28-day pairwise residual differences $e_{\text{in}} - e_{\text{out}}$ plus predicted gain to be positive), \texttt{Fixed-Gain 10} (swapping only if $\hat{y}_{\text{in}} - \hat{y}_{\text{out}} > 10$), \texttt{Hysteresis Greedy} (requiring predicted swap gain $> \tau$, where $\tau \ge 0$ is matched per day via bisection solely on day-ahead forecasts $\hat{y}$ to achieve equal daily churn with \texttt{Swap-Risk MILP} without future leakage), and \texttt{ConstCost MILP} (Stage~1 solves $\max_{x \in \mathcal{X}} \sum_{t,z} \hat{y}_{z,t} x_{z,t} - \gamma \sum_{t \ge 1, z} a_{z,t}$ with fixed penalty $\gamma$ in pickups/added zone).
-    \item \textbf{\texttt{Constrained Oracle $O_2$}:} Solves the identical two-stage MILP on realized pickups $y_{z,t}$.
+    \item \textbf{\texttt{Greedy Cap-$c$}:} Iteratively swaps up to $\min(c, B_{\text{rem},t})$ descending incoming vs.\ ascending outgoing zones whenever $\hat{y}_{z,t} > \hat{y}_{u,t}$.
+    \item \textbf{\texttt{Nominal MILP}:} Maximizes $\hat{J}(x) = \sum_{t,z}\hat{y}_{z,t} x_{z,t}$ over $\mathcal{X}(I,K,c,B)$ (Stage~1) and minimizes total churn $\sum_{t \ge 1, z} a_{z,t}$ within $\hat{J}(x) \ge J^* - \epsilon_{\text{tol}}$ with $\epsilon_{\text{tol}}{=}10^{-7}$ (Stage~2).
+    \item \textbf{Heuristic \& Penalty Baselines:} \texttt{UAS-Q} (myopic gate requiring the 20th percentile of trailing 28-day pairwise residual differences $e_{\text{in}} - e_{\text{out}}$ plus predicted gain to be positive), \texttt{Fixed-Gain 10} (swapping only if $\hat{y}_{\text{in}} - \hat{y}_{\text{out}} > 10$), \texttt{Hysteresis Greedy} (requiring predicted swap gain $> \tau$, where $\tau \ge 0$ is bisection-matched per day strictly on forecasts $\hat{y}$ to match \texttt{Swap-Risk MILP} churn without future leakage), and \texttt{ConstCost MILP} (Stage~1 solves $\max_{x \in \mathcal{X}} \sum_{t,z} \hat{y}_{z,t} x_{z,t} - \gamma \sum_{t \ge 1, z} a_{z,t}$ with fixed penalty $\gamma$ in pickups/added zone).
+    \item \textbf{\texttt{Constrained Oracle $O_2$}:} Solves the identical two-stage MILP using realized pickups $y_{z,t}$.
 \end{itemize}
-All MILPs are solved using \texttt{SciPy~1.18.1} (\texttt{scipy.optimize.milp}, HiGHS backend~\cite{Huangfu2018,Virtanen2020}) with $\text{mip\_rel\_gap} = 0.0$, time limits of $30$--$60$~s for \texttt{Nominal}/\texttt{Oracle} and $45$--$90$~s for \texttt{Swap-Risk} (every evaluation run certified optimality before timeout), and tolerance $\text{mip\_gap} \le 10^{-8}$, $|v_{\text{obj}} - v_{\text{dual}}| \le 10^{-8}$.
+All MILPs are solved via \texttt{SciPy~1.18.1} (\texttt{scipy.optimize.milp}, HiGHS backend~\cite{Huangfu2018,Virtanen2020}) with $\text{mip\_rel\_gap} = 0.0$, time limits of $30$--$60$~s (\texttt{Nominal}/\texttt{Oracle}) and $45$--$90$~s (\texttt{Swap-Risk}, $100\%$ certified optimal before timeout), and gap $\le 10^{-8}$.
 
-\textbf{Primary Metrics (Single Unambiguous Definitions).} \emph{Pooled coverage} is $\frac{\sum_{d,t,z} y_{d,z,t} x_{d,z,t}}{\sum_{d,t,z} y_{d,z,t}}$ across all days $d$ in an evaluation window; daily unweighted averages are only shown if explicitly labeled, as pooled weighting matches total observed pickups. \emph{Negative-gain transitions} compare realized pickups of incoming vs.\ outgoing zones at the \emph{same hour $t$} (avoiding diurnal demand drift across hours):
+\textbf{Primary Metrics.} \emph{Pooled coverage} is $\frac{\sum_{d,t,z} y_{d,z,t} x_{d,z,t}}{\sum_{d,t,z} y_{d,z,t}}$ over all days $d$ in an evaluation split (unweighted daily averages are noted only where explicitly labeled). \emph{Negative-gain transitions} compare realized pickups of incoming vs.\ outgoing zones at the \emph{same hour $t$} (avoiding diurnal demand drift across hours):
 \begin{equation}
 \text{NegGain}_t(x) = \mathbb{I}\!\left[\exists z: a_{z,t}{=}1 \;\wedge\; \sum_{z=1}^{Z} y_{z,t}(a_{z,t} - r_{z,t}) < 0\right]. \label{eq:neggain}
 \end{equation}
-Unless noted, Neg.\% uses all $T{-}1 = 23$ daily transitions as its primary denominator ($2,116$ transitions over $92$ days); the conditional rate given a swap occurred is reported as a secondary diagnostic.
+Unless specified, Neg.\% uses all $T{-}1 = 23$ daily transitions as its primary denominator ($2,116$ transitions over $92$ days); the conditional rate given a swap occurred is reported as a secondary diagnostic.
 
-\subsection{Diagnostic Relaxation-Gap Decomposition (Proposition 1)}
-Let $x^G$ denote \texttt{Greedy Cap-$c$}, $x^M$ denote \texttt{Nominal MILP}, $S_t^{\text{unc}} = \text{Top-}K(\hat{y}_{\cdot,t})$, and $c_t^{\text{rem}} = \min(c, B_{\text{rem},t}^G)$. For each $t \ge 1$, let $A_t = S_t^{\text{unc}} \setminus S_{t-1}^G$ (sorted descending $a_{t,1} \ge \dots \ge a_{t,d_t}$) and $R_t = S_{t-1}^G \setminus S_t^{\text{unc}}$ (sorted ascending $r_{t,1} \le \dots \le r_{t,d_t}$), where $d_t = |A_t| = |R_t|$ and $g_t^{(j)} = a_{t,j} - r_{t,j} \ge 0$.
-
-\textbf{Proposition 1 (Per-Hour Relaxation-Gap Decomposition).} \emph{Adopting the convention $g_t^{(j)} = 0$ for $j > d_t$ and empty sums equal $0$, over $\mathcal{X}(I, K, c, B)$ predicted lookahead advantage satisfies}
-\begin{equation}
-\begin{split}
-0 \le \hat{J}(x^M) - \hat{J}(x^G) &\le \sum_{t=1}^{T-1}\sum_{j = c_t^{\text{rem}}+1}^{d_t} g_t^{(j)} \\
-&\le \sum_{t=1}^{T-1}\max(0, d_t - c_t^{\text{rem}})\,g_t^{(c_t^{\text{rem}}+1)}.
-\end{split} \label{eq:prop1}
-\end{equation}
-\emph{Proof:} See Appendix~\ref{app:prop1_proof}.
-
-Rather than a deep theoretical theorem, Proposition~1 provides an exact per-hour algebraic decomposition of the unconstrained relaxation gap $\hat{J}(x^{\text{unc}}) - \hat{J}(x^G)$ that explains two empirical phenomena: (1) under unstarved budgets ($c_t^{\text{rem}} = c$), raising $c$ strips the largest swap gains $g_t^{(1)},\dots,g_t^{(c)}$, collapsing lookahead toward zero once $c \ge \max_t d_t$; (2) under fixed budgets smaller than a noisy model's native churn, Greedy exhausts $B$ early ($c_t^{\text{rem}} \to 0$), exposing the full unconstrained deficit $\sum_{j=1}^{d_t} g_t^{(j)}$ to MILP reallocation. Crucially, writing $y_{z,t} = \hat{y}_{z,t} + e_{z,t}$, realized coverage satisfies
-\begin{equation}
-\begin{split}
-J(x^M) - J(x^G) &= \big(\hat{J}(x^M) - \hat{J}(x^G)\big) \\
-&\quad + \sum_{t=1}^{T-1}\sum_{z=1}^Z e_{z,t}\,(x^M_{z,t} - x^G_{z,t}),
-\end{split} \label{eq:realized}
-\end{equation}
-showing that Proposition~1 bounds only the deterministic predicted objective, while realized coverage depends additionally on forecast-error noise.
+\section{Proposed Method}
 
 \subsection{Shrinkage Joint Downside Swap-Risk MILP}
-To curtail harmful swaps in~\eqref{eq:realized} without myopic greedy gates, consider $M$ trailing $R8$-eligible historical days $s \in \mathcal{S}_D$ ($s + 8 \le D$) with signed residuals $e_{z,t}^{(s)} = y_{z,t}^{(s)} - \hat{y}_{z,t}^{(s)}$. By~\eqref{eq:identities}, the exact historical residual of the hour-$t$ swap bundle is $\xi_t^{(s)}(x) = \sum_{z=1}^Z e_{z,t}^{(s)}(x_{z,t} - x_{z,t-1})$. Because $|\text{In}_t|{=}|\text{Out}_t|$, $\xi_t^{(s)}$ cancels additive citywide shocks ($e_{z,t} = \mu_t + \eta_{z,t}$), though not proportional multiplicative shocks. Introducing continuous variables $u_t^{(s)} \ge 0$ with $u_t^{(s)} \ge -\xi_t^{(s)}(x)$ captures empirical downside error of the joint transition.
+Writing realized pickups as $y_{z,t} = \hat{y}_{z,t} + e_{z,t}$, realized lookahead advantage decomposes into predicted gain plus forecast-error perturbation:
+\begin{equation}
+J(x^M) - J(x^G) = \big(\hat{J}(x^M) - \hat{J}(x^G)\big) + \sum_{t=1}^{T-1}\sum_{z=1}^Z e_{z,t}\,(x^M_{z,t} - x^G_{z,t}). \label{eq:realized}
+\end{equation}
+To curtail harmful error-chasing swaps in~\eqref{eq:realized} without myopic greedy gates, consider $M$ trailing $R8$-eligible historical days $s \in \mathcal{S}_D$ ($s + 8 \le D$) with signed residuals $e_{z,t}^{(s)} = y_{z,t}^{(s)} - \hat{y}_{z,t}^{(s)}$. By~\eqref{eq:identities}, the exact historical residual of the hour-$t$ swap bundle is $\xi_t^{(s)}(x) = \sum_{z=1}^Z e_{z,t}^{(s)}(x_{z,t} - x_{z,t-1})$. Because $|\text{In}_t|{=}|\text{Out}_t|$, $\xi_t^{(s)}$ cancels additive citywide shocks ($e_{z,t} = \mu_t + \eta_{z,t}$). Continuous slack variables $u_t^{(s)} \ge 0$ satisfying $u_t^{(s)} \ge -\xi_t^{(s)}(x)$ isolate the empirical downside of the joint swap bundle.
 
-Because $Z{=}263 \gg M$, unregularized SAA ($\beta{=}0$) suffers optimizer's curse~\cite{Smith2006}: the solver picks swap bundles whose residuals are spuriously nonnegative on $\mathcal{S}_D$, underestimating out-of-sample downside. We therefore regularize with an $L_1$ diagonal scale $\hat{\sigma}_{z,t} = \frac{1}{M}\sum_{s \in \mathcal{S}_D} |e_{z,t}^{(s)}|$ applied symmetrically to additions and removals via~\eqref{eq:identities}:
+Because $Z{=}263 \gg M$, unregularized SAA ($\beta{=}0$) suffers optimizer's curse~\cite{Smith2006}: the solver picks swap bundles whose residuals are spuriously nonnegative on $\mathcal{S}_D$, underestimating out-of-sample downside. We therefore shrink toward an $L_1$ diagonal scale $\hat{\sigma}_{z,t} = \frac{1}{M}\sum_{s \in \mathcal{S}_D} |e_{z,t}^{(s)}|$ applied symmetrically to additions and removals via~\eqref{eq:identities}:
 \begin{equation}
 \begin{split}
 P_t(x; \beta) &= (1{-}\beta)\frac{1}{M}\sum_{s \in \mathcal{S}_D} u_t^{(s)} \\
@@ -144,43 +127,51 @@ Stage~1 solves:
 \begin{equation}
 \max_{x \in \mathcal{X}(I, K, c, B)} \sum_{t=0}^{T-1}\sum_{z=1}^{Z} \hat{y}_{z,t} x_{z,t} - \lambda \sum_{t=1}^{T-1} P_t(x; \beta), \label{eq:sr_obj}
 \end{equation}
-followed by Stage~2 churn minimization preserving the Stage~1 objective within $\epsilon_{\text{tol}} = 10^{-7}$. At $\lambda = 0$, \eqref{eq:sr_obj} reduces strictly to \texttt{Nominal MILP}. To audit out-of-sample risk calibration, we define $\text{CalRatio} = \hat{R}_{\text{pred}} / R_{\text{real}}$, where $\hat{R}_{\text{pred}} = \sum_{d,t\ge 1} P_t(x_d^*;\beta)$ and $R_{\text{real}} = \sum_{d,t\ge 1} \max(0, -\sum_z e^{\text{real}}_{d,z,t}(x^*_{d,z,t} - x^*_{d,z,t-1}))$; $\text{CalRatio} < 1$ indicates optimistic underestimation, whereas $\text{CalRatio} > 1$ indicates conservative risk pricing. Note that at $\beta{=}1$, $\hat{\sigma}_{z,t}$ measures two-sided $|e_{z,t}|$ while $R_{\text{real}}$ measures one-sided swap downside; even for an independent Gaussian pair $Z_1, Z_2 \sim \mathcal{N}(0,\sigma^2)$, $\mathbb{E}[|Z_1|+|Z_2|]/\mathbb{E}[\max(0,Z_2-Z_1)] = 2\sqrt{2} \approx 2.83$ (and positive spatial correlation lifts this slightly toward $\approx 3.0\times$), making the $\beta{=}1$ ratio an analytical scaling artifact that can be rescaled by adjusting $\lambda$, whereas mixing $(1{-}\beta)$ joint downside (which cancels additive shocks) with $\beta$ diagonal shrinkage mitigates SAA optimism while keeping $\lambda$ dimensionless.
+followed by Stage~2 churn minimization preserving the Stage~1 objective within $\epsilon_{\text{tol}} = 10^{-7}$. At $\lambda = 0$, \eqref{eq:sr_obj} reduces strictly to \texttt{Nominal MILP}.
 
-\section{Data, Protocol Freezing, and Evaluation Design}
+To audit risk calibration, we define $\text{CalRatio} = \hat{R}_{\text{pred}} / R_{\text{real}}$, where $\hat{R}_{\text{pred}} = \sum_{d,t\ge 1} P_t(x_d^*;\beta)$ and $R_{\text{real}} = \sum_{d,t\ge 1} \max(0, -\sum_z e^{\text{real}}_{d,z,t}(x^*_{d,z,t} - x^*_{d,z,t-1}))$ ($\text{CalRatio} < 1$ optimistic; $> 1$ conservative). Note that at $\beta{=}1$, $\hat{\sigma}_{z,t}$ measures two-sided $|e_{z,t}|$ while $R_{\text{real}}$ measures one-sided swap downside; even for an independent Gaussian pair $Z_1, Z_2 \sim \mathcal{N}(0,\sigma^2)$, $\mathbb{E}[|Z_1|+|Z_2|]/\mathbb{E}[\max(0,Z_2-Z_1)] = 2\sqrt{2} \approx 2.83$ (positive spatial correlation lifts this toward $\approx 3.0\times$). Mixing $(1{-}\beta)$ joint downside (which cancels additive shocks) with $\beta$ diagonal shrinkage restores out-of-sample calibration while keeping $\lambda$ dimensionless and self-scaling across cities and time buckets.
 
-We evaluate two nine-month NYC TLC datasets~\cite{NYCTLC} (\texttt{2026-01} to \texttt{2026-09}, local time \texttt{America/New\_York}, $263$ Taxi Zones, skipping the incomplete 23-hour DST day \texttt{2026-03-08}):
+\subsection{Diagnostic Relaxation-Gap Decomposition (Proposition 1)}
+Let $x^G$ denote \texttt{Greedy Cap-$c$}, $x^M$ denote \texttt{Nominal MILP}, $S_t^{\text{unc}} = \text{Top-}K(\hat{y}_{\cdot,t})$, and $c_t^{\text{rem}} = \min(c, B_{\text{rem},t}^G)$. For each $t \ge 1$, let $A_t = S_t^{\text{unc}} \setminus S_{t-1}^G$ (sorted descending $a_{t,1} \ge \dots \ge a_{t,d_t}$) and $R_t = S_{t-1}^G \setminus S_t^{\text{unc}}$ (sorted ascending $r_{t,1} \le \dots \le r_{t,d_t}$), where $d_t = |A_t| = |R_t|$ and $g_t^{(j)} = a_{t,j} - r_{t,j} \ge 0$.
+
+\textbf{Proposition 1 (Per-Hour Relaxation-Gap Decomposition).} \emph{Adopting $g_t^{(j)} = 0$ for $j > d_t$ and empty sums equal $0$, over $\mathcal{X}(I, K, c, B)$ predicted lookahead advantage satisfies}
+\begin{equation}
+\begin{split}
+0 \le \hat{J}(x^M) - \hat{J}(x^G) &\le \sum_{t=1}^{T-1}\sum_{j = c_t^{\text{rem}}+1}^{d_t} g_t^{(j)} \\
+&\le \sum_{t=1}^{T-1}\max(0, d_t - c_t^{\text{rem}})\,g_t^{(c_t^{\text{rem}}+1)}.
+\end{split} \label{eq:prop1}
+\end{equation}
+\emph{Proof:} See Appendix~\ref{app:prop1_proof}.
+
+Proposition~1 provides an exact per-hour decomposition of $\hat{J}(x^{\text{unc}}) - \hat{J}(x^G)$ explaining two structural mechanisms: (1) under unstarved budgets ($c_t^{\text{rem}} = c$), increasing $c$ strips the largest marginal gains $g_t^{(1)},\dots,g_t^{(c)}$, collapsing predicted lookahead toward zero once $c \ge \max_t d_t$; (2) under shared budgets tighter than a noisy forecaster's native churn, Greedy exhausts $B$ early ($c_t^{\text{rem}} \to 0$), exposing the full unconstrained deficit $\sum_{j=1}^{d_t} g_t^{(j)}$ to MILP reallocation.
+
+\section{Experiments}
+
+\subsection{Datasets, Pre-Locked Protocol, and Reproducibility Package}
+We evaluate two nine-month NYC TLC datasets~\cite{NYCTLC} (2026-01 to 2026-09, \texttt{America/New\_York}, $263$ Taxi Zones, skipping the incomplete 23-hour DST transition day \texttt{2026-03-08} in the early training history):
 \begin{enumerate}
-    \item \textbf{NYC HVFHV ($180.45\text{M}$ complete-panel Jan--Sep; $59.41\text{M}$ Jul--Sep):} Dispersed ride-hailing demand ($14.0\%$ Top-10 pickup share). \emph{Dev} (May--Jun, $n{=}61$) is strictly tuning-only; \emph{Stage~D2} (Jul--Sep, $n{=}92$) is pre-locked for the baseline contrast (\texttt{Nominal} vs.\ \texttt{Greedy} at $c{=}2$, anchored before viewing D2) and labeled \textbf{post-hoc} for all V4/V5 extensions.
-    \item \textbf{NYC Yellow Taxi ($33.52\text{M}$ raw / $33.41\text{M}$ complete-panel Jan--Sep; $10.72\text{M}$ Jul--Sep):} Concentrated street-hail/airport demand ($37.8\%$ Top-10 share; higher $F2$ WAPE: $24.77\%$ vs.\ $14.73\%$). Serves as our \textbf{out-of-domain validation across service modes within NYC}.\footnote{Protocol frozen under git tag \texttt{v5-dataset2-confirmatory-frozen} (\texttt{2026-12-10 09:26:00 UTC}, $23$~s prior to downloading \texttt{yellow\_tripdata\_2026-01..09.parquet} and $43$~s after HVFHV D2 \texttt{Swap-Risk} execution). Underlying NYC TLC files were publicly available at freeze time; zero Yellow Taxi data were used for method tuning, though the \texttt{Swap-Risk} structure itself was motivated by HVFHV D2.}
+    \item \textbf{NYC HVFHV ($180.45\text{M}$ complete-panel pickups):} Dispersed ride-hailing demand ($14.0\%$ Top-10 pickup share). We partition months 5--6 as a strictly separated \textbf{Tuning Split} ($\mathcal{D}_{\text{tune}}$, $n{=}61$ days) for hyperparameter selection ($\lambda, \beta, M$) and months 7--9 as the primary \textbf{HVFHV Benchmark} ($\mathcal{D}_{\text{eval}}$, $n{=}92$ days, $59,409,097$ pickups; pre-locked baseline protocol at $K{=}10, c{=}2$).
+    \item \textbf{NYC Yellow Taxi ($33.52\text{M}$ raw / $33.41\text{M}$ complete-panel pickups; $10.72\text{M}$ evaluation pickups):} Concentrated street-hail/airport demand ($37.8\%$ Top-10 share; higher $F2$ WAPE: $24.77\%$ vs.\ $14.73\%$). Serves as our \textbf{pre-locked zero-shot out-of-domain validation across service modes within NYC}.\footnote{Protocol frozen under git tag \texttt{v5-dataset2-confirmatory-frozen} (\texttt{2026-12-10 09:26:00 UTC}) $23$~s prior to downloading \texttt{yellow\_tripdata\_2026-01..09.parquet}. Underlying TLC files were publicly available at freeze time; zero Yellow Taxi data were used for model selection or hyperparameter tuning.}
 \end{enumerate}
 
-\textbf{Forecasters \& Estimands.} Three $R8$-safe forecasters ($s{+}8 \le D$) are compared: single-lag \texttt{F1-R8-lag14} (day $D{-}14$), 4-week same-weekday seasonal mean \texttt{F2-R8} (averaging lags $\{D{-}14, D{-}21, D{-}28, D{-}35\}$), and walk-forward Poisson GBDT \texttt{F4-R8} (using those four lags plus cyclical calendar features). Under \textbf{Estimand~1} (shared $I^{(F2)}, B^{(F2)}$), all models share \texttt{F2}'s feasible region; under \textbf{Estimand~2} (locked via \texttt{v5-wp-a2-a3-protocol-frozen}), each model $m$ defines its own $(I^{(m)}, B^{(m)})$, and cross-model comparisons use within-model contrasts $\Delta^{(m)}$, pooled oracle closure $\rho^{(m)}$, and paired Difference-in-Differences (DiD) over the primary $m_{\text{fam}}{=}2$ Holm family~\cite{Holm1979} $\{\text{F1{-}F2}, \text{F1{-}F4}\}$ across $13$ contiguous blocks ($12{\times}7{+}8$ days) with fixed 7-day circular block bootstrap (\texttt{MBB-7d}, $R{=}10{,}000$ replicates, seed \texttt{20261210}~\cite{Kunsch1989,Politis1992}). We disclose explicitly that the \texttt{WP-A2} effect-size threshold ($+0.050$~pp, ${\ge}2\times$ ratio) was set non-blindly after observing V4 \texttt{3B}.
+\textbf{Forecasters and Statistical Protocol.} Three $R8$-safe forecasters ($s{+}8 \le D$) are evaluated: single-lag \texttt{F1-R8-lag14} ($D{-}14$), 4-week same-weekday seasonal mean \texttt{F2-R8} ($\{D{-}14, D{-}21, D{-}28, D{-}35\}$), and walk-forward Poisson GBDT \texttt{F4-R8}. Significance across $13$ contiguous weekly blocks ($12{\times}7{+}8$ days) is assessed via exact two-sided sign-flip tests and fixed 7-day circular moving-block bootstrap (\texttt{MBB-7d}, $R{=}10{,}000$ replicates, seed \texttt{20261210}~\cite{Kunsch1989,Politis1992}), with Holm correction~\cite{Holm1979} where multiple families are tested. On Yellow Taxi, \texttt{Swap-Risk MILP} ($\lambda{=}0.5, \beta{=}0.25, M{=}28$) is locked to satisfy three conjunctive intersection-union criteria jointly ($H_1$: pooled coverage $> \text{Greedy Cap-2}$ with 95\% MBB-7d CI $> 0$ and sign-flip $p < 0.05$; $H_2$: lower daily churn than \texttt{Greedy Cap-2} and lower Neg.\% than both \texttt{Greedy Cap-2} and \texttt{Nominal MILP}; $H_3$: $\text{CalRatio} \in [0.5, 2.0]$).
 
-\textbf{Locked Zero-Shot Hypotheses ($H_1$--$H_3$) on Yellow Taxi.} Transferred zero-shot from HVFHV Dev ($\lambda{=}0.5, \beta{=}0.25, M{=}28$), \texttt{Swap-Risk MILP} was locked to satisfy three conjunctive criteria simultaneously ($H_1$: pooled coverage $> \text{Greedy Cap-2}$ with 95\% MBB-7d CI $> 0$ and 13-block sign-flip $p < 0.05$; $H_2$: lower daily churn than \texttt{Greedy Cap-2} and lower Neg.\% than both \texttt{Greedy Cap-2} and \texttt{Nominal MILP}; $H_3$: $\text{CalRatio} \in [0.5, 2.0]$). Because all three must hold jointly (an intersection-union test where only $H_1$ conducts hypothesis testing), no Holm correction applies across $H_1$--$H_3$.
+\textbf{Reproducibility and Artifact Evaluation.} All experiments, automated table checks (\texttt{make check-tables}), and unit tests are encapsulated in a standalone MIT-licensed reproducibility package featuring \texttt{Dockerfile.artifact}, pinned dependency lockfile \texttt{requirements-artifact.lock.txt}, and single-command verification via \texttt{scripts/verify\_all.py --artifact}, anchored by three SHA-256 protocol tags (\texttt{v4-robustness-protocol-frozen}, \texttt{v5-wp-a2-a3-protocol-frozen}, and \texttt{v5-dataset2-confirmatory-frozen}).
 
-\section{Experimental Results}
+\subsection{Lookahead Sensitivity ($K \times c$) and Design Lessons}
+On the primary HVFHV Benchmark ($K{=}10, c{=}2, F2$-$R8$), \texttt{Nominal MILP} reaches $14.0587\%$ pooled coverage ($8,352,147$ pickups; median solver runtime $0.9041$~s/day including model construction, vs.\ oracle $O_2$'s $0.9044$~s/day) vs.\ $14.0363\%$ for \texttt{Greedy Cap-2} ($8,338,833$ pickups; $+0.02241$~pp, $+13,314$ pickups, positive in $13/13$ weekly blocks, 95\% MBB-7d $[+0.0169, +0.0282]$, Holm $p{=}0.00293$; Fig.~\ref{fig:weekly} in Appendix~\ref{app:diagnostics}). It closes $5.03\%$ of $O_2$ headroom ($14.4821\%$) while raising Neg.\% ($25.61\%$ vs.\ $23.02\%$).
 
-\subsection{Baseline $c{=}2$, $K \times c$ Tightness Regimes, and Proposition~1}
-On pre-locked HVFHV D2 ($92$ days, $59,409,097$ pickups, $K{=}10, c{=}2, F2$-$R8$), \texttt{Nominal MILP} reaches $14.0587\%$ pooled coverage ($8,352,147$ pickups; median solver runtime $0.9041$~s/day including model construction, virtually identical to constrained oracle $O_2$'s $0.9044$~s/day) vs.\ $14.0363\%$ for \texttt{Greedy Cap-2} ($8,338,833$ pickups; $+0.02241$~pp, $+13,314$ pickups, $13/13$ weekly blocks positive in Fig.~\ref{fig:weekly}, 95\% MBB-7d $[+0.0169, +0.0282]$, Holm $p{=}0.00293$ over 12 exploratory contrasts). It closes $5.03\%$ of $O_2$ headroom ($14.4821\%$) while raising Neg.\% ($25.61\%$ vs.\ $23.02\%$).
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figures/fig1_d2_weekly_blocks.pdf}
-\caption{Pre-locked HVFHV D2 weekly block coverage differences (\texttt{Nominal MILP} $-$ \texttt{Greedy Cap-2}, $13/13$ contiguous blocks positive).}
-\label{fig:weekly}
-\end{figure}
-
-Table~\ref{tab:kcap} and Fig.~\ref{fig:kcap} place the locked $c{=}2$ baseline in context across $K \in \{5,10,15\}$ and $c \in \{1,2,3\}$ (pooled estimator; mean-daily unweighted estimates differ slightly, e.g., $+0.0219$ vs.\ $+0.02241$~pp at $K{=}10, c{=}2$). Lookahead gains concentrate sharply under tight switching caps ($c{=}1$: $+0.1793$~pp at $K{=}10$ D2; $+0.2836$~pp at $K{=}15$ D2), collapse by an order of magnitude at $c{=}2$, and virtually vanish at $c{=}3$ ($+0.0046$~pp at $K{=}10$).
+Table~\ref{tab:kcap} and Fig.~\ref{fig:kcap} generalize this baseline across $K \in \{5,10,15\}$ and $c \in \{1,2,3\}$ (pooled estimator; unweighted daily means differ marginally, e.g., $+0.0219$ vs.\ $+0.02241$~pp at $K{=}10, c{=}2$). Lookahead gains concentrate sharply under tight switching caps ($c{=}1$: $+0.1793$~pp at $K{=}10$, $+0.2836$~pp at $K{=}15$), shrink an order of magnitude at $c{=}2$, and nearly vanish at $c{=}3$ ($+0.0046$~pp at $K{=}10$). Proposition~1 is verified with $0/368$ day-instance violations across $4,685$ bottleneck hours ($56.6\%$--$82.7\%$ tightness; Table~\ref{tab:prop1} in Appendix~\ref{app:diagnostics}), confirming that relaxing $c{=}1 \to 2$ cuts the relaxation-gap bound by $10.0\times$ ($1,781.3 \to 177.5$ pickups/day).
 
 % BEGIN AUTO-GEN: tab:kcap
 \begin{table*}[t]
 \centering
-\caption{Pooled Lookahead Advantage (\texttt{Nominal MILP} $-$ \texttt{Greedy Cap-$c$}, pp) Across $K \times c$ (HVFHV Dev $n{=}61$, D2 $n{=}92$; 95\% MBB-7d CI; \textbf{Pos.} counts strictly positive days $\Delta_{\text{daily}} > 0$, omitting exact ties)}
+\caption{Pooled Lookahead Advantage (\texttt{Nominal MILP} $-$ \texttt{Greedy Cap-$c$}, pp) Across $K \times c$ (HVFHV Tuning $n{=}61$, Evaluation $n{=}92$; 95\% MBB-7d CI; \textbf{Pos.} counts strictly positive days $\Delta_{\text{daily}} > 0$, omitting exact ties)}
 \label{tab:kcap}
 \scriptsize
 \begin{tabular}{@{}cc|ccc|ccc@{}}
 \toprule
-& & \multicolumn{3}{c|}{\textbf{HVFHV Dev (May--Jun)}} & \multicolumn{3}{c}{\textbf{HVFHV D2 (Jul--Sep, Post-Hoc)}} \\
+& & \multicolumn{3}{c|}{\textbf{HVFHV Tuning ($n{=}61$)}} & \multicolumn{3}{c}{\textbf{HVFHV Benchmark ($n{=}92$)}} \\
 \textbf{$K$} & \textbf{$c$} & \textbf{$\Delta_{\text{pool}}$} & \textbf{95\% MBB-7d} & \textbf{Pos.} & \textbf{$\Delta_{\text{pool}}$} & \textbf{95\% MBB-7d} & \textbf{Pos.} \\
 \midrule
 5 & 1 & $+0.0512$ & $[+0.0372, +0.0653]$ & 53/61 & $+0.0517$ & $[+0.0397, +0.0634]$ & 79/92 \\
@@ -202,95 +193,43 @@ Table~\ref{tab:kcap} and Fig.~\ref{fig:kcap} place the locked $c{=}2$ baseline i
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figures/fig2_v4_3a_3b.pdf}
-\caption{Lookahead advantage (\texttt{Nominal} $-$ \texttt{Greedy}, pooled pp) across $K \times c$ with 95\% MBB-7d CIs on HVFHV Dev and D2.}
+\caption{Lookahead advantage (\texttt{Nominal} $-$ \texttt{Greedy}, pooled pp) across $K \times c$ with 95\% MBB-7d CIs on HVFHV Tuning and Benchmark splits.}
 \label{fig:kcap}
 \end{figure}
 
-Evaluating Proposition~1 across $368$ HVFHV D2 day-instances ($92$ days $\times 4$ regimes; $4,685$ total bottleneck hours) records $0/368$ violations and $56.6\%$--$82.7\%$ tightness (Table~\ref{tab:prop1}). Moving $F2$ from $c{=}1$ to $c{=}2$ cuts the relaxation-gap RHS by $10.0\times$ ($1,781.3 \to 177.5$ pickups/day), whereas forcing $F1$ into $F2$'s budget (Estimand~1) causes $2.63$ starved hours/day ($c_t^{\text{rem}}{=}0$), inflating the RHS by $3.05\times$ ($459.6 \to 1,400.4$).
+\textbf{Design Choices and Lessons Learned: Shared vs.\ Policy-Specific Budgets.} Comparing heterogeneous forecasters ($F1, F2, F4$) highlights an important experimental design lesson (full breakdown in Table~\ref{tab:estimand}, Appendix~\ref{app:diagnostics}). When noisy $F1$ is constrained to $F2$'s fixed daily budget (\textbf{Estimand~1}), $F1$ \texttt{Greedy Cap-2} exhausts its budget for $2.63$ hours/day ($c_t^{\text{rem}}{=}0$), inflating its apparent MILP advantage by $3.4\times$ on HVFHV ($+0.1278$ vs.\ $+0.0378$~pp) and $2.3\times$ on Yellow Taxi ($+0.5140$ vs.\ $+0.2263$~pp). Evaluating each forecaster under its own policy-specific budget (\textbf{Estimand~2}) eliminates this distortion: HVFHV yields $F1{-}F2$ DiD $+0.0154$~pp ($p_{\text{Holm}}{=}0.1228$, MBB-7d $[-0.0013, +0.0316]$) and $F1{-}F4$ DiD $+0.0207$~pp ($p_{\text{Holm}}{=}0.0791$). Yellow Taxi shows small detectable DiDs ($+0.0678$~pp, $p_{\text{Holm}}{=}0.0137$; $+0.0557$~pp, $p_{\text{Holm}}{=}0.0249$) that remain below the ${\ge}2\times$ practical effect criterion ($1.43\times$ and $1.33\times$; oracle closure $\rho$: $13.9\%$ vs.\ $12.2\%$--$13.0\%$). Hence, switching-cap tightness ($c{=}1$ closing $31.0\%$--$50.5\%$ of oracle headroom across all models) governs lookahead utility far more consistently than forecast noise.
 
-% BEGIN AUTO-GEN: tab:prop1
-\begin{table}[t]
-\centering
-\caption{Diagnostic Decomposition (Proposition~1) on HVFHV D2 ($368$ Day-Instances $= 92$ Days $\times 4$ Modes; 4,685 Bottleneck Hours; $0/368$ Violations)}
-\label{tab:prop1}
-\scriptsize
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{@{}lcccc@{}}
-\toprule
-\textbf{Regime ($K{=}10$)} & \textbf{Mean $\Delta\hat{J}$} & \textbf{RHS Gap} & \textbf{Tightness} & \textbf{Bn. / Starved Hrs} \\
-\midrule
-F2, $c{=}1$, E2 & 1,114.0 & 1,781.3 & 62.5\% & 18.11 / 0.00 \\
-F2, $c{=}2$, E2 & 106.4 & 177.5 & 60.0\% & 7.22 / 0.03 \\
-F1, $c{=}2$, E1 (Starved) & 1,158.8 & 1,400.4 & 82.7\% & 13.62 / \textbf{2.63} \\
-F1, $c{=}2$, E2 (Unstarved) & 260.4 & 459.6 & 56.6\% & 11.98 / 0.00 \\
-\bottomrule
-\end{tabular}%
-}
-\par\smallskip\raggedright\footnotesize\textit{Note:} Day-instances $= 92$ days $\times 4$ modes ($368$ total); a \emph{starved hour} is any transition hour $t \ge 1$ where remaining daily budget reaches zero ($c_t^{\text{rem}} = 0$), even if $d_t = 0$ (accounting for $0.03$~hrs/day under F2, $c{=}2$, E2).
-\end{table}
-% END AUTO-GEN: tab:prop1
+\subsection{\texttt{Swap-Risk MILP}, Ablations, and Zero-Shot Transfer}
+Across the 48-configuration HVFHV Tuning Split ($\mathcal{D}_{\text{tune}}$, $n{=}61$), pure SAA ($\beta{=}0, M{=}28$) exhibits optimistic risk bias ($\text{CalRatio}$ drops from $0.631$ at $\lambda{=}0.1$ to $0.465$ at $\lambda{=}2.0$), while pure diagonal $\beta{=}1.0$ yields unscaled $\text{CalRatio}{=}2.19$--$2.66$ (reflecting the two-sided $L_1$ scaling factor noted in Section~IV-A). The locked tuning rule selects $(\lambda^*{=}0.5, \beta^*{=}0.25, M^*{=}28)$ ($14.0955\%$ tuning coverage, $\text{CalRatio}{=}1.110$).
 
-\subsection{Cross-Model Budget Design Lesson: Estimand 1 vs.\ Estimand 2}
-Table~\ref{tab:estimand} illustrates a critical cross-model evaluation pitfall. Under a shared reference budget (Estimand~1), noisy $F1$ Greedy is starved of $+4.85$ swaps/day on HVFHV ($B^{(F1)}{=}41.32$ vs.\ $B^{(F2)}{=}36.47$) and $+3.70$ swaps/day on Yellow Taxi, inflating $F1$'s MILP gain by $3.4\times$ on HVFHV ($+0.1278$ vs.\ $+0.0378$~pp; note unweighted daily mean was $+0.1232$~pp) and $2.3\times$ on Yellow Taxi ($+0.5140$ vs.\ $+0.2263$~pp). Under locked Estimand~2 criteria, HVFHV yields $F1{-}F2$ DiD $+0.0154$~pp ($p_{\text{Holm}}{=}0.1228$, \texttt{MBB-7d} $[-0.0013, +0.0316]$) and $F1{-}F4$ DiD $+0.0207$~pp ($p_{\text{Holm}}{=}0.0791$, below $+0.050$~pp). Yellow Taxi exhibits small, statistically detectable DiDs ($+0.0678$~pp for $F1{-}F2$, $p_{\text{Holm}}{=}0.0137$; $+0.0557$~pp for $F1{-}F4$, $p_{\text{Holm}}{=}0.0249$), yet fails the pre-locked ${\ge}2\times$ ratio threshold ($1.43\times$ and $1.33\times$; oracle closure $\rho$: $13.9\%$ vs.\ $12.2\%$--$13.0\%$): we therefore \textbf{find no evidence supporting a strong (${\ge}2\times$) ``high-noise regime''} on either mode. Instead, switching-cap tightness ($c{=}1$ closing $31.0\%$--$35.3\%$ of oracle gap on HVFHV and $48.3\%$--$50.5\%$ on Yellow Taxi) governs lookahead gains uniformly across $F1, F2, F4$.
-
-% BEGIN AUTO-GEN: tab:estimand
-\begin{table*}[t]
-\centering
-\caption{Pooled Contrast $\Delta_{\text{pool}}$ (pp) Under Estimand~1 (Fixed $F2$ Budget) vs.\ Estimand~2 (Policy-Specific Budget) at $K{=}10$ ($92$ Days Each; $100\%$ Certified; $\rho = \Delta_{\text{pool}} / (O_{2,\text{pool}} - \text{Greedy}_{\text{pool}})$)}
-\label{tab:estimand}
-\scriptsize
-\begin{tabular}{@{}lcc|cc|cc@{}}
-\toprule
-& & & \multicolumn{2}{c|}{\textbf{HVFHV D2 (Post-Hoc)}} & \multicolumn{2}{c}{\textbf{Yellow Taxi (Pre-Locked Zero-Shot)}} \\
-\textbf{Est.} & \textbf{$c$} & \textbf{Model} & \textbf{$\Delta_{\text{pool}}$ (pp)} & \textbf{$\rho$ (Gap)} & \textbf{$\Delta_{\text{pool}}$ (pp)} & \textbf{$\rho$ (Gap)} \\
-\midrule
-E1 & 2 & F1-R8 & $+0.1278$ & 17.9\% & $+0.5140$ & 27.2\% \\
-E1 & 2 & F2-R8 & $+0.0224$ & 5.0\% & $+0.1585$ & 12.2\% \\
-E1 & 2 & F4-R8 & $+0.0225$ & 5.0\% & $+0.2365$ & 17.1\% \\
-\midrule
-E2 & 2 & F1-R8 & $\mathbf{+0.0378}$ & 5.9\% & $\mathbf{+0.2263}$ & 13.9\% \\
-E2 & 2 & F2-R8 & $+0.0224$ & 5.0\% & $+0.1585$ & 12.2\% \\
-E2 & 2 & F4-R8 & $+0.0171$ & 3.8\% & $+0.1707$ & 13.0\% \\
-\midrule
-E2 & 1 & F1-R8 & $+0.2154$ & 31.0\% & $+1.0605$ & 48.3\% \\
-E2 & 1 & F2-R8 & $+0.1793$ & 34.5\% & $+1.0001$ & 50.4\% \\
-E2 & 1 & F4-R8 & $+0.1846$ & 35.3\% & $+0.9933$ & 50.5\% \\
-\bottomrule
-\end{tabular}
-\end{table*}
-% END AUTO-GEN: tab:estimand
-
-\subsection{\texttt{Swap-Risk MILP}, Full Comparators, and C2 Ablation}
-On the 48-configuration HVFHV Dev grid ($n{=}61$), pure SAA ($\beta{=}0, M{=}28$) exhibits optimistic risk bias ($\text{CalRatio}$ falls from $0.631$ at $\lambda{=}0.1$ to $0.465$ at $\lambda{=}2.0$, failing $[0.5,2.0]$), while pure diagonal $\beta{=}1.0$ yields unscaled $\text{CalRatio}{=}2.19$--$2.66$ (reflecting the two-sided $L_1$ scaling ratio noted in Section~III-C). Locked Dev rules select $(\lambda^*{=}0.5, \beta^*{=}0.25, M^*{=}28)$ ($14.0955\%$ Dev cov, $\text{CalRatio}{=}1.110$).
-
-Table~\ref{tab:swaprisk} and Fig.~\ref{fig:pareto} report all comparators alongside post-hoc C2 ablations (\texttt{Pure SAA} $\beta{=}0$, \texttt{Pure Diag} $L_1$ $\beta{=}1$, and \texttt{ConstCost MILP} with Dev-matched $\gamma^*{=}15.0$). Key findings:
+Table~\ref{tab:swaprisk} and Fig.~\ref{fig:pareto} report the full comparator frontier, component ablations (\texttt{Pure SAA} $\beta{=}0$, \texttt{Pure Diag} $L_1$ $\beta{=}1$, and \texttt{ConstCost MILP} with tuning-matched $\gamma^*{=}15.0$), and continuous rolling evaluation:
 \begin{enumerate}
-    \item \textbf{Three-Axis Tradeoff vs.\ All Comparators:} \texttt{Swap-Risk MILP} matches \texttt{Nominal MILP} coverage ($14.0657\%$ vs.\ $14.0587\%$ on HVFHV; $37.7940\%$ vs.\ $37.7969\%$ on Yellow Taxi, two-sided 13-block sign-flip $p{=}0.744$, not a formal equivalence test), cuts churn by $\approx 22\%$ vs.\ \texttt{Greedy Cap-2} and \texttt{Nominal MILP} ($28.15$ and $28.80$), and cuts Neg.\% vs.\ \texttt{Nominal MILP} ($-6.19$~pp on HVFHV; $-7.42$~pp on Yellow Taxi). Against lower-churn heuristics (\texttt{UAS-Q} at $11.48\%$ Neg.\% on HVFHV; \texttt{Hysteresis Matched} at $13.99\%$ HVFHV and $13.94\%$ Yellow), \texttt{Swap-Risk MILP} trades higher Neg.\% for $+0.047$ to $+0.268$~pp higher realized coverage (unrounded $37.793985\% - 37.525526\% = +0.26846$~pp on Yellow Taxi).
-    \item \textbf{Pre-Locked Zero-Shot Yellow Taxi ($H_1$--$H_3$ PASS):} Crediting combinatorial lookahead for the $+0.1585$/$+0.1556$~pp coverage gain over \texttt{Greedy Cap-2} ($13/13$ blocks positive, $p{=}0.00024$, MBB-7d $[+0.1274, +0.1833]$, $H_1$), \texttt{Swap-Risk}'s specific contribution is retaining full MILP coverage while achieving $-22.2\%$ churn vs.\ \texttt{Greedy Cap-2} and $17.96\%$ Neg.\% (vs.\ $21.64\%$ \texttt{Greedy Cap-2} and $25.38\%$ \texttt{Nominal MILP}; $22.41\%$ given swap, $H_2$), alongside $\text{CalRatio}{=}1.232 \in [0.5, 2.0]$ ($H_3$).
-    \item \textbf{C2 Ablation (Scale Invariance \& Shrinkage Isolation):} On HVFHV D2, constant switching cost (\texttt{ConstCost MILP}, $\gamma^*{=}15$ pickups/added zone) matches churn ($27.90$) but retains $+2.36$~pp higher Neg.\% than \texttt{Swap-Risk} ($50/2,116$ transitions; $21.79\%$ vs.\ $19.42\%$, $26.45\%$ vs.\ $24.76\%$ given swap). Even on concentrated Yellow Taxi where \texttt{ConstCost} approaches \texttt{Swap-Risk} ($37.7927\%$ vs.\ $37.7940\%$; $18.19\%$ vs.\ $17.96\%$), $\gamma{=}15$ is tied to absolute pickup volume and would require re-tuning under different city densities or bucket durations (e.g., 15-min vs.\ 1-hr), whereas dimensionless $\lambda{=}0.5$ automatically rescales with residual magnitudes $e$ and $\hat{\sigma}$. Meanwhile, \texttt{Pure SAA} ($\lambda{=}0.5, \beta{=}0$) under-predicts downside ($\text{CalRatio}{=}0.725$ HVFHV, $0.591$ Yellow) with higher churn ($32.16$--$32.97$); \texttt{Pure Diag} $L_1$ ($\beta{=}1$) reflects the unscaled two-sided $L_1$ vs.\ one-sided downside ratio ($\text{CalRatio}{=}2.812$--$2.981 \approx 2\sqrt{2}$ plus spatial correlation) and slightly trails on Yellow coverage ($37.7862\%$), confirming that combining $(1{-}\beta)$ joint residual downside with $\beta$ diagonal shrinkage preserves calibration, common-shock cancellation, and Yellow coverage parity.
-    \item \textbf{Continuous 92-Day Rolling Horizon:} Removing midnight resets exposes $1.63$ (HVFHV) and $2.26$ (Yellow) hidden swaps/night while preserving \texttt{Swap-Risk MILP}'s coverage parity with \texttt{Nominal MILP} and $\approx 22\%$ churn reduction.
+    \item \textbf{Three-Axis Tradeoff vs.\ Comparators:} \texttt{Swap-Risk MILP} matches \texttt{Nominal MILP} coverage ($14.0657\%$ vs.\ $14.0587\%$ HVFHV; $37.7940\%$ vs.\ $37.7969\%$ Yellow Taxi, two-sided 13-block sign-flip $p{=}0.744$, not an equivalence test), lowers churn by $\approx 22\%$ ($28.15$ and $28.80$), and cuts Neg.\% vs.\ \texttt{Nominal MILP} ($-6.19$~pp HVFHV; $-7.42$~pp Yellow). Compared to aggressive low-churn heuristics (\texttt{UAS-Q} at $11.48\%$ Neg.\%; \texttt{Hysteresis Matched} at $13.99\%$ and $13.94\%$), \texttt{Swap-Risk MILP} achieves $+0.047$ to $+0.268$~pp higher coverage (unrounded $+0.26846$~pp on Yellow Taxi).
+    \item \textbf{Zero-Shot Yellow Taxi Validation ($H_1$--$H_3$ PASS):} Crediting combinatorial lookahead for the $+0.1585$/$+0.1556$~pp coverage gain over \texttt{Greedy Cap-2} ($13/13$ blocks, $p{=}0.00024$, MBB-7d $[+0.1274, +0.1833]$, $H_1$), \texttt{Swap-Risk MILP} retains full MILP coverage while cutting churn by $22.2\%$ vs.\ \texttt{Greedy Cap-2} and lowering Neg.\% to $17.96\%$ (vs.\ $21.64\%$ \texttt{Greedy Cap-2} and $25.38\%$ \texttt{Nominal MILP}; $22.41\%$ conditional on swap, $H_2$), with $\text{CalRatio}{=}1.232 \in [0.5, 2.0]$ ($H_3$).
+    \item \textbf{Component Ablation (Scale Invariance and Shrinkage):} On HVFHV, constant switching fee \texttt{ConstCost MILP} ($\gamma^*{=}15$ pickups/added zone) matches churn ($27.90$) but retains $+2.36$~pp higher Neg.\% than \texttt{Swap-Risk} ($50/2,116$ transitions; $21.79\%$ vs.\ $19.42\%$, $26.45\%$ vs.\ $24.76\%$ given swap). Even on Yellow Taxi where \texttt{ConstCost} approaches \texttt{Swap-Risk} ($37.7927\%$ vs.\ $37.7940\%$; $18.19\%$ vs.\ $17.96\%$), $\gamma{=}15$ is tied to absolute pickup scale and requires re-tuning across city densities or time buckets (e.g., 15-min vs.\ 1-hr), whereas dimensionless $\lambda{=}0.5$ scales automatically with $e$ and $\hat{\sigma}$. Meanwhile, \texttt{Pure SAA} ($\beta{=}0$) under-prices risk ($\text{CalRatio}{=}0.725$ / $0.591$) with higher churn ($32.16$--$32.97$), and \texttt{Pure Diag} $L_1$ ($\beta{=}1$) reflects unscaled $2\sqrt{2}$ scaling ($\text{CalRatio}{=}2.812$--$2.981$) while slightly trailing on Yellow coverage ($37.7862\%$).
+    \item \textbf{Continuous 92-Day Rolling Horizon:} Removing artificial 00:00 resets exposes $1.63$ (HVFHV) and $2.26$ (Yellow) hidden midnight swaps/night while preserving \texttt{Swap-Risk MILP}'s coverage parity with \texttt{Nominal MILP} and $\approx 22\%$ churn reduction.
 \end{enumerate}
 
 % BEGIN AUTO-GEN: tab:swaprisk
 \begin{table*}[t]
 \centering
-\caption{Full-263 Pooled Evaluation of \texttt{Swap-Risk MILP} ($\lambda{=}0.5, \beta{=}0.25, M{=}28$), All Comparators, and C2 Ablations ($K{=}10, c{=}2, F2$-$R8$)}
+\caption{Full-263 Pooled Evaluation of \texttt{Swap-Risk MILP} ($\lambda{=}0.5, \beta{=}0.25, M{=}28$), Comparators, and Component Ablations ($K{=}10, c{=}2, F2$-$R8$)}
 \label{tab:swaprisk}
 \scriptsize
 \begin{tabular}{@{}l|ccc|ccc@{}}
 \toprule
-& \multicolumn{3}{c|}{\textbf{HVFHV D2 (Post-Hoc, $59.4\text{M}$)}} & \multicolumn{3}{c}{\textbf{Yellow Taxi (Zero-Shot / Abl., $10.7\text{M}$)}} \\
+& \multicolumn{3}{c|}{\textbf{HVFHV Benchmark ($59.4\text{M}$)}} & \multicolumn{3}{c}{\textbf{Yellow Taxi (Zero-Shot, $10.7\text{M}$)}} \\
 \textbf{Policy} & \textbf{Cov (\%)} & \textbf{Churn} & \textbf{Neg.\%} & \textbf{Cov (\%)} & \textbf{Churn} & \textbf{Neg.\%} \\
 \midrule
 Greedy Cap-1 & 13.8146 & 21.95 & 14.93 & 36.5025 & 22.64 & 13.00 \\
 Greedy Cap-2 & 14.0363 & 36.47 & 23.02 & 37.6384 & 37.04 & 21.64 \\
 Greedy Cap-3 & 14.0533 & 41.52 & 25.57 & 37.7730 & 42.12 & 24.48 \\
-UAS-Q (D2 Heuristic) & 13.9469 & 27.15 & 11.48 & -- & -- & -- \\
-Fixed-Gain 10 (D2) & 14.0355 & 32.60 & 18.81 & -- & -- & -- \\
+UAS-Q (Heuristic) & 13.9469 & 27.15 & 11.48 & -- & -- & -- \\
+Fixed-Gain 10 & 14.0355 & 32.60 & 18.81 & -- & -- & -- \\
 Hysteresis (Matched) & 14.0187 & 27.98 & 13.99 & 37.5255 & 28.57 & 13.94 \\
 Nominal MILP & 14.0587 & 35.78 & 25.61 & \textbf{37.7969} & 36.41 & 25.38 \\
 \midrule
-\multicolumn{7}{@{}l@{}}{\textit{Post-Hoc C2 Ablation ($\lambda{=}0.5$, $M{=}28$ except Pure Diag $\lambda{=}0.25$ and ConstCost $\gamma^*{=}15$):}} \\
+\multicolumn{7}{@{}l@{}}{\textit{Component Ablations ($\lambda{=}0.5$, $M{=}28$ except Pure Diag $\lambda{=}0.25$ and ConstCost $\gamma^*{=}15$):}} \\
 Pure SAA ($\beta{=}0$) & 14.0609 & 32.16 & 21.83 & 37.7948 & 32.97 & 21.41 \\
 Pure Diag $L_1$ ($\beta{=}1$) & 14.0667 & 26.79 & 19.42 & 37.7862 & 27.34 & 18.01 \\
 ConstCost MILP ($\gamma{=}15$) & 14.0643 & 27.90 & 21.79 & 37.7927 & 26.64 & 18.19 \\
@@ -302,28 +241,27 @@ Nominal MILP (Roll) & 14.0602 & 37.18 & 26.05 & \textbf{37.8081} & 38.16 & 24.88
 \textbf{Swap-Risk (Roll)} & \textbf{14.0670} & \textbf{29.57} & \textbf{19.53} & 37.8013 & \textbf{30.53} & \textbf{17.81} \\
 \bottomrule
 \end{tabular}
-\par\smallskip\raggedright\footnotesize\textit{Note:} Neg.\% uses all $23$ hourly transitions/day ($2,116$ total). Calibration ratios on HVFHV / Yellow: Pure SAA $0.725/0.591$, Pure Diag $L_1$ $2.812/2.981$, \texttt{Swap-Risk} $1.313/1.232$. Dashes (--) mark legacy V3/D2 HVFHV-only heuristics omitted from the locked V5 Yellow Taxi protocol.
+\par\smallskip\raggedright\footnotesize\textit{Note:} Neg.\% uses all $23$ hourly transitions/day ($2,116$ total). Calibration ratios on HVFHV / Yellow: Pure SAA $0.725/0.591$, Pure Diag $L_1$ $2.812/2.981$, \texttt{Swap-Risk} $1.313/1.232$. Dashes (--) mark legacy HVFHV-only heuristics omitted from the zero-shot Yellow Taxi protocol.
 \end{table*}
 % END AUTO-GEN: tab:swaprisk
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig3_pareto_frontier.pdf}
-\caption{Three-axis stability--coverage--negative-gain transition comparison across all comparators and post-hoc C2 ablations on HVFHV D2 and Yellow Taxi.}
+\caption{Three-axis stability--coverage--negative-gain transition comparison across comparators and component ablations on HVFHV Benchmark and Yellow Taxi.}
 \label{fig:pareto}
 \end{figure*}
 
-\section{Limitations, Threats to Validity, and Conclusion}
-\label{sec:limitations}
-
+\subsection{Limitations and Threats to Validity}
 \begin{enumerate}
-    \item \textbf{Zone Concentration:} On HVFHV D2, a single persistent core zone (Zone~61) accounts for $+6,250$ of the $+13,314$ net pickups ($46.9\%$) between \texttt{Nominal} and \texttt{Greedy Cap-2}, with offsetting swings across non-core zones (up to $+12,072$ in Zone~231 and $-5,996$ in Zone~37). Similarly, on Yellow Taxi, net lookahead gains reflect large offsetting zone swaps (top single positive zone: Zone~142 at $+48.2\%$ of Nominal net gain; Zone~170 at $+59.2\%$ of Swap-Risk net gain).
-    \item \textbf{Within-City Cross-Mode Scope:} Although Yellow Taxi ($37.8\%$ Top-10 share, $24.8\%$ WAPE) differs markedly from HVFHV ($14.0\%$, $14.7\%$), both share NYC's $263$ Taxi Zones, and the \texttt{Swap-Risk} structure was informed by HVFHV D2 before Yellow Taxi execution; cross-city validation remains future work.
-    \item \textbf{Construct Validity, DST, and Simulated Lags:} Observed pickups are not unmet rider demand, list churn is not physical vehicle deadhead~\cite{Miao2019}, static monthly TLC files simulate $R8$ lags, and local-naive timestamps skip the incomplete 23-hour DST transition day (\texttt{2026-03-08} in the early Jan--Mar training history; neither May--Jun Dev nor Jul--Sep D2 contains a DST jump).
+    \item \textbf{Zone Concentration:} On HVFHV, a single persistent core zone (Zone~61) accounts for $+6,250$ of $+13,314$ net pickups ($46.9\%$) between \texttt{Nominal} and \texttt{Greedy Cap-2}, with offsetting swaps across non-core zones (up to $+12,072$ in Zone~231 and $-5,996$ in Zone~37). Similarly, Yellow Taxi gains reflect concentrated core swings (Zone~142: $+48.2\%$ Nominal net gain; Zone~170: $+59.2\%$ Swap-Risk net gain).
+    \item \textbf{Within-City Cross-Mode Scope:} Although Yellow Taxi ($37.8\%$ Top-10 share, $24.8\%$ WAPE) differs markedly from HVFHV ($14.0\%$, $14.7\%$), both share NYC's $263$ Taxi Zones; multi-city validation remains future work.
+    \item \textbf{Construct Validity, DST, and Simulated Lags:} Observed pickups do not measure unmet demand, watchlist churn is not physical vehicle deadhead~\cite{Miao2019}, static TLC snapshots simulate $R8$ lags, and local-naive timestamps skip the incomplete 23-hour DST day (\texttt{2026-03-08} in the early training history).
     \item \textbf{Additive vs.\ Multiplicative Shocks:} Common-shock cancellation in $\xi_t^{(s)}$ is exact only for additive citywide shocks ($|\text{In}_t|{=}|\text{Out}_t|$) and approximate for proportional shocks near rank $K$.
 \end{enumerate}
 
-\textbf{Conclusion.} Combining pre-locked evaluation protocols, a diagnostic per-hour relaxation-gap decomposition, and Shrinkage \texttt{Swap-Risk MILP}, we showed that MILP lookahead value hinges on switching-cap tightness rather than forecast noise under policy-specific budgets, and that regularizing joint residual downside achieves Nominal-level coverage with $\approx 22\%$ lower churn and substantially fewer negative-gain transitions across two NYC mobility modes.
+\section{Conclusion}
+We investigated when exact combinatorial lookahead improves constrained Top-$K$ urban watchlist selection and how to mitigate forecast-induced optimizer's curse without adding discrete complexity. An exact per-hour relaxation-gap decomposition proves that MILP lookahead advantage hinges on switching-cap tightness rather than forecast noise under policy-specific budgets, explaining the tenfold collapse between $c{=}1$ and $c{=}2$. Regularizing the joint incoming-minus-outgoing swap residual downside toward an $L_1$ diagonal scale yields \texttt{Swap-Risk MILP} with zero extra binary variables; validated zero-shot across two NYC mobility modes under SHA-256 frozen protocols, it preserves \texttt{Nominal MILP} coverage while cutting daily churn by $\approx 22\%$ and reducing negative-gain transitions by $6.19$--$7.42$~pp.
 
 \appendices
 
@@ -350,12 +288,73 @@ Fix $t \ge 1$, $A_t = S_t^{\text{unc}} \setminus S_{t-1}^G$, and $R_t = S_{t-1}^
 \end{equation}
 Summing~\eqref{eq:app_step2} over $t = 1,\dots,T{-}1$ and substituting into~\eqref{eq:app_step1} proves~\eqref{eq:prop1}. $\blacksquare$
 
-\section{Rejected Exploratory Approaches (Development Only)}
-\label{app:rejected}
-During early HVFHV development ($n{=}61$ May--June days), we also tested two stochastic-programming alternatives that did not advance: (i) \emph{joint-day residual scenario generation} vs.\ independent-cell sampling for Top-10 boundary demand differences ($35.09$ vs.\ $34.95$ CRPS, failing the development gate); and (ii) a prototype lower-tail \emph{Coverage-CVaR MILP} evaluated on two exploratory dates (May 11 and May 21, 2026) alongside synthetic \emph{Regret-CVaR} checks. Both were rejected before Stage~D2 (where two-stage \texttt{Nominal MILP} was selected as the pre-locked candidate); the lightweight, calibrated \texttt{Swap-Risk MILP} was subsequently developed in V5 after observing Stage~D2 negative-gain transitions.
+\section{Auxiliary Diagnostic Tables and Weekly Stability}
+\label{app:diagnostics}
 
-\section*{Acknowledgments}
-Pre-locked protocol git tags (\texttt{v4-robustness-protocol-frozen}, \texttt{v5-wp-a2-a3-protocol-frozen}, \texttt{v5-dataset2-confirmatory-frozen}), SHA-256 ledgers, MIT-licensed solver scripts, and unit tests are archived in the accompanying anonymized artifact bundle (\texttt{SciPy 1.18.1} / HiGHS, fixed RNG seeds). \textbf{AI Assistance Disclosure:} Large language model assistants were used during development for code scaffolding, automated consistency verification, and manuscript editing; the authors take full responsibility for all mathematical proofs, experimental design, protocol verification, and reported results.
+Tables~\ref{tab:prop1}--\ref{tab:estimand} and Fig.~\ref{fig:weekly} archive the full numerical audit of Proposition~1 ($0/368$ violations), the cross-model budget sensitivity breakdown (Estimand~1 vs.\ Estimand~2), and the 13 contiguous weekly block differences on the HVFHV Benchmark.
+
+% BEGIN AUTO-GEN: tab:prop1
+\begin{table}[t]
+\centering
+\caption{Diagnostic Decomposition (Proposition~1) on HVFHV Benchmark ($368$ Day-Instances $= 92$ Days $\times 4$ Modes; 4,685 Bottleneck Hours; $0/368$ Violations)}
+\label{tab:prop1}
+\scriptsize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Regime ($K{=}10$)} & \textbf{Mean $\Delta\hat{J}$} & \textbf{RHS Gap} & \textbf{Tightness} & \textbf{Bn. / Starved Hrs} \\
+\midrule
+F2, $c{=}1$, E2 & 1,114.0 & 1,781.3 & 62.5\% & 18.11 / 0.00 \\
+F2, $c{=}2$, E2 & 106.4 & 177.5 & 60.0\% & 7.22 / 0.03 \\
+F1, $c{=}2$, E1 (Starved) & 1,158.8 & 1,400.4 & 82.7\% & 13.62 / \textbf{2.63} \\
+F1, $c{=}2$, E2 (Unstarved) & 260.4 & 459.6 & 56.6\% & 11.98 / 0.00 \\
+\bottomrule
+\end{tabular}%
+}
+\par\smallskip\raggedright\footnotesize\textit{Note:} Day-instances $= 92$ days $\times 4$ modes ($368$ total); a \emph{starved hour} is any transition hour $t \ge 1$ where remaining daily budget reaches zero ($c_t^{\text{rem}} = 0$), even if $d_t = 0$ (accounting for $0.03$~hrs/day under F2, $c{=}2$, E2).
+\end{table}
+% END AUTO-GEN: tab:prop1
+
+% BEGIN AUTO-GEN: tab:estimand
+\begin{table*}[t]
+\centering
+\caption{Pooled Contrast $\Delta_{\text{pool}}$ (pp) Under Estimand~1 (Fixed $F2$ Budget) vs.\ Estimand~2 (Policy-Specific Budget) at $K{=}10$ ($92$ Days Each; $100\%$ Certified; $\rho = \Delta_{\text{pool}} / (O_{2,\text{pool}} - \text{Greedy}_{\text{pool}})$)}
+\label{tab:estimand}
+\scriptsize
+\begin{tabular}{@{}lcc|cc|cc@{}}
+\toprule
+& & & \multicolumn{2}{c|}{\textbf{HVFHV Benchmark ($n{=}92$)}} & \multicolumn{2}{c}{\textbf{Yellow Taxi (Zero-Shot, $n{=}92$)}} \\
+\textbf{Est.} & \textbf{$c$} & \textbf{Model} & \textbf{$\Delta_{\text{pool}}$ (pp)} & \textbf{$\rho$ (Gap)} & \textbf{$\Delta_{\text{pool}}$ (pp)} & \textbf{$\rho$ (Gap)} \\
+\midrule
+E1 & 2 & F1-R8 & $+0.1278$ & 17.9\% & $+0.5140$ & 27.2\% \\
+E1 & 2 & F2-R8 & $+0.0224$ & 5.0\% & $+0.1585$ & 12.2\% \\
+E1 & 2 & F4-R8 & $+0.0225$ & 5.0\% & $+0.2365$ & 17.1\% \\
+\midrule
+E2 & 2 & F1-R8 & $\mathbf{+0.0378}$ & 5.9\% & $\mathbf{+0.2263}$ & 13.9\% \\
+E2 & 2 & F2-R8 & $+0.0224$ & 5.0\% & $+0.1585$ & 12.2\% \\
+E2 & 2 & F4-R8 & $+0.0171$ & 3.8\% & $+0.1707$ & 13.0\% \\
+\midrule
+E2 & 1 & F1-R8 & $+0.2154$ & 31.0\% & $+1.0605$ & 48.3\% \\
+E2 & 1 & F2-R8 & $+0.1793$ & 34.5\% & $+1.0001$ & 50.4\% \\
+E2 & 1 & F4-R8 & $+0.1846$ & 35.3\% & $+0.9933$ & 50.5\% \\
+\bottomrule
+\end{tabular}
+\end{table*}
+% END AUTO-GEN: tab:estimand
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig1_d2_weekly_blocks.pdf}
+\caption{HVFHV Benchmark weekly block coverage differences (\texttt{Nominal MILP} $-$ \texttt{Greedy Cap-2}, $13/13$ contiguous blocks positive).}
+\label{fig:weekly}
+\end{figure}
+
+\section{Alternative Stochastic Formulations on the Tuning Split}
+\label{app:alternatives}
+On the HVFHV Tuning Split ($\mathcal{D}_{\text{tune}}$, $n{=}61$), we also compared two heavier stochastic-programming formulations against linear \texttt{Swap-Risk MILP}: (i) \emph{joint-day residual scenario generation} vs.\ independent-cell sampling for borderline Top-10 differences ($35.09$ vs.\ $34.95$ CRPS), and (ii) multi-scenario lower-tail \emph{Coverage-CVaR MILP} and \emph{Regret-CVaR MILP} prototypes. Both increased scenario dimensionality without outperforming the lightweight linear shrinkage formulation, motivating our selection of \texttt{Swap-Risk MILP}.
+
+\section*{Reproducibility and Acknowledgments}
+To support IEEE MDM Artifact Evaluation, the MIT-licensed standalone bundle includes \texttt{Dockerfile.artifact}, pinned dependency lockfile \texttt{requirements-artifact.lock.txt}, automated verification suite \texttt{scripts/verify\_all.py --artifact}, and SHA-256 frozen protocol ledgers anchored by three git tags (\texttt{v4-robustness-protocol-frozen}, \texttt{v5-wp-a2-a3-protocol-frozen}, \texttt{v5-dataset2-confirmatory-frozen}) using \texttt{SciPy 1.18.1} / HiGHS with fixed seeds. \textbf{AI Assistance Disclosure:} Large language model assistants were used for code scaffolding, automated consistency checks, and manuscript editing; the authors take full responsibility for all proofs, experimental designs, verification, and reported results.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

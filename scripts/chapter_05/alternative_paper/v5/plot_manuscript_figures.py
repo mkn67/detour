@@ -75,7 +75,7 @@ def plot_fig1_weekly_blocks() -> None:
     fig, ax = plt.subplots(figsize=(6.8, 2.7))
     ax.bar(blocks, effects, color="#2b6cb0", edgecolor="#1a365d", width=0.68, alpha=0.9, zorder=2)
     ax.axhline(0.0, color="#333333", linewidth=0.8, zorder=1)
-    ax.axhline(0.02241, color="#c53030", linestyle="--", linewidth=1.2, zorder=3, label="Pooled D2 Mean (+0.02241 pp)")
+    ax.axhline(0.02241, color="#c53030", linestyle="--", linewidth=1.2, zorder=3, label="Pooled Benchmark Mean (+0.02241 pp)")
     for b, val in zip(blocks, effects):
         ax.text(
             b,
@@ -104,7 +104,7 @@ def plot_fig2_k_cap_grid() -> None:
     colors = {5: "#4a5568", 10: "#2b6cb0", 15: "#c53030"}
     markers = {5: "s", 10: "o", 15: "^"}
 
-    for ax, (period, title) in zip(axes, (("dev", "HVFHV Dev (May–Jun, n=61)"), ("d2", "HVFHV D2 (Jul–Sep, n=92)"))):
+    for ax, (period, title) in zip(axes, (("dev", "HVFHV Tuning Split (n=61)"), ("d2", "HVFHV Benchmark (n=92)"))):
         for k in ks:
             ys, err_lo, err_hi = [], [], []
             for c in caps:
@@ -228,7 +228,7 @@ def plot_fig3_pareto() -> None:
         axes,
         (hvf_points, yel_points),
         (hvf_offsets, yel_offsets),
-        ("HVFHV D2 (Post-Hoc, 92d)", "Yellow Taxi (Zero-Shot / Ablations, 92d)"),
+        ("HVFHV Benchmark (92d)", "Yellow Taxi (Zero-Shot, 92d)"),
         ((13.79, 14.185), (36.40, 38.26)),
     ):
         g_xs = [pts[0][1], pts[1][1], pts[2][1]]

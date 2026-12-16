@@ -71,10 +71,7 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements-artifact.lock.txt
 .venv/bin/pip install --no-deps -e .
 
-.venv/bin/python -m unittest discover -s stable_topk/tests -p 'test_*.py' -v
-OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 .venv/bin/python -m unittest discover -s scripts/chapter_05/alternative_paper/v4 -p 'test_*.py' -v
-OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 .venv/bin/python -m unittest discover -s scripts/chapter_05/alternative_paper/v5 -p 'test_*.py' -v
-.venv/bin/stable-topk benchmark-sla --trials 4
+.venv/bin/python scripts/verify_all.py --artifact
 ```
 
 ## 2. Reproducing Full 92-Day Experiments
@@ -98,7 +95,9 @@ docker run --rm stable-topk-artifact
 - `scripts/chapter_05/alternative_paper/{decision.py,v3,v4,v5}/`: Certified MILP solver, Proposition 1 audit (`verify_proposition1_bound.py`), Estimand 2 (`run_wp_a2_estimand2.py`), `Swap-Risk MILP` (`run_wp_a3_swap_risk.py`), rolling horizon (`run_wp_a4_rolling_horizon.py`), and Yellow Taxi out-of-domain evaluator (`run_wp_a4_dataset2_yellow.py`).
 - `chapters/05_conclusion_future_work/alternative_paper/v5/PROPOSITION_GREEDY_MILP_BOUND.md`: Full 2-step proof of Proposition 1 and Corollaries 1–3.
 - `chapters/05_conclusion_future_work/alternative_paper/v5/protocol_*.json`: Exact frozen protocol specifications checked via SHA-256 at runtime.
-- `manuscript_src/`: `main.tex` (with Appendix A full proof) and standalone `supplementary_proof.tex`.
+- `scripts/verify_all.py`: Unified artifact verification entrypoint (`python scripts/verify_all.py --artifact`).
+- `Dockerfile.artifact` & `requirements-artifact.lock.txt`: Exact container & pinned dependency lockfile (`Python 3.12`, `SciPy 1.18.1` / HiGHS).
+- `manuscript_src/`: IEEE `main.tex` (with Appendix A full proof) and standalone `supplementary_proof.tex`.
 """
 
 
@@ -162,9 +161,14 @@ def build_bundle(
         output_dir / "LICENSE",
     )
 
-    # 2. Decision / V3 / V4 / V5 scripts
+    # 2. Decision / V3 / V4 / V5 scripts + standalone verify_all.py
     scripts_dst = output_dir / "scripts/chapter_05/alternative_paper"
     scripts_dst.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(REPO_ROOT / "scripts/verify_all.py", output_dir / "scripts/verify_all.py")
+    audits_src = ALT_SCRIPTS_DIR / "audits"
+    if (audits_src / "check_decision.py").is_file():
+        (scripts_dst / "audits").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(audits_src / "check_decision.py", scripts_dst / "audits/check_decision.py")
     for fname in ("decision.py", "features.py", "features_available.py"):
         if (ALT_SCRIPTS_DIR / fname).is_file():
             shutil.copy2(ALT_SCRIPTS_DIR / fname, scripts_dst / fname)

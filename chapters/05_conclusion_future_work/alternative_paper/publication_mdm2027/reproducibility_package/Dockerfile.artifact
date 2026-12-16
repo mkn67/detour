@@ -15,4 +15,4 @@ COPY . /workspace
 
 RUN pip install --no-cache-dir --no-deps -e /workspace
 
-CMD ["python", "-m", "unittest", "discover", "-s", "stable_topk/tests", "-p", "test_*.py", "-v"]
+CMD ["python", "scripts/verify_all.py", "--artifact"]

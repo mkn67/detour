@@ -83,14 +83,45 @@ def check_docx_deliverables() -> bool:
     return True
 
 
+def run_artifact_mode() -> int:
+    """Run standalone checks inside the decoupled Stable Top-K Artifact Evaluation bundle."""
+    env_th = {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"}
+    checks: list[tuple[str, list[str], dict[str, str] | None]] = [
+        ("Syntax compileall (stable_topk, scripts)", [PY, "-m", "compileall", "-q", "stable_topk", "scripts"], None),
+        ("Market SDK Unit Tests (stable_topk)", [PY, "-m", "unittest", "discover", "-s", "stable_topk/tests", "-p", "test_*.py", "-v"], None),
+        ("Methodology & Identity Tests (v4)", [PY, "-m", "unittest", "discover", "-s", "scripts/chapter_05/alternative_paper/v4", "-p", "test_*.py", "-v"], env_th),
+        ("Swap-Risk, Rolling & Zero-Shot Tests (v5)", [PY, "-m", "unittest", "discover", "-s", "scripts/chapter_05/alternative_paper/v5", "-p", "test_*.py", "-v"], env_th),
+        ("Decision Determinism & Constraint Check", [PY, "scripts/chapter_05/alternative_paper/audits/check_decision.py"], None),
+        ("CLI Serving SLA Quick Benchmark", [PY, "-m", "stable_topk.cli", "benchmark-sla", "--trials", "2"], None),
+    ]
+    if (ROOT / "data/benchmarks/alternative_pickup_hotspots/v5/wp_a5_prop1_verification/wp_a5_prop1_summary.json").is_file():
+        checks.append(
+            ("Proposition 1 Numerical Bound (368 instances)", [PY, "scripts/chapter_05/alternative_paper/v5/verify_proposition1_bound.py", "--verify-only"], None)
+        )
+    all_ok = True
+    for name, cmd, env_extra in checks:
+        ok, _ = run_step(name, cmd, env_extra=env_extra)
+        all_ok = all_ok and ok
+    print("=" * 72)
+    print(f"ARTIFACT EVALUATION VERIFICATION: {'ALL PASSED' if all_ok else 'FAILURES DETECTED'}")
+    return 0 if all_ok else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--artifact",
+        action="store_true",
+        help="Run only standalone Stable Top-K Artifact Evaluation checks (no Spark/Ch.2 DuckDB required).",
+    )
     parser.add_argument(
         "--with-spark",
         action="store_true",
         help="Also execute live Spark Chapter 3 pilot notebooks 02 and 03 headless.",
     )
     args = parser.parse_args(argv)
+    if args.artifact:
+        return run_artifact_mode()
 
     checks: list[tuple[str, list[str], dict[str, str] | None]] = [
         ("Syntax compileall (scripts, stable_topk, analytics)", [PY, "-m", "compileall", "-q", "scripts", "stable_topk", "analytics"], None),
