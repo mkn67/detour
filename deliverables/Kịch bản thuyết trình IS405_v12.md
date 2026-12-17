@@ -1,6 +1,6 @@
 # Kịch bản thuyết trình IS405 (v12)
 
-Lời dẫn theo thứ tự slide, viết để giải thích ý nghĩa và mốc so sánh của các con số mà không đọc lại nguyên văn. Slides 1–18 là phần trình bày; B1–B8 là lời đáp khi mở phụ lục.
+Lời dẫn theo thứ tự slide, viết để giải thích ý nghĩa và mốc so sánh của các con số mà không đọc lại nguyên văn. Slides 1–19 là phần trình bày; B1–B8 là lời đáp khi mở phụ lục.
 
 ## Slide 1
 
@@ -68,11 +68,15 @@ Yellow Taxi là phép kiểm chứng chuyển miền đã khóa tham số trên 
 
 ## Slide 17
 
+Slide 17 mở rộng giá trị ứng dụng của nhánh Alt Paper sang bốn nhóm thực tiễn dựa trên lớp bài toán tổng quát *Predict-then-Optimize với ràng buộc churn và rủi ro*, đồng thời giữ đúng ranh giới khoa học: đồ án mới đo pickup quan sát và churn danh sách, chưa đo trực tiếp chi phí km rỗng, ROI hay dữ liệu thương mại điện tử. Thứ nhất, cho nền tảng gọi xe (Grab, Uber, Be, Gojek): giữ Top-10 điểm đón ổn định giúp tài xế tin gợi ý và hạn chế chạy đuổi theo các khung hụt khách (negative-gain), tập trung ngân sách thưởng ROI cao hơn và chỉ bật tăng giá (surge) tại vùng nhu cầu bền vững. Thứ hai, cho đội xe & logistics: nhìn trước 24 giờ đã lọc nhiễu để điều xe rỗng chờ sẵn trước giờ cao điểm, và chọn ứng viên ổn định dài hạn để quy hoạch trạm sạc EV hay điểm trung chuyển. Thứ ba, cho đô thị thông minh: bố trí sẵn cảnh sát giao thông/cứu hộ tại các stable hotspots và điều chỉnh tuyến buýt hoặc micro-transit theo khung giờ. Thứ tư, mở rộng sang lĩnh vực khác như chọn Top-10 sản phẩm trang chủ ổn định UX trong thương mại điện tử (tránh mã dự báo cao nhưng hoàn trả/doanh thu thực thấp) và ưu tiên bổ sung hàng ở 10 kho ổn định để giảm chi phí luân chuyển liên kho.
+
+## Slide 18
+
 Em xin chốt ba ý. Một, DETOUR: Baseline ND2 nhanh hơn Salting 2,18 lần, Broadcast ND3 nhanh hơn SMJ 4,1 lần. Hai, AQE coalescing xuất hiện trên NYC, skew split chỉ ở mô phỏng 10M; bộ chọn metadata mất 0,684 ms. Ba, Gold: mật độ Nam Manhattan cao hơn 2,91 lần ban ngày; Swap-Risk giảm lượt thêm vùng 21,3% so MILP trên HVFHV và 22,2% so Greedy trên Yellow Taxi, và kiểm toán V6 hậu kiểm khẳng định ưu thế riêng về giảm khung hụt khách trên đường biên 6 họ (Branch A, backup B8). Bốn giới hạn: thử nghiệm Spark trên một máy; ngưỡng theo trần BroadcastExchange và có ca 80 MiB bị GC; hai nguồn cùng NYC; lượt đón quan sát không phải nhu cầu chưa phục vụ và số vùng đổi không đo quãng đường xe rỗng. Zone 61 đóng góp 46,9% mức tăng độ phủ HVFHV.
 
 Nếu được hỏi vì sao dùng Spark khi DuckDB nhanh hơn: trong WP-M3 GROUP BY high-cardinality tại 1,487/4,465/7,929 GiB, DuckDB 2/4 GiB đạt 3,16–3,17 / 11,86–12,39 / 32,21–34,99 giây; Spark 2×1.500 MiB mất 63,84 / 148,89 / 271,35 giây (gồm SparkSession). Trên một máy, DuckDB nhanh hơn Spark 8–20 lần ở mọi mốc đo, kể cả khi spill ra đĩa; không nên dùng Spark cho workload vừa RAM một máy. Mục tiêu của benchmark Spark là giải phẫu cơ chế lệch tải phân tán, còn lợi thế của Spark trên cụm nhiều nút chưa được kiểm chứng do Pha 2 đã hoãn.
 
-## Slide 18
+## Slide 19
 
 Em xin cảm ơn thầy và hội đồng. Nếu cần xem số liệu chi tiết, em đã chuẩn bị tám trang backup (B1–B8): dữ liệu và ghép tuyến, AQE và bộ chọn metadata, mật độ Manhattan, công thức/kiểm chứng và kiểm toán đường biên 6 họ V6. Em xin sẵn sàng trả lời câu hỏi.
 
