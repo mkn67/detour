@@ -4,9 +4,9 @@
 **Primary Target Venue:** IEEE MDM 2027 — Research Track (Deadline: `2027-01-25`, 23:59 AoE; 10 pages excl. references)  
 **Scope Fallback Venue:** IEEE ITSC 2027 (Deadline: `2027-03-01`; *non-simultaneous submission policy*)  
 **Primary Source Report:** [ALT_PAPER_FULL_REPORT_V2_V5.docx](../../../../docs/deliverables/ALT_PAPER_FULL_REPORT_V2_V5.docx)  
-**Pre-Registration Git Tags:** `v4-robustness-protocol-frozen` · `v5-wp-a2-a3-protocol-frozen` (`d9ea3ea`) · `v5-dataset2-confirmatory-frozen` (`31539ac`)
+**Pre-Registration Git Tags:** `v4-robustness-protocol-frozen` · `v5-wp-a2-a3-protocol-frozen` (`d9ea3ea`) · `v5-dataset2-confirmatory-frozen` (`31539ac`) · `v6-frontier-mechanism-frozen` (`04028cf`)
 
-## Submission Gate Status (`5/6` Technical Artifacts Ready; `1` External Human Review Gate Pending)
+## Submission Gate Status (`5/6` Technical Artifacts Ready; `1` External Human Review Gate Pending; V6 Frontier & Mechanism Audit Synced)
 
 | Gate | Description | Status | Artifact |
 | :--- | :--- | :---: | :--- |

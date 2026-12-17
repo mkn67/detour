@@ -1,4 +1,4 @@
-# Kịch bản thuyết trình IS405
+# Kịch bản thuyết trình IS405 (v11)
 
 Lời dẫn theo thứ tự slide, viết để giải thích ý nghĩa và mốc so sánh của các con số mà không đọc lại nguyên văn. Slides 1–18 là phần trình bày; B1–B7 là lời đáp khi mở phụ lục.
 
@@ -8,11 +8,11 @@ Em kính chào thầy và hội đồng. Em là Nguyễn Mai Kỳ. Đồ án n�
 
 ## Slide 2
 
-Ở New York, nhu cầu tập trung theo vùng và thay đổi theo giờ. Điều đó tạo ra hai bài toán liên tiếp: Spark phải xử lý dữ liệu lệch tải và ghép bảng lớn; bộ điều phối phải chọn 10 trong 263 vùng mà không đổi danh sách chỉ vì nhiễu dự báo. Số “1/4” là dấu hiệu ban đầu: khoảng một phần tư khung chuyển tiếp của MILP bị hụt khách; slide 12 sẽ chỉ ra mẫu số và phép tính. Phần đầu trả lời cách xử lý dữ liệu, phần sau cân bằng độ phủ với độ ổn định.
+Ở New York, nhu cầu tập trung theo vùng và thay đổi theo giờ. Điều đó tạo ra hai bài toán liên tiếp: Spark phải xử lý dữ liệu lệch tải và ghép bảng lớn; bộ điều phối phải chọn 10 trong 263 vùng mà không đổi danh sách chỉ vì nhiễu dự báo. Khoảng một phần tư khung chuyển tiếp của MILP bị hụt khách, trên nền Greedy đã ở mức 23%; slide 12 sẽ chỉ ra mẫu số, phép tính và độ hụt so kỳ vọng. Phần đầu trả lời cách xử lý dữ liệu, phần sau cân bằng độ phủ với độ ổn định.
 
 ## Slide 3
 
-Sơ đồ cho thấy hai nhánh dữ liệu. HVFHV có 105,99 triệu chuyến trong năm tháng đầu năm; sau lọc còn 101,26 triệu trên 263 vùng. Yellow Taxi có 33,52 triệu chuyến từ tháng một đến tháng chín; riêng 10,72 triệu chuyến quý ba là kỳ kiểm chứng độc lập. Quy trình Airflow hoàn tất 6/6 tác vụ, còn DuckDB đối soát không phát hiện chênh lệch. Vì vậy các phần sau dùng cùng một nguồn sạch và có thể lần theo cách xử lý.
+Sơ đồ cho thấy hai nhánh dữ liệu. HVFHV có 105,99 triệu chuyến trong năm tháng đầu năm; sau lọc còn 101,26 triệu trên 263 vùng. Yellow Taxi có 33,52 triệu chuyến từ tháng một đến tháng chín; riêng 10,72 triệu chuyến quý ba là kỳ kiểm chứng chuyển miền giữa hai loại hình dịch vụ trên cùng hệ 263 vùng NYC. Quy trình Airflow hoàn tất 6/6 tác vụ, còn DuckDB đối soát không phát hiện chênh lệch. Vì vậy các phần sau dùng cùng một nguồn sạch và có thể lần theo cách xử lý.
 
 ## Slide 4
 
@@ -24,7 +24,7 @@ Thử nghiệm đầu cho thấy cân bằng tác vụ đẹp hơn chưa chắc 
 
 ## Slide 6
 
-Tiếp theo là ghép bảng tuyến đi–đến gồm 63.572 dòng với 101,26 triệu chuyến. Khi Spark tự chọn Broadcast, thời gian trung vị là 6,79 giây, so với 27,88 giây của Sort-Merge Join: nhanh hơn khoảng 4,1 lần. Bảng nhỏ được gửi đến các worker để ghép tại chỗ, thay vì xáo trộn bảng chuyến lớn. Có 10 lượt đo ghép cặp và không ghi nhận spill. Khi tắt Broadcast, AQE và Sort-Merge Join không khác có ý nghĩa thống kê, p=0,160; tức phép thử này chưa đủ bằng chứng kết luận một phương án nhanh hơn phương án kia.
+Tiếp theo là ghép bảng tuyến đi–đến gồm 63.572 dòng với 101,26 triệu chuyến. Khi Spark tự chọn Broadcast, thời gian trung vị là 6,79 giây, so với 27,88 giây của Sort-Merge Join: nhanh hơn khoảng 4,1 lần. Bảng nhỏ được gửi đến các worker để ghép tại chỗ, thay vì xáo trộn bảng chuyến lớn. Có 10 lượt đo ghép cặp và không ghi nhận spill. Khi tắt Broadcast, AQE và Sort-Merge Join không khác có ý nghĩa thống kê, p=0,160; phép thử chưa đủ bằng chứng kết luận một phương án nhanh hơn phương án kia. Salting làm bảng OD tăng 39,7% và thời gian tăng 16,1%.
 
 ## Slide 7
 
@@ -48,7 +48,7 @@ Từ các phép thử rút ra ba quy tắc. Với ít nhóm khóa như 261 vùng
 
 ## Slide 12
 
-Trong 92 ngày HVFHV, MILP chuẩn tăng 13.314 lượt đón so với Greedy Cap-2, nhưng 542 trong 2.116 khung chuyển tiếp, tương đương 25,61%, có lượt đón thực tế giảm sau khi đổi vùng. Ví dụ trên slide minh họa vì sao: dự báo cho rằng đổi vùng sẽ thêm 30 lượt, nhưng thực tế lượt ở vùng mới thấp hơn vùng cũ 50. Vì vậy điểm dự báo cao hơn chưa đủ để kết luận một lần đổi là có lợi.
+Trong 92 ngày HVFHV, MILP chuẩn bao phủ thêm 13.314 lượt đón so với Greedy Cap-2. Tỷ lệ khung chuyển tiếp có lượt đón thực tế giảm là 25,61% với MILP và 23,02% với Greedy, chênh khoảng 2,59 điểm phần trăm; độ hụt lãi so với kỳ vọng đạt 19,3% ở Greedy và 20,1% ở MILP (41,68 xuống 33,30 lượt/lần đổi). Ví dụ trên slide minh họa một lần đổi dự báo +30 lượt nhưng thực tế làm hụt 50 lượt.
 
 ## Slide 13
 
@@ -56,19 +56,21 @@ Swap-Risk chỉ đổi khi lượt đón dự kiến tăng đủ bù cho phần 
 
 ## Slide 14
 
-Trên HVFHV, độ phủ Swap-Risk là 14,0657%, so với 14,0587% của MILP chuẩn; p=0,744 không đủ kết luận có khác biệt, nhưng cũng không chứng minh tương đương. So với MILP, lượt thêm vùng giảm 21,3% và tỷ lệ khung hụt khách giảm 6,19 điểm phần trăm. So với Greedy, lượt thêm vùng giảm 22,8%, từ 36,47 xuống 28,15 mỗi ngày. c là giới hạn số vùng mới mỗi giờ: ở c=1, lợi thế độ phủ pooled là +0,1793 điểm phần trăm; ở c=2 là +0,0224, tức c=1 gần gấp 8 lần. Trung bình ngày không trọng số của c=1 là +0,1767; đây là cách tính khác pooled.
+Trên HVFHV, độ phủ Swap-Risk 14,0657% và MILP chuẩn 14,0587%, chênh +0,0070 điểm %. Chưa có kiểm định tương đương cho cặp này; chỉ nói kết quả quan sát không mất độ phủ. So MILP, lượt thêm vùng giảm 21,3%, khung hụt khách giảm 6,19 điểm %. So Greedy, lượt thêm vùng giảm 22,8%, từ 36,47 xuống 28,15/ngày. Ở K=10, c=1, chênh lệch độ phủ là +0,1767 điểm % theo trung bình ngày không trọng số và +0,1793 điểm % theo ước lượng gộp hiển thị trên biểu đồ.
 
 ## Slide 15
 
-Yellow Taxi là phép kiểm chứng chuyển miền trên 10,72 triệu lượt đón quý ba, dùng tham số đã khóa và không chỉnh lại. Nhiễu dự báo cao hơn khoảng 1,7 lần; WAPE là sai số phần trăm tuyệt đối có trọng số, ở đây 24,77%. Độ phủ tăng 0,156 điểm phần trăm so với Greedy; so với MILP chuẩn chênh −0,003 điểm, p=0,744 không đủ kết luận khác biệt và không phải kiểm định tương đương. Lượt thêm vùng giảm 22,2% so Greedy, còn khung hụt khách giảm 7,42 điểm so MILP. Tỷ số hiệu chỉnh rủi ro 1,232 nằm trong ngưỡng 0,5–2,0; cả ba tiêu chí chuyển miền đã đăng ký đều đạt.
+Yellow Taxi là phép kiểm chứng chuyển miền đã khóa tham số trên 10,72 triệu lượt đón quý 3. Mức tăng độ phủ +0,156 điểm % so Greedy đến từ lookahead MILP nói chung, không phải riêng Swap-Risk. Swap-Risk giữ độ phủ gần MILP (37,7940% vs 37,7969%; p=0,744, không phải kiểm định tương đương), giảm lượt thêm vùng 22,2% so Greedy và giảm khung hụt khách 7,42 điểm % so MILP. CalRatio 1,232 nằm trong khoảng H3 [0,5;2,0]. H3 là ngưỡng chấp nhận rộng (không loại được Pure SAA 0,591–0,725); CalRatio ≥1 mới là mốc đọc chặt chống lạc quan.
 
 ## Slide 16
 
-Đây là bản mẫu, chưa triển khai thực tế. Mỗi giờ hệ thống tổng hợp dữ liệu 263 vùng, dự báo 24 giờ, lọc 30 vùng ứng viên rồi chọn Top-10. Trong tám lượt đo, p50 là 169,6 mili giây và cả tám lượt đều có chứng nhận tối ưu. So với giải đủ 263 vùng mất 1.592,2 mili giây, bước lọc nhanh hơn 9,4 lần. Khi đặt giới hạn cực thấp 0,05 mili giây, hệ thống chuyển sang phương án dự phòng hợp lệ thay vì trả về kết quả lỗi.
+Đây là bản mẫu, chưa triển khai thực tế. Mỗi giờ hệ thống tổng hợp dữ liệu 263 vùng, dự báo 24 giờ, lọc 30 vùng ứng viên rồi chọn Top-10. Trong tám lượt đo, p50 là 169,6 mili giây (max 249 ms) và cả tám lượt đều có chứng nhận tối ưu. So với giải đủ 263 vùng mất 1.592,2 mili giây, bước lọc nhanh hơn 9,4 lần. Khi đặt giới hạn cực thấp 0,05 mili giây, hệ thống chuyển sang phương án dự phòng hợp lệ thay vì trả về kết quả lỗi.
 
 ## Slide 17
 
-Em xin chốt bốn ý. Một, với tổng hợp theo vùng, cách mặc định nhanh hơn Salting 2,18 lần. Hai, ghép bảng tuyến bằng Broadcast nhanh hơn 4,1 lần trong bộ dữ liệu này và tránh 2/2 lần từ chối bộ nhớ ở bài kiểm tra bảng lớn. Ba, mật độ trả khách phía nam phố 60 cao hơn phía bắc; riêng Penn Station có mật độ cao hơn Times Square dù ít lượt hơn. Bốn, Swap-Risk giảm lượt thêm vùng và khung hụt khách theo đúng các mốc MILP hoặc Greedy trên slide. Giới hạn: thử nghiệm Spark trên cụm đơn máy; hai nguồn đều ở NYC; lượt đón quan sát không phải toàn bộ nhu cầu chưa phục vụ, và số vùng thay đổi không đo quãng đường xe chạy rỗng. Vùng 61 đóng góp 46,9% lợi ích độ phủ HVFHV, nên kết quả cũng nhạy với vùng này.
+Em xin chốt ba ý. Một, DETOUR: Baseline ND2 nhanh hơn Salting 2,18 lần, Broadcast ND3 nhanh hơn SMJ 4,1 lần. Hai, AQE coalescing xuất hiện trên NYC, skew split chỉ ở mô phỏng 10M; bộ chọn metadata mất 0,684 ms. Ba, Gold: mật độ Nam Manhattan cao hơn 2,91 lần ban ngày; Swap-Risk giảm lượt thêm vùng 21,3% so MILP trên HVFHV và 22,2% so Greedy trên Yellow Taxi. Bốn giới hạn: thử nghiệm Spark trên một máy; ngưỡng theo trần BroadcastExchange và có ca 80 MiB bị GC; hai nguồn cùng NYC; lượt đón quan sát không phải nhu cầu chưa phục vụ và số vùng đổi không đo quãng đường xe rỗng. Zone 61 đóng góp 46,9% mức tăng độ phủ HVFHV.
+
+Nếu được hỏi vì sao dùng Spark khi DuckDB nhanh hơn: trong WP-M3 GROUP BY high-cardinality tại 1,487/4,465/7,929 GiB, DuckDB 2/4 GiB đạt 3,16–3,17 / 11,86–12,39 / 32,21–34,99 giây; Spark 2×1.500 MiB mất 63,84 / 148,89 / 271,35 giây (gồm SparkSession). Trên một máy, DuckDB nhanh hơn Spark 8–20 lần ở mọi mốc đo, kể cả khi spill ra đĩa; không nên dùng Spark cho workload vừa RAM một máy. Mục tiêu của benchmark Spark là giải phẫu cơ chế lệch tải phân tán, còn lợi thế của Spark trên cụm nhiều nút chưa được kiểm chứng do Pha 2 đã hoãn.
 
 ## Slide 18
 
@@ -96,8 +98,8 @@ Backup B5 có chi tiết bản đồ. Manhattan gồm 69 vùng: 41 phía nam, 23
 
 ## Backup B6
 
-Backup B6 kiểm tra Proposition 1 trên 92 ngày và bốn chế độ, tổng cộng 368 lượt kiểm tra; không lượt nào vi phạm cận trên. Bốn hàng lần lượt cho thấy: 18,11 giờ nghẽn và không hết ngân sách; 7,22 giờ nghẽn, 0,03 giờ hết ngân sách; 13,62 giờ nghẽn, 2,63 giờ hết ngân sách; và 11,98 giờ nghẽn, không hết ngân sách. Độ chặt nằm từ 56,65% đến 82,74%. Hệ số 2 căn 2 giải thích vì sao sai số L1 hai phía có thể lớn hơn hụt khách một phía; tỷ lệ hiệu chỉnh lý thuyết ở Pure Diag L1 xấp xỉ 2,83.
+Backup B6 trình bày cận chứng minh giải tích Proposition 1 và numerical sanity check mã nguồn trên 92 ngày × bốn chế độ, tổng cộng 368 lượt kiểm tra với 0 vi phạm cận trên. Bốn hàng lần lượt cho thấy: 18,11 giờ nghẽn và không hết ngân sách; 7,22 giờ nghẽn, 0,03 giờ hết ngân sách; 13,62 giờ nghẽn, 2,63 giờ hết ngân sách; và 11,98 giờ nghẽn, không hết ngân sách. Độ chặt nằm từ 56,65% đến 82,74%. Hệ số 2 căn 2 giải thích vì sao sai số L1 hai phía có thể lớn hơn hụt khách một phía; tỷ lệ hiệu chỉnh lý thuyết ở Pure Diag L1 xấp xỉ 2,83.
 
 ## Backup B7
 
-Backup B7 trả lời câu hỏi vì sao không dùng một quy tắc đơn giản hơn. Ở số lượt thêm vùng gần nhau, Hysteresis có 13,99% khung hụt khách so với 19,42% của Swap-Risk; UAS-Q còn 11,48%. Tuy nhiên độ phủ cũng giảm lần lượt 0,047 và 0,119 điểm phần trăm so Swap-Risk. Vì vậy Hysteresis và UAS-Q tốt hơn theo chỉ số hụt khách, còn Swap-Risk giữ độ phủ cao hơn. Kết luận là có đánh đổi; không khẳng định Swap-Risk thắng mọi thước đo.
+Backup B7 so sánh năm quy tắc trên HVFHV 92 ngày ở mức lượt thêm vùng/ngày gần nhau. Hysteresis (13,99%) và UAS-Q (11,48%) giảm khung hụt khách nhưng làm tụt độ phủ (14,0187% và 13,9469%). ConstCost MILP (γ=15 giữ nguyên từ Dev sang cả Yellow) khớp coverage (14,0643%) và lượt thêm vùng (27,90 vs 28,15), cho thấy phần phạt chi phí đổi gánh giữ coverage và cắt churn; khác biệt chính của Swap-Risk là giảm thêm khung hụt khách (−2,36 pp trên HVFHV: 19,42% vs 21,79%; −0,23 pp trên Yellow: 17,96% vs 18,19%; chưa có khoảng tin cậy).

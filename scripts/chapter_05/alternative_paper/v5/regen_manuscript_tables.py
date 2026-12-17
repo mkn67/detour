@@ -158,7 +158,7 @@ def build_prop1_table() -> tuple[str, dict[str, Any]]:
             r"\begin{table}[t]",
             r"\centering",
             (
-                r"\caption{Diagnostic Decomposition (Proposition~1) on HVFHV Benchmark "
+                r"\caption{Diagnostic Decomposition (Proposition~1) Numerical Sanity Check on HVFHV Benchmark "
                 rf"($368$ Day-Instances $= 92$ Days $\times 4$ Modes; {total_bn_hours:,} Bottleneck Hours; $0/368$ Violations)}}"
             ),
             r"\label{tab:prop1}",

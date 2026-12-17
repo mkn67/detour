@@ -314,10 +314,10 @@ def _parse_tex(source: Path, bib_path: Path) -> tuple[str, str, list[dict]]:
             if rows:
                 blocks.append({"type": "table", "rows": rows})
             continue
-        if line.startswith(r"\begin{figure}"):
+        if line.startswith((r"\begin{figure}", r"\begin{figure*}")):
             fig_lines = []
             i += 1
-            while i < len(lines) and not lines[i].strip().startswith(r"\end{figure}"):
+            while i < len(lines) and not lines[i].strip().startswith((r"\end{figure}", r"\end{figure*}")):
                 fig_lines.append(lines[i].strip())
                 i += 1
             i += 1
