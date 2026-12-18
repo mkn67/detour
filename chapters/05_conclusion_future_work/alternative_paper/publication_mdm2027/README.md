@@ -1,10 +1,11 @@
-# publication_mdm2027 — IEEE MDM 2027 Publication Candidate Dossier (V5 Upgraded)
+# publication_mdm2027 — IEEE MDM 2027 Publication Candidate Dossier (V7 Upgraded)
 
 **Working Title:** *When Does Lookahead Matter in Stable Top-K Hotspot Selection? Bottleneck Theory, Estimand Bias, and Shrinkage Swap-Risk Optimization*  
 **Primary Target Venue:** IEEE MDM 2027 — Research Track (Deadline: `2027-01-25`, 23:59 AoE; 10 pages excl. references)  
 **Scope Fallback Venue:** IEEE ITSC 2027 (Deadline: `2027-03-01`; *non-simultaneous submission policy*)  
 **Primary Source Report:** [ALT_PAPER_FULL_REPORT_V2_V5.docx](../../../../docs/deliverables/ALT_PAPER_FULL_REPORT_V2_V5.docx)  
-**Pre-Registration Git Tags:** `v4-robustness-protocol-frozen` · `v5-wp-a2-a3-protocol-frozen` (`d9ea3ea`) · `v5-dataset2-confirmatory-frozen` (`31539ac`) · `v6-frontier-mechanism-frozen` (`04028cf`)
+**Pre-Registration Git Tags:** `v4-robustness-protocol-frozen` (`78ba6c4`) · `v5-detour-wp-d2-protocol-frozen` (`4ca150f`) · `v5-wp-a2-a3-protocol-frozen` (`d9ea3ea`) · `v5-dataset2-confirmatory-frozen` (`31539ac`) · `v6-frontier-mechanism-frozen` (`04028cf`)  
+**V7 Update (2026-12-18):** Theorem 1 added (exact normalized $W_1$-DRO dual reparameterization); the post-hoc M1/M2 multiplicative-shock ablation met Branch 2 (no material improvement/tie; Phase 2b cancelled) and remains a negative diagnostic. See [V7_DECISION_GATE_MEMO.md](../v7/V7_DECISION_GATE_MEMO.md).
 
 ## Submission Gate Status (`5/6` Technical Artifacts Ready; `1` External Human Review Gate Pending; V6 Frontier & Mechanism Audit Synced)
 

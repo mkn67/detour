@@ -100,3 +100,16 @@ To avoid conflating mathematical optimality with real-world system impact, all f
 - **Date:** `________________________`
 - **Checklist Status:** `[ ] All 7 checks confirmed` | `[ ] Revisions requested (see issue list below)`
 - **Open Issues Found:** `(None recorded in internal audit; external log goes here)`
+
+---
+
+## 5. V7 $W_1$-DRO Dual Audit (`2026-12-18`)
+
+- **Scope:** Theorem~1 and Corollary~1 in `manuscript_src/main.tex`; implementation in `scripts/chapter_05/alternative_paper/v7/v7_common.py` (`wdro_dual_bound`, `normalized_lipschitz`, `make_residual`).
+- **Algebraic checks:**
+  1. Normalized metric $c_t(e,e')=\max_{z:\hat{\sigma}_{z,t}>0}|e_z-e'_z|/\hat{\sigma}_{z,t}$ bounds $|\sum_z d_{z,t}(e_z-e'_z)|\le L_t(x)c_t(e,e')$ with $L_t(x)=\sum_z\hat{\sigma}_{z,t}|d_{z,t}|$, so $\ell_t(e)=\max(0,-\sum_z e_z d_{z,t})$ is $L_t$-Lipschitz.
+  2. Kantorovich dual of the radius-$\rho$ ball gives the dual upper bound (`eq:w1dual`); the exact V5 penalty reparameterization is $\tilde{\lambda}=\lambda(1-\beta)$, $\rho=\beta/(1-\beta)$, which reduces to `Pure SAA` ($\beta=0$) and `Pure Diag L1` ($\beta\to1$ with $\tilde{\lambda}\rho$ fixed).
+  3. Uniform demand scaling $(y,\hat y)\mapsto\alpha(y,\hat y)$ maps $\hat\sigma\mapsto\alpha\hat\sigma$ and leaves the normalized penalty scale invariant (Corollary~1(ii)).
+- **Claim discipline:** The paper calls `eq:w1dual` an exact Kantorovich dual value but a **conservative outer bound** for the empirical primal hinge when the hinge is inactive on part of the support; it also states the per-hour independent-ball limitation (no cross-hour mass transport).
+- **Executed tests:** `.venv/bin/python -m unittest scripts/chapter_05/alternative_paper/v7/test_v7_wdro_and_mult.py -v` — **4/4 PASS** (`test_01_exact_w1_dual_reformulation`, `test_02_exact_multiplicative_shock_cancellation`, `test_03_m2_sign_equivalence`, `test_04_scale_invariance_of_optimizer`).
+- **Status:** **PASS (internal algebra + implementation audit; external OR sign-off still pending).**

@@ -1,11 +1,12 @@
 PYTHON ?= .venv/bin/python
 
-.PHONY: help test verify regen-tables check-tables build-artifact build-artifact-anon wp-as4 wp-as2 wp-ae2 wp-ae1-ae3 wp-as1 market-all clean
+.PHONY: help test verify verify-artifact regen-tables check-tables build-artifact build-artifact-anon wp-as4 wp-as2 wp-ae2 wp-ae1-ae3 wp-as1 market-all clean
 
 help:
 	@echo "DETOUR Market & Academic Verification Targets:"
 	@echo "  make test                - Run all unit tests (stable_topk, analytics, Ch.3 Zero-Scan, Alt Paper V2-V5)"
 	@echo "  make verify              - Run full repository verification (scripts/verify_all.py)"
+	@echo "  make verify-artifact     - Run artifact-evaluation verification (scripts/verify_all.py --artifact)"
 	@echo "  make regen-tables        - Regenerate LaTeX tables in manuscript_src/main.tex from JSON/CSV outputs"
 	@echo "  make check-tables        - Fail if manuscript_src/main.tex tables drift from canonical JSON/CSV outputs"
 	@echo "  make build-artifact      - Build standalone Stable Top-K artifact bundle under dist/"
@@ -26,9 +27,14 @@ test:
 	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 $(PYTHON) -m unittest discover -s scripts/chapter_05/alternative_paper/v3 -p 'test_*.py' -v
 	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 $(PYTHON) -m unittest discover -s scripts/chapter_05/alternative_paper/v4 -p 'test_*.py' -v
 	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 $(PYTHON) -m unittest discover -s scripts/chapter_05/alternative_paper/v5 -p 'test_*.py' -v
+	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 $(PYTHON) -m unittest discover -s scripts/chapter_05/alternative_paper/v6 -p 'test_*.py' -v
+	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 $(PYTHON) -m unittest discover -s scripts/chapter_05/alternative_paper/v7 -p 'test_*.py' -v
 
 verify:
-	$(PYTHON) scripts/verify_all.py
+	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 $(PYTHON) scripts/verify_all.py
+
+verify-artifact:
+	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 $(PYTHON) scripts/verify_all.py --artifact
 
 regen-tables:
 	$(PYTHON) scripts/chapter_05/alternative_paper/v5/regen_manuscript_tables.py

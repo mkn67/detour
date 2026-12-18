@@ -22,10 +22,19 @@ DELIVERABLES = (
 )
 
 LATEX_SYMBOLS = {
+    r"\mathbb{Z}_{\ge 0}": "ℤ≥0",
+    r"\mathbb{I}": "𝟙",
+    r"\mathbb{E}": "𝔼",
+    r"\sim": "~",
+    r"\arg\max": "arg max",
+    r"\argmax": "argmax",
+    r"\Delta\hat{J}": "ΔĴ",
+    r"\DeltaJ": "ΔJ",
     r"\le": "≤",
     r"\leq": "≤",
     r"\ge": "≥",
     r"\geq": "≥",
+    r"\neq": "≠",
     r"\equiv": "≡",
     r"\setminus": "\\",
     r"\to": "→",
@@ -37,16 +46,25 @@ LATEX_SYMBOLS = {
     r"\sum": "∑",
     r"\max": "max",
     r"\min": "min",
+    r"\arg": "arg",
     r"\in": "∈",
-    r"\mathbb{Z}_{\ge 0}": "ℤ≥0",
-    r"\mathcal{X}": "X",
-    r"\hat{J}": "Ĵ",
-    r"\hat{y}": "ŷ",
-    r"\hat{R}": "R̂",
+    r"\forall": "∀",
+    r"\exists": "∃",
+    r"\wedge": "∧",
+    r"\neg": "¬",
+    r"\gg": "≫",
+    r"\infty": "∞",
+    r"\blacksquare": "∎",
     r"\sigma": "σ",
     r"\lambda": "λ",
     r"\beta": "β",
     r"\alpha": "α",
+    r"\gamma": "γ",
+    r"\kappa": "κ",
+    r"\tau": "τ",
+    r"\epsilon": "ε",
+    r"\mu": "μ",
+    r"\eta": "η",
     r"\xi": "ξ",
     r"\rho": "ρ",
     r"\Delta": "Δ",
@@ -153,12 +171,50 @@ def _clean_latex(
     text = re.sub(r"\\ref\{([^}]+)\}", _replace_ref, text)
     text = re.sub(r"\\eqref\{([^}]+)\}", lambda m: f"({ref_map.get(m.group(1).strip(), m.group(1).strip())})" if ref_map else f"({m.group(1)})", text)
 
-    for macro in ("texttt", "textbf", "emph", "textit", "text", "mathrm", "operatorname"):
+    # Strip split environment wrappers & sizing delimiters before symbol substitution
+    text = re.sub(r"\\(begin|end)\{split\}", "", text)
+    text = re.sub(r"\\(left|right|big|Big|bigg|Bigg|bigl|bigr|Bigl|Bigr)(?![A-Za-z])", "", text)
+    text = text.replace(r"\|", "‖")
+
+    # Convert \frac{A}{B} -> (A)/(B) or A/B
+    while True:
+        idx = text.find(r"\frac{")
+        if idx < 0:
+            break
+        num, end1 = _extract_braced(text, idx + 5)
+        if end1 < len(text) and text[end1] == "{":
+            den, end2 = _extract_braced(text, end1)
+            n_str = num if len(num) <= 3 and " " not in num else f"({num})"
+            d_str = den if len(den) <= 3 and " " not in den else f"({den})"
+            text = text[:idx] + f"{n_str}/{d_str}" + text[end2:]
+        else:
+            break
+
+    # Convert \sqrt{X} -> √X and \hat{X} -> accented symbol
+    while True:
+        idx = text.find(r"\sqrt{")
+        if idx < 0:
+            break
+        inner, end_idx = _extract_braced(text, idx + 5)
+        text = text[:idx] + (f"√{inner}" if len(inner) <= 2 else f"√({inner})") + text[end_idx:]
+
+    hat_map = {"J": "Ĵ", "y": "ŷ", "R": "R̂", r"\sigma": "σ̂"}
+    while True:
+        idx = text.find(r"\hat{")
+        if idx < 0:
+            break
+        inner, end_idx = _extract_braced(text, idx + 4)
+        rep = hat_map.get(inner.strip(), f"{inner.strip()}\u0302")
+        text = text[:idx] + rep + text[end_idx:]
+
+    for macro in ("texttt", "textbf", "emph", "textit", "text", "mathrm", "operatorname", "mathbf", "mathcal", "mathbb"):
         while True:
             idx = text.find(f"\\{macro}{{")
             if idx < 0:
                 break
             inner, end_idx = _extract_braced(text, idx + len(macro) + 1)
+            if macro == "mathbb":
+                inner = {"I": "𝟙", "E": "𝔼", "Z": "ℤ", "R": "ℝ"}.get(inner.strip(), inner)
             text = text[:idx] + inner + text[end_idx:]
     while True:
         idx = text.find(r"\footnote{")
@@ -168,14 +224,21 @@ def _clean_latex(
         text = text[:idx] + f" [Note: {inner}]" + text[end_idx:]
 
     for k, v in LATEX_SYMBOLS.items():
-        text = text.replace(k, v)
+        if k.startswith("\\") and k[-1].isalpha():
+            text = re.sub(re.escape(k) + r"(?![A-Za-z])", lambda _, repl=v: repl, text)
+        else:
+            text = text.replace(k, v)
 
     text = re.sub(r"\\(quad|qquad|;|!|,)\s*", " ", text)
+    text = text.replace(r"\\", "; ")
     text = text.replace(r"\%", "%").replace(r"\&", "&").replace(r"\_", "_").replace(r"\{", "{").replace(r"\}", "}")
-    text = text.replace("--", "–").replace("``", "“").replace("''", "”").replace("`", "")
+    text = text.replace("---", "—").replace("--", "–").replace("``", "“").replace("''", "”").replace("`", "")
     text = text.replace("$", "").replace(r"\ ", " ").replace("~", " ")
-    # Collapse single-char braced tokens such as K{=}10, t{=}0, c^{rem}
-    text = re.sub(r"\{([^{}]{1,12})\}", r"\1", text)
+    # Remove alignment ampersands left from split/align equations
+    text = re.sub(r"\s*&\s*([=≤≥+−-])", r" \1", text)
+    # Collapse braced groups repeatedly (e.g. K{=}10, c_t^{rem}, {s ∈ S_D})
+    for _ in range(3):
+        text = re.sub(r"\{([^{}]{1,28})\}", r"\1", text)
     text = re.sub(r"\s*([=<>≤≥≡])\s*", r" \1 ", text)
     text = re.sub(r"\s+", " ", text).strip()
     # Clean unary +/- spacing after punctuation/whitespace while keeping tight +/- before numbers
@@ -213,20 +276,32 @@ def _roman(n: int) -> str:
 def _build_ref_map(raw: str) -> dict[str, str]:
     ref_map: dict[str, str] = {}
     t_num = 0
-    for block in re.finditer(r"\\begin\{table\}.*?\\end\{table\}", raw, re.DOTALL):
+    for block in re.finditer(r"\\begin\{table\*?\}.*?\\end\{table\*?\}", raw, re.DOTALL):
         t_num += 1
         for lm in re.finditer(r"\\label\{([^}]+)\}", block.group(0)):
             ref_map[lm.group(1)] = _roman(t_num)
+    f_num = 0
+    for block in re.finditer(r"\\begin\{figure\*?\}.*?\\end\{figure\*?\}", raw, re.DOTALL):
+        f_num += 1
+        for lm in re.finditer(r"\\label\{([^}]+)\}", block.group(0)):
+            ref_map[lm.group(1)] = str(f_num)
     e_num = 0
     for block in re.finditer(r"\\begin\{(equation|align)\}.*?\\end\{\1\}", raw, re.DOTALL):
         e_num += 1
         for lm in re.finditer(r"\\label\{([^}]+)\}", block.group(0)):
             ref_map[lm.group(1)] = str(e_num)
+    app_pos = raw.find(r"\appendices")
     s_num = 0
+    a_num = 0
     for m in re.finditer(r"\\section\*?\{([^}]+)\}(?:\s*\\label\{([^}]+)\})?", raw):
-        s_num += 1
-        if m.group(2):
-            ref_map[m.group(2)] = f"Section {_roman(s_num)}"
+        if app_pos >= 0 and m.start() > app_pos:
+            a_num += 1
+            if m.group(2):
+                ref_map[m.group(2)] = chr(ord("A") + a_num - 1)
+        else:
+            s_num += 1
+            if m.group(2):
+                ref_map[m.group(2)] = f"Section {_roman(s_num)}"
     return ref_map
 
 
@@ -277,11 +352,11 @@ def _parse_tex(source: Path, bib_path: Path) -> tuple[str, str, list[dict]]:
             blocks.append({"type": "heading2", "text": _clean_latex(sub_raw, ref_map=ref_map, cite_order=cite_order)})
             i += 1
             continue
-        if line.startswith(r"\begin{table}"):
+        if line.startswith((r"\begin{table}", r"\begin{table*}")):
             table_counter += 1
             tbl_lines = []
             i += 1
-            while i < len(lines) and not lines[i].strip().startswith(r"\end{table}"):
+            while i < len(lines) and not lines[i].strip().startswith((r"\end{table}", r"\end{table*}")):
                 tbl_lines.append(lines[i])
                 i += 1
             i += 1
@@ -292,9 +367,14 @@ def _parse_tex(source: Path, bib_path: Path) -> tuple[str, str, list[dict]]:
                 cap_raw, _ = _extract_braced(tbl_raw, cap_idx + len(r"\caption"))
                 caption = _clean_latex(cap_raw, ref_map=ref_map, cite_order=cite_order)
             rows = []
+            tbl_note = ""
             for rline in tbl_lines:
                 s = rline.strip()
-                if not s or s.startswith((r"\centering", r"\caption", r"\label", r"\scriptsize", r"\begin{tabular}", r"\end{tabular}", r"\toprule", r"\midrule", r"\bottomrule")):
+                if not s or s.startswith((r"\centering", r"\caption", r"\label", r"\scriptsize", r"\resizebox", r"\begin{tabular}", r"\end{tabular}", r"\toprule", r"\midrule", r"\bottomrule", "}")):
+                    continue
+                if s.startswith(r"\par"):
+                    note_body = re.sub(r"^\\par\\smallskip\\raggedright\\footnotesize\s*", "", s)
+                    tbl_note = _clean_latex(note_body, ref_map=ref_map, cite_order=cite_order)
                     continue
                 if "&" in s and s.endswith(r"\\"):
                     raw_cells = s[:-2].split("&")
@@ -309,10 +389,18 @@ def _parse_tex(source: Path, bib_path: Path) -> tuple[str, str, list[dict]]:
                         else:
                             expanded.append((_clean_latex(c_str, ref_map=ref_map, cite_order=cite_order), 1))
                     rows.append(expanded)
+                elif s.startswith(r"\multicolumn") and s.endswith(r"\\"):
+                    mc = re.match(r"\\multicolumn\s*(?:\{(\d+)\}|(\d))\s*(?:\{[^}]*\}|[lcr|]+)\{(.*)\}\s*\\\\$", s)
+                    if mc:
+                        span = int(mc.group(1) or mc.group(2))
+                        txt = _clean_latex(mc.group(3), ref_map=ref_map, cite_order=cite_order)
+                        rows.append([(txt, span)])
             if caption:
                 blocks.append({"type": "caption", "text": f"Table {_roman(table_counter)}. {caption}"})
             if rows:
                 blocks.append({"type": "table", "rows": rows})
+            if tbl_note:
+                blocks.append({"type": "note", "text": tbl_note})
             continue
         if line.startswith((r"\begin{figure}", r"\begin{figure*}")):
             fig_lines = []
@@ -494,6 +582,13 @@ def build_manuscript_docx(output_path: Path) -> Path:
                                 tc_pr.append(shd)
                     c_cursor += span
             doc.add_paragraph().paragraph_format.space_after = Pt(2)
+        elif kind == "note":
+            p = doc.add_paragraph()
+            p.paragraph_format.space_after = Pt(4)
+            rn = p.add_run(b["text"])
+            rn.italic = True
+            rn.font.name = "Times New Roman"
+            rn.font.size = Pt(8.5)
         else:
             doc.add_paragraph(b["text"])
 

@@ -20,7 +20,7 @@ make test
 .venv/bin/stable-topk benchmark-sla --output data/market_layer/wp_as4_serving_sla
 ```
 
-Các target đầy đủ nằm trong [`Makefile`](Makefile) (`make wp-ae2`, `make wp-ae1-ae3`, `make wp-as2`, `make wp-as1`, `make verify`) và CI workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+Các target đầy đủ nằm trong [`Makefile`](Makefile) (`make wp-ae2`, `make wp-ae1-ae3`, `make wp-as2`, `make wp-as1`, `make verify`, `make verify-artifact`) và CI workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ### Tóm tắt kết quả lớp thị trường (đã đo trên cấu hình hiện tại)
 

@@ -28,3 +28,11 @@
 | R01 | 1.3, 3.6, 4.6–4.7 | Bài CIBPartitioner, MFTune, Flow-Join++, Zhang et al. và bản thảo SSRN đã cung cấp | Đối chiếu phạm vi nghiên cứu, tên bài và định danh. Flow-Join++ theo metadata *Journal of Information Processing* 34:671–685; Zhang et al. trích bài đã xuất bản trong *Transportation Research Part A*, 208 (2026), Article 104966, DOI 10.1016/j.tra.2026.104966 | VERIFIED | Báo cáo dùng số [6]/[7]. Phiên Spark Auto là đối chứng Spark, chưa tái triển khai Flow-Join++ |
 
 Nguồn học thuật: [CIBPartitioner](https://doi.org/10.1080/10095020.2025.2510364), [MFTune](https://arxiv.org/abs/2603.16450), [Flow-Join++](https://doi.org/10.2197/ipsjjip.34.671), [SSRN 5549128](https://ssrn.com/abstract=5549128), [Spark 3.5.9](https://spark.apache.org/docs/3.5.9/sql-performance-tuning.html).
+
+## Bổ sung 18/12/2026 — bằng chứng cho hai paper
+
+| ID | Claim | Evidence | Trạng thái | Giới hạn |
+|---|---|---|---|---|
+| WPD2 | Zero-Scan Advisor: 6 held-out cell, median 3.69%, worst +70.1%, 4/6 ≤5%; 240 MiB 2/2 an toàn | [report](../../data/benchmarks/phase_c/track1_v5_zero_scan_20261210/wp_d2_zero_scan_report.json), [summary CSV](../../data/benchmarks/phase_c/track1_v5_zero_scan_20261210/wp_d2_confirmatory_heldout_summary.csv) | VERIFIED | G3 FAIL; n=3; thiếu cell 10 MiB/10M |
+| WPM3 | DuckDB 7.8–20.2x faster ở 1.487/4.465/7.929 GiB | [report](../../data/benchmarks/phase_c/wp_m3_out_of_core/wp_m3_out_of_core_report.json) | VERIFIED có caveat | DuckDB warm-cache; Spark gồm `SparkSession` startup; không iso-memory; n=1 |
+| V501–V603 | Alt paper V5/V6: zero-shot, Swap-Risk, Proposition 1, Pareto | [V5 dataset2](../../data/benchmarks/alternative_pickup_hotspots/v5/dataset2_yellow_confirmatory_20261210/), [V5 A5](../../data/benchmarks/alternative_pickup_hotspots/v5/wp_a5_prop1_verification/), [V6](../../data/benchmarks/alternative_pickup_hotspots/v6/frontier_20261217/) | VERIFIED | H2 cải thiện phần lớn cơ học; V6 post-hoc; page limit |

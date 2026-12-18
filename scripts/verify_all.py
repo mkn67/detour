@@ -41,7 +41,7 @@ def check_markdown_links() -> bool:
     for md in sorted(ROOT.rglob("*.md")):
         rel_path = md.relative_to(ROOT)
         rel = rel_path.as_posix()
-        if any(part in rel_path.parts for part in (".venv", ".git")) or rel_path.parts[0] == "data":
+        if any(part in rel_path.parts for part in (".venv", ".git", ".kilo")) or rel_path.parts[0] == "data":
             continue
         if rel in ALLOWED_HISTORICAL_LINK_FILES:
             continue
@@ -91,6 +91,8 @@ def run_artifact_mode() -> int:
         ("Market SDK Unit Tests (stable_topk)", [PY, "-m", "unittest", "discover", "-s", "stable_topk/tests", "-p", "test_*.py", "-v"], None),
         ("Methodology & Identity Tests (v4)", [PY, "-m", "unittest", "discover", "-s", "scripts/chapter_05/alternative_paper/v4", "-p", "test_*.py", "-v"], env_th),
         ("Swap-Risk, Rolling & Zero-Shot Tests (v5)", [PY, "-m", "unittest", "discover", "-s", "scripts/chapter_05/alternative_paper/v5", "-p", "test_*.py", "-v"], env_th),
+        ("Frontier Invariance Tests (v6)", [PY, "-m", "unittest", "discover", "-s", "scripts/chapter_05/alternative_paper/v6", "-p", "test_*.py", "-v"], env_th),
+        ("W1-DRO & Multiplicative-Shock Tests (v7)", [PY, "-m", "unittest", "discover", "-s", "scripts/chapter_05/alternative_paper/v7", "-p", "test_*.py", "-v"], env_th),
         ("Decision Determinism & Constraint Check", [PY, "scripts/chapter_05/alternative_paper/audits/check_decision.py"], None),
         ("CLI Serving SLA Quick Benchmark", [PY, "-m", "stable_topk.cli", "benchmark-sla", "--trials", "2"], None),
     ]
@@ -163,6 +165,16 @@ def main(argv: list[str] | None = None) -> int:
         (
             "Alt Paper V5 Unit Tests",
             [PY, "-m", "unittest", "discover", "-s", "scripts/chapter_05/alternative_paper/v5", "-p", "test_*.py", "-v"],
+            {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"},
+        ),
+        (
+            "Alt Paper V6 Unit Tests",
+            [PY, "-m", "unittest", "discover", "-s", "scripts/chapter_05/alternative_paper/v6", "-p", "test_*.py", "-v"],
+            {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"},
+        ),
+        (
+            "Alt Paper V7 Unit Tests",
+            [PY, "-m", "unittest", "discover", "-s", "scripts/chapter_05/alternative_paper/v7", "-p", "test_*.py", "-v"],
             {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"},
         ),
         ("Ch.2 DuckDB Filter Audit", [PY, "scripts/chapter_02/02c_audit_filter_duckdb.py"], None),

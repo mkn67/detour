@@ -18,3 +18,14 @@ Bản phát hành ngày 25/11/2026 gồm Word và PDF trong [release](release/).
 | Nghiên cứu mở rộng | UNVERIFIED | Chưa có bằng chứng khóa quy tắc trước khi xem hold-out, NIC/storage-wait hoặc nhiều host. Đây là giới hạn kết luận nghiên cứu. |
 
 Kiểm tra đã dùng: `git diff --check`; kiểm toán lọc DuckDB; đọc Parquet để đếm hàng, dung lượng và duy nhất khóa OD; đọc Event Log và final plans từ sổ; ba bộ phân tích `analyze_phase_c_paired.py`, `extract_phase_c_broadcast.py`, `analyze_phase_c_grid.py`; kiểm tra tương quan task với `analyze_task_load.py`; xuất và rà Word/PDF. Một audit OD dẫn xuất tháng 01 được tạo lại trong lần gọi script trợ giúp. Chi tiết ở changelog.
+
+## Bản nộp 18/12/2026 (bổ sung, không thay đổi các gate 25/11)
+
+| Gate | Trạng thái | Bằng chứng hoặc giới hạn |
+|---|---|---|
+| S0 · Hai paper độc lập | PASS | Main 6 trang, Alt 7 trang; PDF + LaTeX zip trong `submissions/01_24520924/01_Report_EN/`. |
+| S1 · Protocol tags | PASS | 5 tag trỏ đúng commit freeze; `docs/refactor/PROTOCOL_TAGS.md`. |
+| S2 · Verify command | PASS | `make verify-artifact` (`.venv/bin/python scripts/verify_all.py --artifact`) → ALL PASSED; log `docs/refactor/evidence/verify_all_artifact_20261218.txt`. |
+| S3 · Claim trung thực | PASS | Abstract main nêu WP-D2 worst-cell +70.1% và 4/6 ≤5%; WP-M3 nêu warm-cache/startup/không iso-memory; 5% gate được calibrate bằng diagnostic 8-block same-plan 4.63%/4-8. |
+| S4 · Checksum bản nộp | PASS | `submissions/01_24520924/SHA256SUMS` (18 file) khớp bằng `sha256sum -c`; chưa commit. |
+| S5 · P1 mở rộng | PENDING | AQE threshold sweep NYC, 10 MiB/10M, A/A noise floor, n≥5; xem `21_ke_hoach_cai_tien_20261218.md`. |
