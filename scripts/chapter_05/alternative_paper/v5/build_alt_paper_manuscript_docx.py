@@ -472,7 +472,16 @@ def _parse_tex(source: Path, bib_path: Path) -> tuple[str, str, list[dict]]:
     return title, "IEEE MDM 2027 — Research Track (V5 Synced with manuscript_src/main.tex)", blocks
 
 
-def build_manuscript_docx(output_path: Path) -> Path:
+def build_manuscript_docx(
+    output_path: Path,
+    *,
+    tex_source: Path | None = None,
+    bib_source: Path | None = None,
+    subtitle_override: str | None = None,
+    font_size_pt: float = 11.0,
+    line_spacing: float = 1.15,
+    margins_cm: tuple[float, float, float, float] = (2.0, 2.0, 2.2, 2.2),
+) -> Path:
     from docx import Document
     from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT
     from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -480,23 +489,27 @@ def build_manuscript_docx(output_path: Path) -> Path:
     from docx.oxml.ns import qn
     from docx.shared import Cm, Pt
 
-    if not TEX_SOURCE.is_file():
-        raise FileNotFoundError(TEX_SOURCE)
-    title, subtitle, blocks = _parse_tex(TEX_SOURCE, BIB_SOURCE)
+    tex_path = tex_source or TEX_SOURCE
+    bib_path = bib_source or BIB_SOURCE
+    if not tex_path.is_file():
+        raise FileNotFoundError(tex_path)
+    title, subtitle, blocks = _parse_tex(tex_path, bib_path)
+    if subtitle_override is not None:
+        subtitle = subtitle_override
     doc = Document()
     sec = doc.sections[0]
     sec.page_width = Cm(21.0)
     sec.page_height = Cm(29.7)
-    sec.top_margin = Cm(2.0)
-    sec.bottom_margin = Cm(2.0)
-    sec.left_margin = Cm(2.2)
-    sec.right_margin = Cm(2.2)
+    sec.top_margin = Cm(margins_cm[0])
+    sec.bottom_margin = Cm(margins_cm[1])
+    sec.left_margin = Cm(margins_cm[2])
+    sec.right_margin = Cm(margins_cm[3])
 
     normal = doc.styles["Normal"]
     normal.font.name = "Times New Roman"
     normal._element.rPr.rFonts.set(qn("w:eastAsia"), "Times New Roman")
-    normal.font.size = Pt(11)
-    normal.paragraph_format.line_spacing = 1.15
+    normal.font.size = Pt(font_size_pt)
+    normal.paragraph_format.line_spacing = line_spacing
     normal.paragraph_format.space_after = Pt(5)
 
     p_title = doc.add_paragraph()

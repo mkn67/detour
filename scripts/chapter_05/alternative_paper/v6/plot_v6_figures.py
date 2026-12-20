@@ -47,7 +47,7 @@ def plot_pareto_frontier() -> None:
     df = pd.read_csv(FRONTIER_DIR / "v6_frontier_grid.csv")
     fig, axes = plt.subplots(2, 2, figsize=(10.8, 7.6), sharex="row")
 
-    datasets = [("HVFHV_D2", "NYC HVFHV D2 (n=92, 59.4M pickups)"), ("Yellow_Taxi", "NYC Yellow Taxi (n=92, 10.7M pickups)")]
+    datasets = [("HVFHV_D2", "NYC HVFHV Benchmark (n=92, 59.4M pickups)"), ("Yellow_Taxi", "NYC Yellow Taxi (n=92, 10.7M pickups)")]
     for row_idx, (ds, ds_title) in enumerate(datasets):
         sub = df[df["dataset"] == ds]
         nom = sub[sub["family"] == "Nominal"].iloc[0]
@@ -105,7 +105,7 @@ def plot_pareto_frontier() -> None:
                 edgecolors="#c53030",
                 linewidths=1.8,
                 zorder=7,
-                label="V5 Point (λ=0.5)" if (row_idx == 0 and col_idx == 0) else None,
+                label="Pre-Locked Point (λ=0.5)" if (row_idx == 0 and col_idx == 0) else None,
             )
             ax.scatter([nom["mean_churn"]], [nom[metric_col]], color="#000000", marker="X", s=65, zorder=6)
 
@@ -184,20 +184,21 @@ def plot_mechanism_audit() -> None:
     for c_val, col, m in ((1, "#c53030", "o"), (2, "#2b6cb0", "s"), (3, "#2e8b57", "^")):
         sub = prop1[prop1["cap"] == c_val]
         ax.scatter(sub["tight_rhs_pickups"], sub["real_delta_pp"], s=16, alpha=0.65, color=col, marker=m, label=f"c={c_val}")
-    rho_all = mech["prop1_spearman"]["pooled_c1_c2_c3"]["spearman_rho_vs_pp"]
     rho_c1 = mech["prop1_spearman"]["within_c1"]["spearman_rho_vs_pp"]
+    rho_c2 = mech["prop1_spearman"]["within_c2"]["spearman_rho_vs_pp"]
+    rho_c3 = mech["prop1_spearman"]["within_c3"]["spearman_rho_vs_pp"]
     ax.text(
         0.04, 0.94,
-        f"Pooled $\\rho={rho_all:.3f}$\nWithin $c=1$: $\\rho={rho_c1:.3f}$",
+        f"Within-$c$ Spearman $r_s$:\n$c=1$: {rho_c1:.3f} | $c=2$: {rho_c2:.3f} | $c=3$: {rho_c3:.3f}",
         transform=ax.transAxes,
         va="top",
-        fontsize=7.8,
+        fontsize=7.3,
         bbox={"facecolor": "white", "alpha": 0.9, "edgecolor": "#cccccc"},
     )
     ax.axhline(0.0, color="#333333", linewidth=0.7, linestyle="--")
-    ax.set_xlabel("Prop. 1 Bottleneck Bound $\\text{RHS}_d$ (pickups)", fontsize=8.5)
+    ax.set_xlabel("Obs. 1 Bottleneck Bound $\\text{RHS}_d$ (pickups)", fontsize=8.5)
     ax.set_ylabel("Realized $\\Delta\\text{Cov}$ MILP−Greedy (pp)", fontsize=8.5)
-    ax.set_title("(c) Prop. 1 Bound vs. Realized Gain", fontsize=9.0)
+    ax.set_title("(c) Obs. 1 Bound vs. Realized Gain", fontsize=9.0)
     ax.legend(fontsize=7.5, frameon=True, loc="lower right")
     ax.grid(True, linestyle=":", alpha=0.45)
 

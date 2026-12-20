@@ -158,7 +158,7 @@ def build_prop1_table() -> tuple[str, dict[str, Any]]:
             r"\begin{table}[t]",
             r"\centering",
             (
-                r"\caption{Diagnostic Decomposition (Proposition~1) Numerical Sanity Check on HVFHV Benchmark "
+                r"\caption{Diagnostic Decomposition (Observation~1) Numerical Sanity Check on HVFHV Benchmark "
                 rf"($368$ Day-Instances $= 92$ Days $\times 4$ Modes; {total_bn_hours:,} Bottleneck Hours; $0/368$ Violations)}}"
             ),
             r"\label{tab:prop1}",
@@ -232,17 +232,18 @@ def build_estimand_table() -> str:
             ESTIMAND_BEGIN,
             r"\begin{table*}[t]",
             r"\centering",
-            r"\caption{Pooled Contrast $\Delta_{\text{pool}}$ (pp) Under Estimand~1 (Fixed $F2$ Budget) vs.\ Estimand~2 (Policy-Specific Budget) at $K{=}10$ ($92$ Days Each; $100\%$ Certified; $\rho = \Delta_{\text{pool}} / (O_{2,\text{pool}} - \text{Greedy}_{\text{pool}})$)}",
+            r"\caption{Pooled Contrast $\Delta_{\text{pool}}$ (pp) Under Estimand~1 (Fixed $F2$ Budget) vs.\ Estimand~2 (Policy-Specific Budget) at $K{=}10$ ($92$ Days Each; $100\%$ Certified; $\phi = \Delta_{\text{pool}} / (O_{2,\text{pool}} - \text{Greedy}_{\text{pool}})$)}",
             r"\label{tab:estimand}",
             r"\scriptsize",
             r"\begin{tabular}{@{}lcc|cc|cc@{}}",
             r"\toprule",
             r"& & & \multicolumn{2}{c|}{\textbf{HVFHV Benchmark ($n{=}92$)}} & \multicolumn{2}{c}{\textbf{Yellow Taxi (Zero-Shot, $n{=}92$)}} \\",
-            r"\textbf{Est.} & \textbf{$c$} & \textbf{Model} & \textbf{$\Delta_{\text{pool}}$ (pp)} & \textbf{$\rho$ (Gap)} & \textbf{$\Delta_{\text{pool}}$ (pp)} & \textbf{$\rho$ (Gap)} \\",
+            r"\textbf{Est.} & \textbf{$c$} & \textbf{Model} & \textbf{$\Delta_{\text{pool}}$ (pp)} & \textbf{$\phi$ (Gap)} & \textbf{$\Delta_{\text{pool}}$ (pp)} & \textbf{$\phi$ (Gap)} \\",
             r"\midrule",
             *rows_tex,
             r"\bottomrule",
             r"\end{tabular}",
+            r"\par\smallskip\raggedright\footnotesize\textit{Note:} At $c{=}2$, $F1$'s policy-specific budget exceeds $F2$'s fixed budget by $B^{(F1)}{-}B^{(F2)}{=}+4.85$~swaps/day on HVFHV ($41.32$ vs.\ $36.47$) and $+3.70$~swaps/day on Yellow Taxi ($40.74$ vs.\ $37.04$); $\phi$ denotes constrained oracle closure.",
             r"\end{table*}",
             ESTIMAND_END,
         ]
