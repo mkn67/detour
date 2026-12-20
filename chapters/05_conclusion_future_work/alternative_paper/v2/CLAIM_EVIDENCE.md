@@ -4,7 +4,7 @@ Updated 2026-12-07. Historical C-stage snapshots below are superseded by the fin
 
 Artifact paths below are relative to the repository root.
 
-> **Current gate state:** use v3/GAP_DECISION.md (`v3/GAP_DECISION.md`) for V3 and [`v4/V4_FULL_GRID_RESULTS_20261207_01.md`](../v4/V4_FULL_GRID_RESULTS_20261207_01.md) for the V4 extension. Historical C-stage rows and dated snapshots below are retained for provenance. C3b is **CONDITIONAL development validation** on 61 viewed May/June origins; it is not independent validation. C3a is NO-GO for joint-day as primary. D1 is FROZEN and D2 is COMPLETE as a July–September descriptive evaluation; all V4 uses of D2 are post-hoc robustness, not a new holdout or statistical-superiority/operational-effectiveness claim.
+> **Current gate state:** use ../v7/V7_DECISION_GATE_MEMO.md (`../v7/V7_DECISION_GATE_MEMO.md`) for V3 and [`v4/V4_FULL_GRID_RESULTS_20261207_01.md`](../v4/V4_FULL_GRID_RESULTS_20261207_01.md) for the V4 extension. Historical C-stage rows and dated snapshots below are retained for provenance. C3b is **CONDITIONAL development validation** on 61 viewed May/June origins; it is not independent validation. C3a is NO-GO for joint-day as primary. D1 is FROZEN and D2 is COMPLETE as a July–September descriptive evaluation; all V4 uses of D2 are post-hoc robustness, not a new holdout or statistical-superiority/operational-effectiveness claim.
 
 | ID | Paper location and claim | Claim type | Evidence and check | Status and interpretation limit |
 |---|---|---|---|---|
@@ -66,7 +66,7 @@ Seed replication, interval coverage, observed pickup và churn không được d
 
 ## Ứng viên bổ sung sau nhận xét — chưa phải kết quả
 
-- §3.6 UAS quantile sai số chênh: hệ thức gain là đẳng thức đại số từ định nghĩa residual. Quantile, ngưỡng và ứng xử nhiều swap chưa được hiệu chuẩn hoặc thực nghiệm; không suy tỷ lệ swap hỏng từ gain gộp/giờ. Nguồn định hướng: `PLAN_TONG_HOP_V2_V3.md` §5.1 và `v3/GAP_DECISION.md`.
+- §3.6 UAS quantile sai số chênh: hệ thức gain là đẳng thức đại số từ định nghĩa residual. Quantile, ngưỡng và ứng xử nhiều swap chưa được hiệu chuẩn hoặc thực nghiệm; không suy tỷ lệ swap hỏng từ gain gộp/giờ. Trạng thái hướng nghiên cứu hiện hành nằm tại `v7/V7_DECISION_GATE_MEMO.md`.
 - §3.6 expected regret / coverage: tính tương đương khi scenario oracle là hằng số theo quyết định trên cùng feasible set là hệ quả đại số; ví dụ hai scenario đã kiểm tra độc lập chỉ minh họa tail objectives có thể khác, không phải kết quả dữ liệu. CVaR-of-regret đã có prior art; công thức ứng viên chưa chứng minh novelty hoặc hiệu quả.
 - Những claim phương pháp mới, calibration, hiệu quả ngoài mẫu và xác minh nguồn feed vẫn **unavailable / chưa thực nghiệm**. RQ4 chính thức, abstract và kết luận chỉ mở rộng sau gate C và evidence tương ứng.
 
@@ -98,7 +98,7 @@ Closure `_01` did not update `PAPER_DRAFT.md`; it had no new audited policy evid
 | Residual/scenario development used eligible history under that same R8 rule. | `scenario_history_by_origin.csv`, `scenario_quality_by_origin_method_seed.csv`; protocol and R8 tests. | 61 May/June origins, 28 eligible history days, 549 method-seed records. May/June are viewed development; seed repeats are not independent days. |
 | Scenario quality diagnostics and scale sensitivity. | `scenario_quality_by_origin_method_seed.csv`, `scale_adjustment_sensitivity.csv`, `independent_scenario_interval_replay.csv`, `independent_audit.json`. | 9.120/9.120 interval comparisons match. Joint-day has wider daily totals; scale21 narrows cell width but lowers coverage and worsens cell CRPS/energy score in the 7-origin sensitivity. Descriptive only; no adequacy threshold/calibration claim; energy/correlation not replayed. |
 | NYC policy implementation reached engineering smoke but not an expanded pilot. | `smoke_policy_metrics.csv`, `policy_smoke_schedules.parquet`, `policy_smoke_solver.csv`, `independent_audit.json`, `policy_expansion_failure.json`. | 8 smoke schedules at 2026-05-15; audit replays feasibility and actual/scenario metrics. `constrained_regret=NA` in this run because it preceded the later two-day hindsight oracle. Seven-origin expansion stopped at the first origin in that run by the configured MIP-gap gate. No policy performance claim from this smoke. |
-| Gate snapshot at the time of the 29/11 closure. | `v3/C_STAGE_CLOSURE_20261129_02.md`, `SPRINT_STATUS.md`, R8 run manifest. | This row records the state before later exploratory replay and the 30/11 hindsight oracle; it is historical, not the current gate. See the current-state section below and `v3/GAP_DECISION.md`. |
+| Gate snapshot at the time of the 29/11 closure. | `v3/C_STAGE_CLOSURE_20261129_02.md`, `SPRINT_STATUS.md`, R8 run manifest. | This row records the state before later exploratory replay and the 30/11 hindsight oracle; it is historical, not the current gate. See the current-state section below and `../v7/V7_DECISION_GATE_MEMO.md`. |
 
 ### R8 gap diagnostics 29/11
 
@@ -124,14 +124,14 @@ Closure `_01` did not update `PAPER_DRAFT.md`; it had no new audited policy evid
 
 ## Snapshot trước C3 focused — trạng thái sau cập nhật paper, 30/11
 
-Phần này ghi lại bản paper trước khi full C3b development run hoàn tất; dòng gate ở đây đã được supersede. Dùng phần **Current C3b full development result** ngay bên dưới và `v3/GAP_DECISION.md` cho trạng thái hiện hành.
+Phần này ghi lại bản paper trước khi full C3b development run hoàn tất; dòng gate ở đây đã được supersede. Dùng phần **Current C3b full development result** ngay bên dưới và `../v7/V7_DECISION_GATE_MEMO.md` cho trạng thái hiện hành.
 
 - Abstract/§4.2: May F2 coverage/churn và P4−P2 dùng C1–C3 (31 ngày, protocol gốc); §4.4 June F2 dùng C4–C5 (30 ngày, protocol sửa sau khi xem May). Không gộp thành hai holdout độc lập; F0/F3/F4 May D−1 là hồi cứu.
 - Contributions và conclusion: so sánh thực nghiệm theo scope của C1–C5, C9–C11 và `PROTOCOL_HISTORY.md`; không claim novelty, causal, feed hay operational impact.
 - §3.6/4.6: V3 coverage/regret CVaR đã có prototype synthetic; policy coverage-CVaR thăm dò theo `C_STAGE_CLOSURE_20261129_02.md`, chưa là review toán độc lập hay policy validation. May/June dưới R8 simulated.
 - §4.6 Top-10: output hashes của `r8_boundary_20261130_01` khớp; 61 paired rows, joint−independent mean 0,1391478699, joint tốt hơn 26 ngày. Điều này không chứng nhận independent calibrated; 1.098 replay chỉ kiểm daily coverage/width, không xác minh CRPS.
 - §4.6 oracle: output hashes của `r8_hindsight_oracle_20261130_01` khớp; 14 regret rows, 7 mỗi ngày; replay schedule/label bằng `review_saved_oracle.py` khớp. Hai ngày chỉ thăm dò, hindsight chứng chỉ số theo tolerance, không superiority/holdout.
-- Gate tại snapshot trước full development: C1 PARTIAL, C2 synthetic PASS, C3a PARTIAL, C3b PARTIAL exploratory, D NO-GO. Trạng thái này đã supersede; xem bảng current C3b phía dưới và `v3/GAP_DECISION.md`.
+- Gate tại snapshot trước full development: C1 PARTIAL, C2 synthetic PASS, C3a PARTIAL, C3b PARTIAL exploratory, D NO-GO. Trạng thái này đã supersede; xem bảng current C3b phía dưới và `../v7/V7_DECISION_GATE_MEMO.md`.
 
 ## C3 focused sprint — 30/11
 
@@ -151,11 +151,11 @@ Phần này ghi lại bản paper trước khi full C3b development run hoàn t�
 | Nominal MILP has coverage 14.08013%, churn 36.197, mean regret 0.372437 pp; Greedy Cap-2 has 14.05879%, 37.082, 0.393782 pp. | Cap-corrected full metrics and [`v3/C3B_MATCHED_ABLATION.md`](../v3/C3B_MATCHED_ABLATION.md) | Matched development comparison is unchanged: coverage delta +0.021345 pp, positive at 46/61 origins. Nominal remains highest in mean coverage and lowest mean regret among frozen policies after correction. This supports the existing method selection only within development; it does not support out-of-sample superiority. Nominal MILP is existing V2/P4, not a V3 novelty. |
 | UAS-Q coverage is 14.01679%, churn 28.754, regret 0.435781 pp, negative-gain fraction 11.618%. | Cap-corrected full metrics; [`v3/C3B_FULL_DEVELOPMENT_REPORT.md`](../v3/C3B_FULL_DEVELOPMENT_REPORT.md); [`v3/C3B_MATCHED_ABLATION.md`](../v3/C3B_MATCHED_ABLATION.md) | Versus Nominal: −0.063344 pp coverage, +0.063344 pp regret, −7.443 churn additions, −13.828 pp negative-gain. Comparator trade-off, not winner or policy efficacy claim. Supersedes the uncorrected C3b summary. |
 | The hourly-cap fix restores the frozen maximum of two additions per transition without changing objective, forecast, thresholds, initialization, or budget rule. | `audit_c3b_hourly_cap_regression_20261130_03/`; [`v3/STAGE_D_REGRESSION_REPORT.md`](../v3/STAGE_D_REGRESSION_REPORT.md) | 242/244 affected policy-origin replays corrected; 937 legacy violations; corrected schedules obey cap 2. Original schedule arrays were not retained, so legacy replay was checked against saved metrics. |
-| C3b gate was promoted from exploratory-only to conditional development validation. | `v3/GAP_DECISION.md`, `SPRINT_STATUS.md`, full-run manifest and audit | Promotion is limited to the completed 61-origin development run. It does not promote C3a, establish independent validation, or open Stage D. |
+| C3b gate was promoted from exploratory-only to conditional development validation. | `../v7/V7_DECISION_GATE_MEMO.md`, `SPRINT_STATUS.md`, full-run manifest and audit | Promotion is limited to the completed 61-origin development run. It does not promote C3a, establish independent validation, or open Stage D. |
 
 ## Stage C remediation update — 30/11
 
-This dated remediation section records an earlier artifact snapshot and is retained for provenance. Its “36/36” test count is not the current suite count; the current synchronized C2 result is 39/39 as recorded in `v3/GAP_DECISION.md` and `SPRINT_STATUS.md`.
+This dated remediation section records an earlier artifact snapshot and is retained for provenance. Its “36/36” test count is not the current suite count; the current synchronized C2 result is 39/39 as recorded in `../v7/V7_DECISION_GATE_MEMO.md` and `SPRINT_STATUS.md`.
 
 | Claim | Evidence | State |
 |---|---|---|

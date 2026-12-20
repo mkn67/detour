@@ -1,6 +1,6 @@
 # C3a scenario gate decision
 
-> **Cập nhật:** phần dưới là hồ sơ quyết định C3a và protocol scenario; không phải trạng thái D hiện hành. C3a vẫn **NO-GO cho joint-day làm primary; PARTIAL tổng thể**. C3b là **CONDITIONAL development validation** sau 61 origin. D1 hiện FROZEN, D2 July–September COMPLETE ở chế độ descriptive, D3 synthesis COMPLETE. Xem [`GAP_DECISION.md`](GAP_DECISION.md), [`STAGE_D_STATUS.md`](STAGE_D_STATUS.md), [`STAGE_D2_RESULTS.md`](STAGE_D2_RESULTS.md) và [`STAGE_D3_SYNTHESIS.md`](STAGE_D3_SYNTHESIS.md).
+> **Cập nhật:** phần dưới là hồ sơ quyết định C3a và protocol scenario; không phải trạng thái D hiện hành. C3a vẫn **NO-GO cho joint-day làm primary; PARTIAL tổng thể**. C3b là **CONDITIONAL development validation** sau 61 origin. D1 hiện FROZEN, D2 July–September COMPLETE ở chế độ descriptive, D3 synthesis COMPLETE. Xem [`../v7/V7_DECISION_GATE_MEMO.md`](../v7/V7_DECISION_GATE_MEMO.md), [`STAGE_D_STATUS.md`](STAGE_D_STATUS.md), [`STAGE_D2_RESULTS.md`](STAGE_D2_RESULTS.md) và [`STAGE_D3_SYNTHESIS.md`](STAGE_D3_SYNTHESIS.md).
 
 **Decision date:** 2026-11-29 (snapshot before C3 focused development run)
 **Historical status at that decision:** **PARTIAL — no GO for a policy pilot**
@@ -15,11 +15,10 @@ available 26 scored origins are already viewed, and the 35 cold-start origins
 are not evaluated scenarios. Defining a numerical threshold from these
 outcomes would be post-hoc; this decision therefore does not invent one.
 
-No new scenario run was started. Protocol
-[`SCENARIO_QUALITY_PROTOCOL_20261129_03.md`](SCENARIO_QUALITY_PROTOCOL_20261129_03.md)
-and run `_02` remain the current audited evidence; the protocol fixes the
-diagnostic procedure but does not establish a practical scenario-adequacy
-threshold for policy use.
+No new scenario run was started. The diagnostic procedure is retained in this
+record and run `_02` remains the associated audited evidence; neither
+establishes a practical scenario-adequacy threshold for policy use. The current
+gate status is recorded in the [V7 decision memo](../v7/V7_DECISION_GATE_MEMO.md).
 
 ## Evidence and limits
 
@@ -51,8 +50,8 @@ threshold for policy use.
 
 | Gate | Status | Reason |
 |---|---|---|
-| C3a — scenario diagnostics | **PARTIAL at that snapshot** | Inputs, cutoff logic and selected interval metrics have provenance/replay checks; practical pilot-adequacy criteria and adequate independent evaluation data are missing. No calibration claim. Current C3a status is in `GAP_DECISION.md`. |
-| C3b — policy pilot | **NO-GO at that snapshot** | C3a had not passed; May/June were viewed, and R8 was an assumption rather than verified feed availability. The full-development run was performed later; current C3b status is in `GAP_DECISION.md`. |
+| C3a — scenario diagnostics | **PARTIAL at that snapshot** | Inputs, cutoff logic and selected interval metrics have provenance/replay checks; practical pilot-adequacy criteria and adequate independent evaluation data are missing. No calibration claim. Current C3a status is in `../v7/V7_DECISION_GATE_MEMO.md`. |
+| C3b — policy pilot | **NO-GO at that snapshot** | C3a had not passed; May/June were viewed, and R8 was an assumption rather than verified feed availability. The full-development run was performed later; current C3b status is in `../v7/V7_DECISION_GATE_MEMO.md`. |
 
 ## Reopening conditions
 
@@ -85,8 +84,8 @@ không nới ngưỡng hoặc chạy lại. Vì vậy C3b vẫn **NO-GO cho pilo
 nhưng lý do hiện hành gồm cả solver gate, ngoài các giới hạn scenario và
 May/June đã xem. Actual metrics smoke chỉ là mô tả một ngày; constrained regret
 `NA` do không chạy hindsight oracle. Xem
-[`C_STAGE_CLOSURE_20261129_02.md`](C_STAGE_CLOSURE_20261129_02.md) và
-manifest trong
+[báo cáo C3b full-development](C3B_FULL_DEVELOPMENT_REPORT.md),
+[V7 decision memo](../v7/V7_DECISION_GATE_MEMO.md) và manifest trong
 `data/benchmarks/alternative_pickup_hotspots/v3/r8_development_20261129_01/`.
 
 ## Protocol chấm chênh lệch nhu cầu quanh Top-K — 30/11/2026
@@ -95,7 +94,7 @@ Tại thời điểm protocol snapshot này được soạn, replay 03 và pilot
 21/05 đã giải quyết gate kỹ thuật cho phạm vi nhỏ; C3b khi đó được ghi
 **PARTIAL, exploratory** và chưa có full-development comparison. Trạng thái
 đó đã được supersede bởi sprint C3 focused; hiện dùng banner đầu file và
-[`GAP_DECISION.md`](GAP_DECISION.md). Phần protocol dưới đây vẫn mô tả cách
+[`../v7/V7_DECISION_GATE_MEMO.md`](../v7/V7_DECISION_GATE_MEMO.md). Phần protocol dưới đây vẫn mô tả cách
 chấm scenario, không phải policy gate hiện hành.
 
 - **Câu hỏi:** Lấy mẫu residual theo cả ngày có mô tả được nhu cầu chênh
@@ -162,7 +161,7 @@ python scripts/chapter_05/alternative_paper/v3/score_topk_scenarios.py --run-id 
 
 ## Protocol quyết định scenario và oracle — DRAFT 30/11/2026
 
-**Trạng thái protocol:** DRAFT; May/June đã xem chỉ dùng development. C3a/C3b và Stage D hiện hành được ghi tại [`GAP_DECISION.md`](GAP_DECISION.md); nhãn C3b PARTIAL exploratory trong snapshot protocol đã cũ. Candidate `joint_day`, baseline `independent_cell`; cùng forecast F2-R8, 263 zone, 28 residual days đủ điều kiện d+8≤D, 100 scenario và 3 seed root 20261129/20261209/20261219 + origin index. Trước khi nhìn nhãn, mỗi giờ xếp forecast giảm dần, hòa theo zone ID; chọn đủ 9 cặp giữa hạng 8–10 và 11–13. CRPS thực nghiệm cho chênh pickup có dấu: trung bình 9 cặp × 24 giờ × 3 seed trong từng ngày; so candidate trừ baseline theo cùng ngày, đơn vị pickup/cặp-giờ. Ba seed và 216 cặp-giờ không phải ngày độc lập. Kiểm phụ: coverage q10–q90 của tổng ngày và độ rộng tương ứng, báo hai giá trị riêng. CRPS scenario và hiệu quả policy coverage/churn là hai quyết định độc lập: CRPS tốt hơn không chứng minh policy tốt hơn.
+**Trạng thái protocol:** DRAFT; May/June đã xem chỉ dùng development. C3a/C3b và Stage D hiện hành được ghi tại [`../v7/V7_DECISION_GATE_MEMO.md`](../v7/V7_DECISION_GATE_MEMO.md); nhãn C3b PARTIAL exploratory trong snapshot protocol đã cũ. Candidate `joint_day`, baseline `independent_cell`; cùng forecast F2-R8, 263 zone, 28 residual days đủ điều kiện d+8≤D, 100 scenario và 3 seed root 20261129/20261209/20261219 + origin index. Trước khi nhìn nhãn, mỗi giờ xếp forecast giảm dần, hòa theo zone ID; chọn đủ 9 cặp giữa hạng 8–10 và 11–13. CRPS thực nghiệm cho chênh pickup có dấu: trung bình 9 cặp × 24 giờ × 3 seed trong từng ngày; so candidate trừ baseline theo cùng ngày, đơn vị pickup/cặp-giờ. Ba seed và 216 cặp-giờ không phải ngày độc lập. Kiểm phụ: coverage q10–q90 của tổng ngày và độ rộng tương ứng, báo hai giá trị riêng. CRPS scenario và hiệu quả policy coverage/churn là hai quyết định độc lập: CRPS tốt hơn không chứng minh policy tốt hơn.
 
 **Căn cứ thực hành còn thiếu:** cần yêu cầu của người ra quyết định về mức pickup/cặp-giờ đáng quan tâm và mức sai lệch, độ rộng forecast có thể sử dụng, cùng giới hạn chi phí chuyển vùng; có thể xây dựng bảng loss do chọn nhầm zone theo chênh pickup thực và churn cho các kịch bản được thống nhất trước. Chưa có đối tác/chi phí đo được; không lấy chênh 0,139 của May/June làm threshold. Không gán ngưỡng numeric hoặc GO. Về bất định, báo phân bố hiệu từng ngày, số ngày và sensitivity theo seed; thiết kế mô phỏng kiểm hiệu lực block/bootstrap theo phụ thuộc ngày trước khi khóa CI cho kỳ tương lai. Bootstrap cũ under-cover không là bằng chứng xác nhận. Nếu thiếu số ngày độc lập hoặc phương án CI chưa kiểm chứng, chỉ báo mô tả và không phân định.
 
@@ -184,4 +183,4 @@ Run `r8_hindsight_oracle_20261130_01` đọc nguyên hai lịch pilot đã lưu,
 | Mean scenario scale21 | 0,2965 | 0,5410 |
 | Coverage-CVaR scale21 | 0,2978 | 0,5518 |
 
-Hourly top-K không thuộc bảng do feasible set khác. Bound, schedule, 14 dòng regret và hashes trong `data/benchmarks/alternative_pickup_hotspots/v3/r8_hindsight_oracle_20261130_01/`; script `scripts/chapter_05/alternative_paper/v3/audit_two_day_hindsight_oracle.py`. Solver certificate là chứng chỉ số trong tolerance đã khóa, không phải review toán bên ngoài. Đây chỉ là hai ngày đã xem; không dùng chọn policy cho holdout hoặc claim hơn hẳn. Protocol scenario vẫn DRAFT vì thiếu ngưỡng thực hành và width limits; trạng thái gate C3a/C3b/D hiện hành ở [`GAP_DECISION.md`](GAP_DECISION.md).
+Hourly top-K không thuộc bảng do feasible set khác. Bound, schedule, 14 dòng regret và hashes trong `data/benchmarks/alternative_pickup_hotspots/v3/r8_hindsight_oracle_20261130_01/`; script `scripts/chapter_05/alternative_paper/v3/audit_two_day_hindsight_oracle.py`. Solver certificate là chứng chỉ số trong tolerance đã khóa, không phải review toán bên ngoài. Đây chỉ là hai ngày đã xem; không dùng chọn policy cho holdout hoặc claim hơn hẳn. Protocol scenario vẫn DRAFT vì thiếu ngưỡng thực hành và width limits; trạng thái gate C3a/C3b/D hiện hành ở [`../v7/V7_DECISION_GATE_MEMO.md`](../v7/V7_DECISION_GATE_MEMO.md).

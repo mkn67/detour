@@ -93,7 +93,7 @@ Bài nghiên cứu thay thế dùng dữ liệu HVFHV để hỏi: với danh s�
 
 Pha 1 đã hoàn tất WP-M1/M2/M3 trên một host; Pha 2 3–4 node thật đã được hoãn sau 18/12 để bảo toàn thời gian bảo vệ. Trước khi chạy Pha 2 cần xác nhận nguồn máy, đo `iperf3`, kiểm chứng MAPE của mô hình mạng và đối chiếu một–một với Pha 1.
 
-Hướng này được tổ chức thành một lộ trình thống nhất: V2 đánh giá các mô hình dự báo và chính sách chọn vùng đã triển khai; V3 khảo sát cấu trúc sai số dự báo và quyết định có xét bất định ở mức prototype/thăm dò. Coverage-CVaR đã có prototype kiểm tra trên synthetic và kết quả exploratory; Regret-CVaR hiện là comparator synthetic, còn UAS chưa được triển khai. Chưa có bằng chứng xác nhận novelty hoặc hiệu quả policy của các phương pháp này. Việc tiếp tục phụ thuộc kết quả rà soát nghiên cứu liên quan, tính hợp lệ của dữ liệu tại thời điểm dự báo và các kiểm định được mô tả trong [kế hoạch V2–V3](../alternative_paper/v2/PLAN_TONG_HOP_V2_V3.md).
+Hướng này được tổ chức thành một lộ trình thống nhất: V2 đánh giá các mô hình dự báo và chính sách chọn vùng đã triển khai; V3 khảo sát cấu trúc sai số dự báo và quyết định có xét bất định ở mức prototype/thăm dò. Coverage-CVaR đã có prototype kiểm tra trên synthetic và kết quả exploratory; Regret-CVaR hiện là comparator synthetic, còn UAS chưa được triển khai. Chưa có bằng chứng xác nhận novelty hoặc hiệu quả policy của các phương pháp này. Việc tiếp tục phụ thuộc kết quả rà soát nghiên cứu liên quan, tính hợp lệ của dữ liệu tại thời điểm dự báo và các kết luận hiện hành trong [V7 decision memo](../alternative_paper/v7/V7_DECISION_GATE_MEMO.md).
 
 ### 5.4.2. Demo dự báo số chuyến đón theo vùng và giờ
 
@@ -110,7 +110,7 @@ Hướng mở rộng gần nhất là dự báo số chuyến đón được ghi
 
 Nếu triển khai, chọn tối đa 10 vùng theo số chuyến tháng 01–03 và cố định danh sách trước khi đánh giá tháng 04–05. Dùng tháng 01–03 để huấn luyện, tháng 04 để chốt cấu hình và tháng 05 để kiểm tra. Mô hình GLR Poisson trong Spark ML dùng đặc trưng lịch và số chuyến cùng giờ của ngày trước, tuần trước. Hai giá trị lịch sử đó cũng là hai mốc dự báo độc lập. Tại mỗi lần dự báo, chỉ lấy số đếm đã có trước mốc chốt dữ liệu; kiểm tra giờ thiếu và giờ đổi mùa trước khi điền 0 hoặc tạo đặc trưng trễ.
 
-Đánh giá cả ba phương án trên cùng tập vùng–giờ hợp lệ bằng MAE (chuyến/giờ) và WAPE khi tổng số chuyến thực tế khác 0. Bảng sai số nên có kết quả chung và theo vùng; biểu đồ dùng một tuần chọn trước để minh họa thực tế và dự báo. Nếu GLR không cải thiện so với các mốc lịch sử, vẫn báo kết quả và giải thích phạm vi áp dụng. Các bước tái lập nằm trong [plan demo Chương 5](../plan_mllib_du_doan_hotspot.md).
+Đánh giá cả ba phương án trên cùng tập vùng–giờ hợp lệ bằng MAE (chuyến/giờ) và WAPE khi tổng số chuyến thực tế khác 0. Bảng sai số nên có kết quả chung và theo vùng; biểu đồ dùng một tuần chọn trước để minh họa thực tế và dự báo. Nếu GLR không cải thiện so với các mốc lịch sử, vẫn báo kết quả và giải thích phạm vi áp dụng. Cần chốt protocol tái lập trước khi triển khai demo.
 
 ### 5.4.3. Chọn vùng đón với giới hạn thay đổi theo giờ
 

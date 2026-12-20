@@ -18,7 +18,6 @@ Repo tại `/home/kedora/SEM5/Bigdata/taxi-data-baker-`. Trước lượt này, 
 | `data/raw/`, `data/silver/`, `data/gold/`, `data/benchmarks/`, `logs/spark-events/` | Đầu vào, CSV, manifest, audit, plans, Event Logs | AUDIT, đọc tại chỗ |
 | `docs/assets/chapter2/` đến `docs/assets/chapter5/` | Ảnh báo cáo | AUDIT/DOC. Đối chiếu mục, phiên và chú thích |
 | `docs/detour-consolidation/experiment_registry.md` | Sổ ứng dụng đã có | AUDIT. Kiểm tra và bổ sung metadata từ artifact |
-| `docs/refactor/07_paper_outline.md` | Dàn ý trích xuất bài báo | PAPER-LATER |
 
 Thông điệp báo cáo: giảm chênh lệch tải công việc không bảo đảm giảm thời gian thực thi toàn phần. Kết quả phụ thuộc vào workload, chiến lược vật lý và chi phí chuẩn bị.
 

@@ -2,7 +2,7 @@
 
 [Bản thảo Chương 5](manuscript/chapter5_conclusion.md) tổng hợp kết quả Chương 3–4 và mô tả công cụ tra cứu mật độ trả khách. Bản Word chính thức được tổng hợp trong [BigData_thesis_final.docx](../../docs/deliverables/BigData_thesis_final.docx). [Kết quả Chương 4](../04_results_tradeoffs/manuscript/chapter4_results.md) lưu bảng benchmark và phạm vi diễn giải.
 
-**Alternative Paper (V2–V5):** Bắt đầu tại [alternative_paper/README.md](alternative_paper/README.md) · Hồ sơ bài báo IEEE MDM 2027 tại [publication_mdm2027/](alternative_paper/publication_mdm2027/README.md) · Báo cáo đầy đủ V2–V5 tại [ALT_PAPER_FULL_REPORT_V2_V5.docx](../../docs/deliverables/ALT_PAPER_FULL_REPORT_V2_V5.docx). Tài liệu lịch sử V2 ([kế hoạch V2–V3](alternative_paper/v2/PLAN_TONG_HOP_V2_V3.md), [bản thảo V2](alternative_paper/v2/PAPER_DRAFT.md)) được nhóm vào `alternative_paper/v2/`. [Plan demo dự báo](plan_mllib_du_doan_hotspot.md) giữ phạm vi nhỏ cho đồ án IS405.
+**Alternative Paper (V2–V5):** Bắt đầu tại [alternative_paper/README.md](alternative_paper/README.md) · Hồ sơ bài báo IEEE MDM 2027 tại [publication_mdm2027/](alternative_paper/publication_mdm2027/README.md) · Báo cáo đầy đủ V2–V5 tại [ALT_PAPER_FULL_REPORT_V2_V5.docx](../../docs/deliverables/ALT_PAPER_FULL_REPORT_V2_V5.docx). Bản thảo V2 còn được giữ làm tài liệu lịch sử trong `alternative_paper/v2/`. Demo MLlib dự báo theo vùng–giờ vẫn là hướng phát triển, chưa triển khai.
 
 ## Alternative Paper: điểm bắt đầu
 
