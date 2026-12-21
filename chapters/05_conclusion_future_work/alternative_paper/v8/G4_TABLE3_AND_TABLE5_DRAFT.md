@@ -13,18 +13,18 @@
 
 ## Table 3 draft — descriptive temporal transfer
 
-Means are over all 92 Q3 days. The 2026 column is the corresponding matched-per-service row from G2 and is included as descriptive context only. V8 G2 OpLoss-DRO results remain `Exploratory / Post-hoc`.
+Coverage is the pooled ratio `100 × sum(selected_pickups) / sum(total_pickups)` over all 92 Q3 days, matching the 2026 `pooled_cov_pct` definition. `D_d` and swaps/day are means over those same 92 days. Table 5 inference uses 91 paired days (`1..91`); day 92 is kept for the `1..92` sensitivity, with `2..92` as the shifted sensitivity. The 2026 column is the corresponding matched-per-service row from G2 and is descriptive context only. V8 G2 OpLoss-DRO results remain `Exploratory / Post-hoc`.
 
 | Service | Policy | Q3/2025 coverage % | Q3/2025 `D_d` | Q3/2025 swaps/day | 2026 coverage % | 2026 `D_d` | 2026 swaps/day |
 |---|---|---:|---:|---:|---:|---:|---:|
-| HVFHV | Greedy Cap-2 | 14.7365 | 12.9986 | 35.935 | 14.0363 | 14.7112 | 36.467 |
-| HVFHV | 24h Full-Horizon | 14.7577 | 15.0052 | 35.880 | 14.0592 | 16.0345 | 35.783 |
-| HVFHV | MCF-ConstCost | 14.7592 | 10.8563 | 26.293 | 14.0649 | 12.1300 | 26.239 |
-| HVFHV | MCF-PureDiagL1 | 14.7603 | 10.2363 | 26.261 | 14.0642 | 10.8842 | 25.870 |
-| Yellow | Greedy Cap-2 | 37.7286 | 7.5813 | 35.859 | 37.6384 | 8.5477 | 37.043 |
-| Yellow | 24h Full-Horizon | 37.8411 | 8.8039 | 35.652 | 37.7964 | 9.6087 | 36.413 |
-| Yellow | MCF-ConstCost | 37.8467 | 6.6233 | 27.848 | 37.8039 | 7.6790 | 28.348 |
-| Yellow | MCF-PureDiagL1 | 37.8556 | 5.8932 | 27.815 | 37.7960 | 7.1940 | 28.424 |
+| HVFHV | Greedy Cap-2 | 14.7210 | 12.9986 | 35.935 | 14.0363 | 14.7112 | 36.467 |
+| HVFHV | 24h Full-Horizon | 14.7429 | 15.0052 | 35.880 | 14.0592 | 16.0345 | 35.783 |
+| HVFHV | MCF-ConstCost | 14.7445 | 10.8563 | 26.293 | 14.0649 | 12.1300 | 26.239 |
+| HVFHV | MCF-PureDiagL1 | 14.7453 | 10.2363 | 26.261 | 14.0642 | 10.8842 | 25.870 |
+| Yellow | Greedy Cap-2 | 37.6987 | 7.5813 | 35.859 | 37.6384 | 8.5477 | 37.043 |
+| Yellow | 24h Full-Horizon | 37.8144 | 8.8039 | 35.652 | 37.7964 | 9.6087 | 36.413 |
+| Yellow | MCF-ConstCost | 37.8187 | 6.6233 | 27.848 | 37.8039 | 7.6790 | 28.348 |
+| Yellow | MCF-PureDiagL1 | 37.8283 | 5.8932 | 27.815 | 37.7959 | 7.1942 | 28.424 |
 
 Across these four C1+C2 policies, the broad coverage ordering and the lower churn of fixed/diagonal switching-cost policies are directionally consistent between 2025 and 2026. The absolute service levels differ by year. This is descriptive; this run did not execute the locked F1/F2/F4 Estimand-1-versus-2 analysis or a Holm family for Q3 transfer.
 
@@ -41,16 +41,35 @@ For this slice, full-horizon optimization raises coverage and also raises `D_d`;
 
 The complete `K ∈ {5,10,15} × c ∈ {1,2,3}` results contain 3,312 policy-day rows (2 services × 92 days × 9 configurations × 2 policies) in `g4_c2_regimes_recomputed.csv`. The realized daily `B_sw` is reported in swaps/day; `symmetric_difference_churn` is separately reported as `2 × B_sw` for these daily schedules. In this grid `B_sw` is unbounded as a constraint; this is not the same thing as a zero realized swap count.
 
+## F1/F2/F4 — finite daily `B_sw`, fixed common initial state
+
+For each `(service, day)`, the initial state is the F2-R8 Top-10 set at hour 00 and is held fixed for every forecaster in both estimands. E1 uses the F2 Greedy Cap-2 daily swap budget for F1/F2/F4; E2 changes only the budget to the respective forecaster's Greedy Cap-2 budget computed with that same initial state. Initial-state hashes match for all 552 `(service,day,forecaster)` pairs. `B_sw` is swaps/day and separate from wall-clock `T_comp_s`.
+
+| Service | Forecaster | WAPE % | E1 pooled cov % | E2 pooled cov % | E1 mean `D_d` | E2 mean `D_d` | E1 swaps/day | E2 swaps/day | Certified E1/E2 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| HVFHV | F1 | 17.2116 | 14.5503 | 14.5420 | 27.3502 | 28.8956 | 35.7935 | 40.2283 | 100% / 100% |
+| HVFHV | F2 | 14.6239 | 14.7421 | 14.7421 | 14.6843 | 14.6843 | 35.4457 | 35.4457 | 100% / 100% |
+| HVFHV | F4 | 14.6701 | 14.7386 | 14.7372 | 15.3029 | 15.5955 | 35.3043 | 36.0217 | 100% / 100% |
+| Yellow | F1 | 27.7212 | 37.5215 | 37.4983 | 13.1148 | 14.5142 | 35.7826 | 39.4674 | 100% / 100% |
+| Yellow | F2 | 24.5982 | 37.8188 | 37.8188 | 8.5737 | 8.5737 | 35.1957 | 35.1957 | 100% / 100% |
+| Yellow | F4 | 25.5834 | 37.8026 | 37.7993 | 8.8483 | 9.1389 | 35.2065 | 36.0217 | 100% / 100% |
+
+For `E2−E1`, paired MBB b=7 on days `1..91` gives (HVFHV F1) `ΔD=+1.5174` (95% CI `[0.6183,2.3273]`) and pooled coverage difference `−0.0081 pp` (CI `[-0.0131,-0.0025]`); (Yellow F1) `ΔD=+1.3655` (CI `[0.8203,1.9460]`) and coverage `−0.0262 pp` (CI `[-0.0441,-0.0080]`). F2 E1 and E2 are identical by construction because their reference and own budgets coincide. F4 contrasts are small and their MBB CIs cross zero for `D_d` and coverage on both services. Full b sensitivity, `1..92`, `2..92`, and 13-week sign-flip results are in `g4_f1_f2_f4_inference.csv`.
+
+Finite-budget LP relaxation yielded fractional solutions on 89/1,104 daily policy rows; those were sent to HiGHS MILP and all certified with zero timeouts. The remaining 1,015 rows had integral LP optima, which certify their integer optimum by equality to the LP bound. MIP gaps are reported only for MILP rows; LP rows have `g_opt` blank.
+
+## One-dimensional slices
+
+`g4_slices_1d.csv` has 40 aggregate rows, each over 92 days: eight `gamma` values for ConstCost; eight `lambda_diag` values for PureDiagL1 with M=28; and M∈{7,14,28,42} at each service's frozen PureDiagL1 lambda. All use K=10,c=2 and `B_sw_constraint=infinity`. Pooled coverage, mean `D_d`, swaps/day, symmetric-difference churn, mean runtime, solver, and TU integrality flag are included. The beta hinge slice is omitted because this is the C1+C2 branch and would reintroduce C3.
+
 ## Solver and scaling notes
 
 - Exact no-`B_sw` schedules are obtained from the network-flow LP relaxation and rounded only after verifying maximum integrality distance `≤ 1e-7`; this relies on the G0 TU guarantee. This is a numerical LP implementation of the exact integral subclass, not a claim of exact arithmetic.
 - In the 92-day Q3 outputs, `g_opt` is not applicable to the LP rows and is left blank; LP optimal status and the TU integrality check are reported separately. `T_comp_s` is recorded separately. For K=10,c=2, full-horizon median/P95/max runtime is 0.132/0.141/0.178 s on HVFHV and 0.135/0.164/0.197 s on Yellow. Greedy median is about 0.004 s/day.
 - Controlled scale checks were run on 8 evenly spaced Q3 dates per service at `s ∈ {0.05,0.2,1,5}`, scaling `(y, y_hat, e_add, sigma_hat)` together. PureDiagL1 schedules matched the scale-1 schedule in all 64 comparisons. Zero-fee full-horizon schedules matched in 62/64 comparisons; the two differences are degenerate LP tie selections, so schedule identity is not used as an invariance proof. With fixed `gamma` held unchanged, ConstCost schedules changed in 48/64 comparisons, as expected for a fixed fee outside the common scale.
 
-## G4 items not executed in this draft
+## London Santander Cycles status
 
-- F1/F4 forecast/scenario generation and the requested F1/F2/F4 Estimand 1 vs. 2 analysis on finite `B_sw` (including `T_comp`/`g_opt` for both estimands).
-- Full 1D `(lambda,beta,M)` slices and their regime map.
-- London Santander Cycles H3 res-7/res-8 stress test. The data-availability gate is `PASS`, but this draft does not claim an ETL, DST-normalized panel, or cross-domain result.
+The prior `NON_NYC_GATE = PASS` is only a data-availability check. The new Q3 London holdout has not been read or evaluated at this draft revision. No London model result is claimed here.
 
-Therefore these files are interim evidence, not completion of G4: `g4_slices_1d.csv` is empty, and the scale check is a sampled numerical audit. No C3 result from NYC is promoted to a main-paper claim.
+The scale check remains a sampled numerical audit. No C3 result from NYC is promoted to a main-paper claim.
