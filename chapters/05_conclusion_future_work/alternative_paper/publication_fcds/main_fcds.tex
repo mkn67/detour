@@ -1,0 +1,373 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{fcds}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage{url}
+\usepackage[numbers,square,sort&compress]{natbib}
+\usepackage{microtype}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.08}
+\newtheorem{proposition}{Proposition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\newcommand{\Bsw}{B_{\mathrm{sw}}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Ddown}{D_d}
+\newcommand{\PoolCov}{\texttt{pooled\_cov\_pct}}
+\newcommand{\Tcomp}{T_{\mathrm{comp}}}
+\newcommand{\gopt}{g_{\mathrm{opt}}}
+\newcommand{\swap}{\mathrm{swap}}
+
+\title{Switching-Budget Integrality Boundaries and Lookahead Regimes in Finite-Horizon Stable Top-K Selection}
+\author{[Author name]\address{[Affiliation, complete postal address, and corresponding-author e-mail; replace before submission]}}
+\date{}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+We study finite-horizon stable Top-$K$ selection for hourly pickup-zone monitoring. A time-expanded minimum-cost-flow model gives an exact integral solution for a sufficient subclass with separable rewards and directional transition costs, a per-hour swap cap, and no aggregate daily budget or risk hinge. Adding a daily switching budget can destroy total unimodularity: we give an explicit determinant-two submatrix and a fractional LP instance, without inferring hardness. On New York City data, solver audits, temporal transfer, and a station-level London stress test characterize when full-horizon lookahead changes coverage and downside. Coverage gains generally accompany larger downside, while diagonal switching penalties reduce churn. An exploratory Wasserstein extension fails its predeclared comparison against a hysteresis baseline and is not used to support the main claims.
+\end{abstract}
+\begin{keywords}
+stable Top-$K$ selection; time-expanded minimum-cost flow; total unimodularity; switching budget; lookahead; ride-hailing demand
+\end{keywords}
+
+\section{Introduction}
+
+Hourly monitoring systems often display a fixed number of locations even though ranks and forecast values change from hour to hour. Replacing a location can incur operational friction, while keeping a stale location can forgo coverage. This paper studies the selection schedule itself: at each hour, choose exactly $K$ zones, limit replacements to at most $c$, and optimize a finite-horizon sum of separable rewards and switching charges. We use hourly New York City taxi and for-hire vehicle pickup counts as an application. These are vendor-reported trip records and coverage is a descriptive count-based measure, not a causal estimate of service quality or unmet demand.
+
+A structural question is whether the finite-horizon problem admits an exact flow representation. A sequence of $K$-element subsets with additive rewards and separable transition costs resembles standard multistage uniform-matroid selection. We do not claim that a time-expanded flow reduction is new. We state the assumptions under which a capacitated directed acyclic graph (DAG) gives an exact integral formulation, and identify the boundary that appears when an additional daily switching budget is imposed. Our contribution is a delimited integrality analysis: the baseline network is totally unimodular (TU), while one explicit budget row yields a determinant-two submatrix and an LP gap. This counterexample does not imply NP-hardness.
+
+The second question is empirical and operational. Does a 24-hour schedule improve pickup coverage over hourly greedy decisions, and how does that trade off against transition downside? We compare a full-horizon optimizer and a myopic policy on identical daily panels, then vary $K$, the hourly cap, the budget definition, and removed zones. Since coverage and downside need not move together, we report both. Fixed and diagonal switching penalties provide distinct regimes. The evidence is descriptive across a retrospective New York holdout and a separate London station-level stress test; it does not establish prospective deployment performance.
+
+We report a third, risk-aware branch only as an honest negative result. Wasserstein duality is established methodology, not a new general theorem \cite{EsfahaniKuhn2018}. In our exploratory OpLoss-DRO comparison, the method did not pass both frozen decision gates, and almost all physical-support checks were infeasible at the selected radius. The C1+C2 claims do not depend on that branch.
+
+The paper makes three bounded contributions. Proposition~\ref{prop:flow} establishes a sufficient exact DAG-MCF subclass and a lexicographic argument that removes self-swaps from an optimal integral flow. A determinant-two certificate and an LP/IP instance show that a daily-budget extension is not covered by the same TU guarantee. The experiments quantify lookahead regimes, two finite-budget estimands, and robustness to selected zone deletion under a frozen evaluation protocol. These are applied and delimited contributions in a literature that already studies stable Top-$K$, multistage matroids, knapsack, and time-varying flows \cite{Cohen2016,Gupta2014,Bampis2019,Bampis2022,CaiShaWong2001}.
+
+\section{Related work and precise scope}
+
+Stable Top-$K$ work studies the tradeoff between fit and stability in ranked selections \cite{Cohen2016}. Multistage optimization considers a sequence of combinatorial decisions with quality and transition-stability objectives, including matroid and matching settings \cite{Gupta2014} and knapsack settings \cite{Bampis2019,Bampis2022}. Time-varying minimum-cost flow provides a broader network context for temporal capacities and costs \cite{CaiShaWong2001}. These lines make a generic flow reduction an unsuitable novelty claim. The exact assumptions in the cited formulations are not asserted to match ours: the relevant distinction here is the joint model of fixed cardinality, a per-period swap cap, directional zone-level transition charges, and the optional aggregate daily budget. Table~\ref{tab:prior} records the limits of the comparison rather than treating unverified differences as absences in the original papers.
+
+Wasserstein distributionally robust optimization has established dual reformulations and decision applications \cite{EsfahaniKuhn2018,BertsimasKallus2020}. We therefore keep the risk theorem in the appendix as a specialization for a particular additive-error loss and a weighted $\ell_\infty$ ground metric. It is not the basis of the paper's novelty claim. Our main analysis asks when the finite-horizon selection formulation is integral and what coverage/downside regimes appear under operational switching rules.
+
+\begin{table}[t]
+\centering\scriptsize
+\caption{Prior-art comparison. “Not verified” means that the exact condition was not established from the source record available for this audit; it is not a claim that the cited work lacks the feature.}
+\label{tab:prior}
+\begin{tabularx}{\linewidth}{p{2.0cm}p{1.3cm}p{1.45cm}p{1.1cm}p{1.0cm}p{1.2cm}X}
+\toprule
+Group & fixed $K$ & directional costs & cap $c$ & finite $T$ & $\Bsw$ / DRO & Remaining distinction for this formulation \\
+\midrule
+Stable Top-$K$ \cite{Cohen2016} & Selection size in title; exact assumptions not verified & Separate add/remove form not verified & Hard hourly cap not verified & Temporal setting & Daily sum and DRO not verified & We study a particular hourly pickup workload and jointly audit $c$ and daily swaps; no priority claim. \\
+Changing Bases \cite{Gupta2014} & Matroid bases; exact uniform-$K$ match not verified & Directional separability not verified & Not verified & Multistage & Daily budget / DRO not verified & Fixed-cardinality zone selection with an hourly cap and empirically reported coverage. \\
+Multistage knapsack \cite{Bampis2019,Bampis2022} & Knapsack feasibility, not asserted equivalent & Not verified & Not verified & Yes & Daily budget / DRO not verified & Our sufficient subclass is cardinality constrained and has an exact flow representation when $\Bsw$ is absent. \\
+Time-varying flow \cite{CaiShaWong2001} & Not the same stated selection object & Not verified & Hub structure not verified & Yes & Daily budget / DRO not verified & We provide this specific DAG construction and audit the added budget row; source formulation is not claimed identical. \\
+Wasserstein / prescriptive \cite{EsfahaniKuhn2018,BertsimasKallus2020} & Not established by these citations & Not established & Not established & Not established & Wasserstein / prescriptive methods & Our C3 is exploratory; no claim of new Wasserstein duality or a general robust-MIO result. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Finite-horizon stable Top-$K$ model}
+
+Let $z\in\{1,\ldots,Z\}$ index zones and $t\in\{0,\ldots,T-1\}$ index hourly periods. The binary decision $x_{z,t}$ indicates whether zone $z$ is selected. Each period has fixed cardinality $\sum_z x_{z,t}=K$. Let $I$ be the fixed initial set, $|I|=K$, and impose $x_{z,0}=1$ exactly for $z\in I$. At a transition into period $t\ge1$, define additions and removals by $a_{z,t}=\max(x_{z,t}-x_{z,t-1},0)$ and $r_{z,t}=\max(x_{z,t-1}-x_{z,t},0)$. The number of swaps is $s_t=\sum_z a_{z,t}=\sum_z r_{z,t}$; symmetric-difference churn is $2s_t$.
+
+With reward $w_{z,t}$ and directional costs $\gamma^+_{z,t}$ for additions and $\gamma^-_{z,t}$ for removals, the base objective is
+\[
+\max_x \sum_{t=0}^{T-1}\sum_z w_{z,t}x_{z,t}-\sum_{t=1}^{T-1}\sum_z(\gamma^+_{z,t}a_{z,t}+\gamma^-_{z,t}r_{z,t})-\sum_{t=1}^{T-1}\gamma_t s_t.
+\]
+The operational cap is $s_t\le c$. A separate aggregate constraint $\sum_{t=1}^{T-1}s_t\le\Bsw$ is optional. These quantities have different units: $c$ is swaps per hour, $\Bsw$ is swaps per day (or modeled horizon), $2s_t$ is symmetric-difference churn, and $\Tcomp$ is elapsed solver time in seconds. The relative MIP gap $\gopt$ is a solver certificate statistic and is not a switching budget.
+
+For experiments, the outcome is the selected pickup fraction pooled over the full panel,
+\[
+\PoolCov=100\frac{\sum_{d,t,z}y_{d,t,z}x_{d,t,z}}{\sum_{d,t,z}y_{d,t,z}},
+\]
+not the unweighted mean of daily coverage percentages. Transition downside $\Ddown$ is defined in the frozen protocol from the realized one-step transition losses and is reported in pickup-count units per transition. The 2026 and 2025 rows use the same definition and the same pooled coverage aggregation.
+
+\section{Structural result: exact flow and budget boundary}
+
+\subsection{A sufficient no-budget subclass}
+
+The time-expanded network has an in/out node pair for every $(z,t)$ and a unit-capacity selection arc of cost $-w_{z,t}$. Carry arcs connect the same zone across periods. A removal arc sends a selected unit to a period hub, a hub arc of capacity $c$ charges $\gamma_t$, and addition arcs return units to selected zones. A source supplies exactly $K$ units through source arcs only to members of $I$; terminal arcs collect the flow. The network has $O(TZ)$ vertices and arcs. Detailed assumptions and proof are in Appendix~A.
+
+The result is intentionally a sufficient subclass. It permits negative individual directional costs as long as $\gamma^+_{z,t}+\gamma^-_{z,t}\ge0$ and $\gamma_t\ge0$. These conditions make replacing a same-zone exit-and-reentry by a carry arc non-increasing in primary cost. A lexicographic second cost minimizes hub flow only among primary-optimal solutions. The incidence matrix is unchanged and remains TU; the tuple objective does not create TU.
+
+\subsection{Adding a daily budget}
+
+A daily budget adds a row that sums the hub-arc flows across periods. That row is not part of the network incidence matrix. For a valid small instance with $K=1,T=3,Z=2,c=1,I=\{1\},\Bsw=1$, the expanded formulation has an explicit $5\times5$ submatrix with determinant $2$ (Appendix~B). The same instance has $V^{LP}=1.5$ and $V^{IP}=1$, giving an absolute objective gap of $0.5$. This establishes that the expanded matrix need not be TU and that this particular LP relaxation need not be integral. It does not establish NP-hardness, a universal gap, or non-integrality of every budgeted instance.
+
+\begin{table}[t]
+\centering\scriptsize
+\caption{Exact-flow and integrality audit. Tuning instances contain 61 days per service. Runtime is wall-clock seconds per day; solver implementations differ, so timings are not complexity comparisons.}
+\label{tab:solver}
+\begin{tabularx}{\linewidth}{lrrrrrrX}
+\toprule
+Service & $K$ & $c$ & DAG median / P95 & LP median & MILP median & $\max|V_{MCF}-V_{MILP}|$ & Finite-budget LP fractional days \\
+\midrule
+HVFHV & 10 & 2 & 0.425 / 0.449 & 0.064 & 1.046 & $1.46\times10^{-10}$ & \multirow{2}{*}{3.10\% over 18 finite-budget service/configuration groups} \\
+Yellow & 10 & 2 & 0.422 / 0.453 & 0.063 & 1.044 & $1.24\times10^{-10}$ & \\
+\midrule
+\multicolumn{7}{l}{Budget counterexample: $V^{LP}=1.5$, $V^{IP}=1$, gap $=0.5$, $|\det B_5|=2$; $B_5$ contains the budget row.} & \multicolumn{1}{c}{} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+On the 61-day Tuning sets at $K=10,c=2$, DAG-MCF and HiGHS MILP objective values agree to at most $1.46\times10^{-10}$ for HVFHV and $1.24\times10^{-10}$ for Yellow; no DAG solution contains a self-swap. Pure LP runs faster than the Python DAG implementation in these instances, while compiled HiGHS MILP is slower. This is a software-level observation, not evidence against the asymptotic SSP bound. With finite $\Bsw$, 3.10\% of audited LP instances were fractional; the MILP fallback certified the integer solutions under the configured gap tolerance. LP-TU rows have no meaningful $\gopt$ and report an integrality flag instead. Across the solver audit, $\Tcomp$ is a per-day wall-clock limit and $\gopt\le10^{-8}$ applies to MILP certification.
+
+\section{Data, protocol, and evaluation}
+
+\subsection{New York City panels}
+
+The primary transfer panel contains 92 complete days in July--September 2025 for Yellow taxis and high-volume for-hire vehicles (HVFHV). Hourly counts are formed from pickup timestamps and pickup-zone IDs. The September schema includes a field named \texttt{cbd\_congestion\_fee}; this field is not used in the hourly count outcome. NYC TLC trip records are vendor-reported records and inherit their reporting and coding limitations \cite{NYCTLC}. A separate 2026 matched-period analysis provides descriptive context, not an independent prospective test.
+
+Forecast information uses the frozen F2-R8 construction: fixed lags and historical residual vectors are restricted to data available before each evaluation date. The reported residual scenarios preserve the same-hour cross-sectional vectors across zones. The daily decision starts from the Top-$K$ set obtained from the forecast at 00:00; the previous day's final set is not carried over, so the between-day 23:00-to-00:00 transition is not counted. Coverage includes all 24 hours, while within-day transition metrics have 23 transitions. Full details and limits are in the protocol and the accompanying audit.
+
+\subsection{London station-level stress test}
+
+The cross-domain dataset is the 2025 Santander Cycles usage-stat archive. The station universe contains 810 station IDs with positive activity before 1 July, and the evaluation covers 92 Q3 days. A global de-duplication pass used the trip field \texttt{Number}; no duplicates were removed. Time stamps were treated as Europe/London local wall time. Two Q3-new station IDs accounted for 0.1092\% of trips and were excluded from the frozen station universe. This is a station-level stress test, not an H3 zone analysis. Source attribution is \emph{Powered by TfL Open Data} \cite{TfLOpenData}.
+
+\subsection{Statistical protocol}
+
+The frozen confirmatory family for the risk comparison is one Holm-8 family, not separate per-service families. Its primary window has 91 paired days, written $1\ldots91$ under the 13-week-plus-one-day framing. The primary moving block bootstrap uses block length $b=7$; $b\in\{5,10,14\}$ and windows $1\ldots92$ and $2\ldots92$ are sensitivities. A 13-week sign-flip analysis is supplementary. Holm's procedure controls familywise error under its stated assumptions \cite{Holm1979}; block resampling addresses serial dependence but does not eliminate limitations from one temporal holdout \cite{Kunsch1989,PolitisRomano1992}.
+
+A predeclared practical threshold $\tau_{srv}$ equals 5\% of each service's Tuning downside scale. Coverage non-inferiority uses the frozen 20\% lookahead-headroom margin against Nominal. Matched-churn status requires each policy within one swap/day of its target and pairwise churn mismatch at most one swap/day. Statistical significance alone is insufficient for a gate. The risk-specific contrast is exploratory/post-hoc because OpLoss-DRO performance on the evaluation period cannot be treated as an independent confirmatory result.
+
+\section{Results: transfer and solver behavior}
+
+\subsection{Temporal transfer and external stress test}
+
+Table~\ref{tab:transfer} reports pooled coverage and mean downside for the four C1+C2 policies in Q3 2025, alongside the matched 2026 values. The broad ordering is directionally similar: fixed and diagonal switching penalties reduce realized swaps and downside relative to the full-horizon reward-only schedule, with small coverage changes. In both years, full-horizon scheduling slightly increases coverage relative to Greedy and also increases $\Ddown$. This is a tradeoff, not two-objective dominance.
+
+The London result is similarly bounded. The 24-hour Full-Horizon schedule and a zero-shot diagonal switching-cost policy both have higher pooled coverage than Greedy, while their downside values also differ. The zero-shot $\lambda_{diag}=0.3$ policy is carried from HVFHV Tuning without fitting to London. Because service definitions, spatial units, and pickup aggregation differ, these numbers are not combined with NYC inference.
+
+\begin{table}[t]
+\centering\scriptsize
+\caption{Temporal transfer and cross-domain stress test. Coverage is pooled over all days, never the mean of daily percentages. New York 2026 values are descriptive matched context; London rows use stations.}
+\label{tab:transfer}
+\begin{tabularx}{\linewidth}{llrrrr}
+\toprule
+Service / period & Policy & Pooled coverage (\%) & Mean $D_d$ & Swaps/day & Notes \\
+\midrule
+HVFHV 2025 & Greedy Cap-2 & 14.7210 & 12.9986 & 35.935 & 92 days \\
+HVFHV 2025 & 24h Full-Horizon & 14.7429 & 15.0052 & 35.880 & 92 days \\
+HVFHV 2025 & MCF-ConstCost & 14.7445 & 10.8563 & 26.293 & 92 days \\
+HVFHV 2025 & MCF-PureDiagL1 & 14.7453 & 10.2363 & 26.261 & 92 days \\
+Yellow 2025 & Greedy Cap-2 & 37.6987 & 7.5813 & 35.859 & 92 days \\
+Yellow 2025 & 24h Full-Horizon & 37.8144 & 8.8039 & 35.652 & 92 days \\
+Yellow 2025 & MCF-ConstCost & 37.8187 & 6.6233 & 27.848 & 92 days \\
+Yellow 2025 & MCF-PureDiagL1 & 37.8283 & 5.8932 & 27.815 & 92 days \\
+London stations & Greedy Cap-2 & 6.0086 & 0.7604 & 45.924 & 810 IDs \\
+London stations & 24h Full-Horizon & 6.5264 & 1.2845 & 45.967 & 810 IDs \\
+London stations & PureDiagL1 & 6.5326 & 1.1607 & 44.141 & $\lambda_{diag}=0.3$, zero-shot \\
+\midrule
+HVFHV 2026 context & MCF-PureDiagL1 & 14.0642 & 10.8842 & 25.870 & matched 2026 context \\
+Yellow 2026 context & MCF-PureDiagL1 & 37.7959 & 7.1942 & 28.424 & matched 2026 context \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Exploratory risk comparison: a negative result}
+
+The OpLoss-DRO outputs are labelled \emph{Exploratory / Post-hoc}. Against Error-DRO, MCF-ConstCost, and MCF-PureDiagL1, Holm-adjusted downside contrasts are statistically small, but OpLoss-DRO coverage is lower in every matched comparison shown in Table~\ref{tab:risk}. On HVFHV, all three matched-churn flags are zero; on Yellow they are one. The three simpler baselines have coverage essentially equal to or slightly higher than OpLoss-DRO. Against $\sigma$-Hysteresis, the intersection-union test fails on both services: coverage superiority does not compensate for the downside non-inferiority component.
+
+The physical-support audit is a second limitation. The diagnostic $\mathrm{CalRatio}_{op}$ is 2.81 for HVFHV and 2.75 for Yellow. At $\rho=1/3$, 4,229 of 4,232 hour-days (99.93\%) have $\rho<\rho_{\min}$; the only feasible cases are three HVFHV OpLoss-DRO hour-days. The unrestricted-support value is therefore only an outer bound for those cases, labelled \texttt{feasible\_lower\_}\allowbreak\texttt{bound}; infeasible hour-days are excluded from the restricted-minus-unrestricted mean gap. At $\rho=0$, OpLoss-b0 has 4,232/4,232 infeasible hour-days. The exploratory OpLoss-b0 MILP had no incumbent or certificate on 78/92 HVFHV days and 73/92 Yellow days (14/92 and 19/92 certified, respectively). These facts do not support a primary DRO claim.
+
+\begin{table}[t]
+\centering\scriptsize
+\caption{Honest comparison of the exploratory OpLoss-DRO results. Differences in $D_d$ are OpLoss-DRO minus comparator; negative is lower downside. Holm-8 values come from the single global family.}
+\label{tab:risk}
+\begin{tabularx}{\linewidth}{llrrrr}
+\toprule
+Service & Comparator & $\Delta D_d$ & $\Delta$ pooled coverage (pp) & $p_{Holm,8}$ & Churn matched? \\
+\midrule
+HVFHV & Error-DRO & $-1.4916$ & $-0.0031$ & 0.0009 & No \\
+HVFHV & MCF-ConstCost & $-3.5456$ & $-0.0054$ & 0.0008 & No \\
+HVFHV & MCF-PureDiagL1 & $-2.3531$ & $-0.0047$ & 0.0008 & No \\
+HVFHV & $\sigma$-Hysteresis (IUT) & $+3.4998$ & $+0.0791$ & 1.0000 & No \\
+Yellow & Error-DRO & $-0.8404$ & $-0.0080$ & 0.0008 & Yes \\
+Yellow & MCF-ConstCost & $-1.7587$ & $-0.0179$ & 0.0008 & Yes \\
+Yellow & MCF-PureDiagL1 & $-1.3168$ & $-0.0099$ & 0.0008 & Yes \\
+Yellow & $\sigma$-Hysteresis (IUT) & $+1.7793$ & $+0.2312$ & 1.0000 & Yes \\
+\midrule
+\multicolumn{6}{l}{OpLoss-DRO support audit: $\rho=1/3$: 4,229/4,232 infeasible; $\rho=0$: 4,232/4,232 infeasible.} \\
+\multicolumn{6}{l}{OpLoss-b0 certified days: HVFHV 14/92; Yellow 19/92. All OpLoss results are Exploratory / Post-hoc.} \\
+\multicolumn{6}{l}{Diagnostic $\mathrm{CalRatio}_{op}$: HVFHV 2.81; Yellow 2.75.} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Why do we need DRO when simpler baselines match coverage?} On these data we do not have evidence that this OpLoss-DRO implementation is needed. The three simpler comparators match or exceed its pooled coverage, and the downside advantage does not pass the full decision gates on both services. The result is a useful negative control: under this residual bank, radius, and objective, additional distributional-robustness machinery did not establish an operational advantage over simpler policies. This conclusion is specific to the evaluated formulation and cannot rule out other robust models.
+
+\section{Results: lookahead and switching regimes}
+
+\subsection{Unbounded daily budget and zone deletion}
+
+For $K=10,c=2,\Bsw=\infty$, the 24-hour optimizer raises Q3 pooled coverage by 0.0217 percentage points on HVFHV and 0.1135 points on Yellow versus hourly Greedy; mean $D_d$ also increases by 2.0024 and 1.2384. Changing $K$ and $c$ alters both objective outcomes and realized swaps, so no single cap should be read as a universal operating optimum.
+
+The leave-one-zone-out analysis selected the top five contributors to the absolute zone-level pickup difference at $K=10,c=2$ before deletions, and forced inclusion of Zones 231 and 61 where available. All 24 deletion/cap cases covered 92 days and passed the LP-TU integrality check. Removing Zone 231 leaves a positive pooled coverage contrast, but it is much smaller at $c=2$ than $c=1$ for each service. Mean downside also rises under the full-horizon policy. This is a specified robustness check, not a new confirmatory family.
+
+\subsection{Finite daily budget and estimands}
+
+The finite-budget ablation assigns each policy the same daily $\Bsw$, equal to that day's Greedy Cap-$c$ swaps. It holds the initial state and F2-R8 information fixed. The contrast therefore combines horizon lookahead and allocation of the daily budget across hours; it does not isolate the effect of $c$. The Full-Horizon policy is certified on all 368 service-day/c cases: 347 had integral LP optima and 21 used MILP fallback, all with reported gap at most $10^{-8}$. Table~\ref{tab:regimes} gives the paired daily MBB intervals.
+
+A separate F1/F2/F4 analysis compares E1, a common F2-derived budget, with E2, a forecaster-specific Greedy budget. Initial-state hashes match in 552/552 service-day-forecaster pairs and all reported rows are certified. These are two operational estimands on the same days, not independent replications. The six service-forecaster WAPE and E1/E2 pooled coverage and mean-downside values appear in the second panel of Table~\ref{tab:regimes}.
+
+\begin{figure}[t]
+\centering
+% Alt text: Two-panel scatter plot of pooled coverage against mean transition downside for four policies. Each panel is one service (HVFHV or Yellow); numbered symbols identify Greedy Cap-2, 24-hour Full-Horizon, MCF-ConstCost, and MCF-PureDiagL1. Marker shapes and grayscale fill distinguish policies without relying on color. Full-Horizon lies at higher coverage and higher downside than Greedy in both panels; switching-cost policies have lower downside and similar coverage.
+\includegraphics[width=\linewidth]{figures/coverage_downside_regimes.pdf}
+\caption{Coverage--downside regimes on the Q3/2025 NYC transfer panel. Grayscale marker patterns remain distinguishable in print. Numbered markers map to the legend.}
+\label{fig:regimes}
+\end{figure}
+
+\begin{table}[t]
+\centering\scriptsize
+\caption{Lookahead regimes and robustness results. Coverage differences are percentage points; intervals are MBB $b=7$ over paired days $1\ldots91$.}
+\label{tab:regimes}
+\begin{tabularx}{\linewidth}{llrrrrX}
+\toprule
+Analysis & Service / case & $\Bsw$ mean & $\Delta$ pooled cov. & $\Delta D_d$ & 95\% CI: coverage; $D_d$ & Additional audit \\
+\multicolumn{7}{l}{Unbounded grid: $K\in\{5,10,15\}$ and $c\in\{1,2,3\}$ (18 service/configuration cells); finite-budget rows use Greedy-derived $\Bsw$.} \\
+\midrule
+No budget, $c=2$ & HVFHV & $\infty$ & +0.0217 & +2.0024 & [0.0153, 0.0276]; [1.2508, 2.8357] & $K=10$ \\
+No budget, $c=2$ & Yellow & $\infty$ & +0.1135 & +1.2384 & [0.0912, 0.1336]; [0.9016, 1.6140] & $K=10$ \\
+Finite, $c=1$ & HVFHV & 22.00 & +0.1556 & +5.0147 & [0.1368, 0.1684]; [3.7812, 6.3063] & Same Greedy-derived daily budget \\
+Finite, $c=2$ & HVFHV & 35.93 & +0.0210 & +1.6857 & [0.0148, 0.0270]; [0.8963, 2.5543] & 92 paired days \\
+Finite, $c=1$ & Yellow & 22.17 & +0.8627 & +4.9518 & [0.7642, 0.9551]; [3.7735, 6.4621] & 92 paired days \\
+Finite, $c=2$ & Yellow & 35.86 & +0.1201 & +0.9924 & [0.0974, 0.1368]; [0.6808, 1.3603] & 368/368 FH certified \\
+\midrule
+LOZO Zone 231, $c=1$ & HVFHV & $\infty$ & +0.1572 & +4.7491 & -- & LP-TU checked \\
+LOZO Zone 231, $c=2$ & HVFHV & $\infty$ & +0.0161 & +2.2160 & -- & LP-TU checked \\
+LOZO Zone 231, $c=1$ & Yellow & $\infty$ & +0.8741 & +4.9905 & -- & LP-TU checked \\
+LOZO Zone 231, $c=2$ & Yellow & $\infty$ & +0.1189 & +1.1616 & -- & LP-TU checked \\
+\midrule
+E2--E1, F1 & HVFHV & -- & $-0.0081$ & +1.5174 & [0.6183, 2.3273] & WAPE 17.2116\% \\
+E2--E1, F1 & Yellow & -- & $-0.0262$ & +1.3655 & [0.8203, 1.9460] & WAPE 27.7212\% \\
+E1 and E2 initial state & Both & -- & -- & -- & -- & 552/552 hashes match; all certified \\
+\bottomrule
+\end{tabularx}
+\medskip
+\scriptsize
+\begin{tabularx}{\linewidth}{llrrrrr}
+\toprule
+Service & Forecaster & WAPE (\%) & E1 pooled cov. & E2 pooled cov. & E1 $D_d$ & E2 $D_d$ \\
+\midrule
+HVFHV & F1 & 17.2116 & 14.5503 & 14.5420 & 27.3502 & 28.8956 \\
+HVFHV & F2 & 14.6239 & 14.7421 & 14.7421 & 14.6843 & 14.6843 \\
+HVFHV & F4 & 14.6701 & 14.7386 & 14.7372 & 15.3029 & 15.5955 \\
+Yellow & F1 & 27.7212 & 37.5215 & 37.4983 & 13.1148 & 14.5142 \\
+Yellow & F2 & 24.5982 & 37.8188 & 37.8188 & 8.5737 & 8.5737 \\
+Yellow & F4 & 25.5834 & 37.8026 & 37.7993 & 8.8483 & 9.1389 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The MBB interval for finite $\Bsw$ indicates that coverage and downside move in the same direction in this comparison. LOZO point estimates likewise retain this tradeoff. The estimand contrast shows that switching from a shared to a forecaster-specific budget can alter both coverage and downside for F1, while F2's two budgets coincide by construction. No headline claim rests on one metric alone.
+
+\section{Decision guide and limitations}
+
+For very short decision latency, Greedy Cap-$c$ is a practical myopic reference. When the objective is finite-horizon, rewards and directional costs are separable, and neither an aggregate daily budget nor risk hinges are present, the DAG-MCF/LP route is exact for the stated subclass. A fixed per-swap fee is appropriate only when an operational fee can be defended; it is not scale invariant if the pickup scale changes while the fee stays fixed. MCF-PureDiagL1 is a homogeneous switching penalty and was stable under the sampled controlled-scale checks. When a daily budget is required, the exact flow integrality guarantee no longer follows automatically; use an integer solver or verify integrality instance by instance. Current OpLoss-DRO should not be selected on the claim of a demonstrated advantage.
+
+Several limitations matter. The application uses two NYC service panels from one city and a retrospective transfer year. London uses station IDs rather than TLC zones and is only a stress test. Pickups are a proxy outcome: they are not revenue, causal utility, or unmet demand. Fixed thresholds and switching charges may have service-specific meaning. Solver timings depend on implementations and hardware. The subdeterminant proves a boundary for a formulation family but says nothing by itself about computational complexity. Finally, the risk comparison has severe physical-support infeasibility and is explicitly exploratory.
+
+\section{Conclusion}
+
+The paper's defensible result is narrow. Under separable rewards, directional switching costs with nonnegative round-trip charge, a nonnegative hub fee, and an hourly swap cap, a DAG-MCF model gives an exact integral solution when no daily switching budget or risk hinge is imposed. The aggregate budget can destroy TU, as shown by one explicit determinant-two submatrix and a fractional LP example, but this does not prove hardness. Across the reported panels, full-horizon lookahead trades higher coverage for higher transition downside, and switching penalties trace alternative regimes. The exploratory Wasserstein policy did not establish a practical advantage over simpler comparators. These findings support a C1+C2 contribution framed as a known reduction applied and delimited, plus an empirical regime analysis; it is not a new general flow theorem or a general DRO result.
+
+\section*{Funding}
+No external funding was used for this work. [Author: confirm before submission.]
+
+\section*{Conflict of Interest}
+The authors declare no conflict of interest. [Author: confirm before submission.]
+
+\section*{Author Contributions}
+[Author initials]: conceptualization, methodology, software, validation, formal analysis, data curation, writing--original draft, and writing--review and editing. Replace with the verified contributions of each author before submission.
+
+\section*{Data and Code Availability}
+NYC TLC trip records are vendor-reported and available under the NYC TLC data terms \cite{NYCTLC}. London Santander Cycles data are attributed as Powered by TfL Open Data \cite{TfLOpenData}. Derived panels, frozen protocol, solver outputs, analysis scripts, and SHA-256 manifests are included in the accompanying project repository. The repository path and public archival identifier must be supplied before submission; no claim of public availability is made until that deposit exists.
+
+\section*{Relationship to Previous Manuscripts}
+Earlier internal manuscripts studied stable Top-$K$ watchlists, cap-tightness, switching policies, two budget estimands, and a Wasserstein specialization. This manuscript consolidates and recalculates those analyses under one protocol and adds the exact DAG-MCF subclass proof, the budget-row determinant certificate, and the finite-budget and leave-one-zone-out audits. It does not present earlier result components as independent publications. [Author: verify prior-submission status and journal disclosure before submission.]
+
+\appendix
+\section{Exact DAG-MCF proposition and proof}
+\label{app:flow}
+\begin{proposition}[Exact DAG-MCF for a sufficient subclass]
+\label{prop:flow}
+Suppose (i) rewards are separable by zone and time; (ii) transition costs are $\gamma^+_{z,t}a_{z,t}+\gamma^-_{z,t}r_{z,t}$, separable by zone; (iii) $\gamma^+_{z,t}+\gamma^-_{z,t}\ge0$ and hub charges $\gamma_t\ge0$; and (iv) there is an hourly cap $c$ but no aggregate $\Bsw$ constraint and no risk hinge. Then the finite-horizon fixed-$K$ problem has an equivalent DAG-MCF formulation with $O(TZ)$ vertices and arcs and an integral optimum in exact arithmetic. The claim is a sufficient tractable subclass.
+\end{proposition}
+
+\paragraph{Construction.} For every $(z,t)$ create $v^{in}_{z,t},v^{out}_{z,t}$ and a selection arc of capacity $[0,1]$ and cost $-w_{z,t}$. Add carry arcs $v^{out}_{z,t-1}\to v^{in}_{z,t}$ of capacity one and zero cost, removal arcs $v^{out}_{z,t-1}\to H_t$ of capacity one and cost $\gamma^-_{z,t}$, hub arcs $H_t\to H'_t$ of capacity $[0,c]$ and cost $\gamma_t$, and addition arcs $H'_t\to v^{in}_{z,t}$ of capacity one and cost $\gamma^+_{z,t}$. Supply exactly $K$ at source $S$ and add exactly the $K$ arcs $S\to v^{in}_{z,0}$ for $z\in I$, each with capacity one; no other initial-state source arcs exist. Connect final out-nodes to sink $Q$ with unit capacity. Each layer has $O(Z)$ arcs and vertices.
+
+\paragraph{Schedule to flow.} Given a feasible Top-$K$ schedule, route one unit through each selected zone's selection arc at $t=0$. At each transition, route retained zones on carry arcs and removed/added pairs through the corresponding removal, hub, and addition arcs. Conservation and fixed cardinality imply the same number of additions and removals. The hub flow is exactly $s_t\le c$. The flow is integral and its cost is the negative reward plus switching charges.
+
+\paragraph{Flow to schedule.} An integral flow induces $x_{z,t}$ from the unit-capacity selection arc; conservation gives exactly $K$ selected zones per period. A feasible flow can nevertheless contain a self-swap: one unit can leave and re-enter the same zone through the hub. If this happens at zone $z$ at transition $t$, then the carry arc for $z$ has zero flow: the outgoing selected arc has capacity one and its unit already exits through the hub. Remove one unit from the removal arc, hub arc, and same-zone addition arc, and add one unit to the carry arc. Flow conservation is preserved, and all capacities remain feasible. The primary cost changes by $-(\gamma^-_{z,t}+\gamma_t+\gamma^+_{z,t})\le0$. The secondary hub-flow cost decreases by one. Therefore a lexicographically optimal integral flow under cost pair $(c_e^{primary},\mathbf{1}\{e\text{ is hub arc}\})$ contains no self-swap. This argument is about a lexicographically optimal integral flow; it does not assert a bijection between every feasible flow and every feasible schedule.
+
+The node--arc incidence matrix is TU, a standard network-flow integrality property \cite{Ahuja1993,Schrijver2003}. Integral supply and capacity bounds yield an integral optimum in exact arithmetic. Tuple-valued costs change no matrix rows or columns and do not create TU. Primary costs can be negative, so initialize Johnson potentials with shortest paths in topological order on the DAG. The initial potential computation costs $O(|V|+|E|)=O(TZ)$ and gives nonnegative lexicographic reduced costs. Successive shortest path then performs at most $K$ Dijkstra runs with a binary heap, for $O(KTZ\log(TZ))$ arithmetic operations \cite{Ahuja1993}. This is arithmetic complexity; bit complexity for encoded costs is not included. Numerical HiGHS checks use tolerance $10^{-8}$ and do not replace the exact-arithmetic TU argument.
+
+\section{Aggregate daily budget: explicit determinant and LP gap}
+\label{app:budget}
+
+For a compact equivalent LP witness, let $q_1=x_{2,1}$, $q_2=x_{2,2}$ and $u_t$ be additions at transition $t$. Then $V=1+q_1-q_2$, the budget is $u_1+u_2\le1$, and the objective after dropping the constant is $c_{obj}=(1,-1,0,0)^\top$ for $v=(q_1,q_2,u_1,u_2)$. Writing the hinge inequalities and bounds as $Av\le b$ gives
+\[
+A=\begin{bmatrix}
+1&0&-1&0\\-1&0&-1&0\\-1&1&0&-1\\1&-1&0&-1\\0&0&1&1\\1&0&0&0\\0&1&0&0\\-1&0&0&0\\0&-1&0&0\\0&0&-1&0\\0&0&0&-1
+\end{bmatrix},\quad
+b=(0,0,0,0,1,1,1,0,0,0,0)^\top,\quad c_{obj}=(1,-1,0,0)^\top.
+\]
+The fractional point $v^{LP}=(1/2,0,1/2,1/2)$ is feasible and optimal, with full objective $V^{LP}=3/2$. The binary budget-feasible states are $(q_1,q_2)\in\{(0,0),(0,1),(1,1)\}$; the state $(1,0)$ requires two swaps. Thus $V^{IP}=1$ and $V^{LP}-V^{IP}=1/2$ (ratio $3/2$). An LP dual multiplier vector $(1/2,0,0,1/2,1/2,0,0,0,1/2,0,0)^\top$ has value $1/2$ for the reduced objective, certifying its optimum.
+
+For the network-flow extended matrix with this daily budget, selecting rows $(H'_1,v^{in}_{2,1},v^{out}_{2,1},H_2,\mathrm{BUDGET})$ and columns $(h_1,a_{2,1},x_{2,1},r_{2,2},h_2)$ gives the following submatrix:
+\[
+B_5=\begin{bmatrix}
+-1&1&0&0&0\\0&-1&1&0&0\\0&0&-1&1&0\\0&0&0&-1&1\\1&0&0&0&1
+\end{bmatrix}.
+\]
+Expanding on the last row gives $\det(B_5)=1+(-1)^4=2$. Since the submatrix includes the budget row and has determinant magnitude greater than one, the expanded matrix is not TU. For the same instance the full matrix and integer right-hand side in the audit have a maximization LP value $V^{LP}=3/2$ and integer value $V^{IP}=1$, so the absolute gap is $1/2$ (ratio $3/2$). This witnesses loss of the guarantee for the expanded formulation and this instance only. A non-TU matrix or fractional LP optimum does not imply NP-hardness.
+
+\section{Wasserstein loss specialization, support boundary, and scale}
+\label{app:dro}
+
+This section is a specialized derivation and is not a general DRO contribution. Fix an hour and write $Z_0=\{z:\hat\sigma_z=0\}$, $Z_+=[Z]\setminus Z_0$, and use the extended ground metric
+\[
+c(e,e')=\begin{cases}\max_{z\in Z_+}|e_z-e'_z|/\hat\sigma_z,&e_z=e'_z\;\forall z\in Z_0,\\+\infty,&\text{otherwise},\end{cases}\qquad \max(\varnothing)=0.
+\]
+Let $\ell^{op}(e)=\max(0,-(\hat y+e)^\top\Delta x)$, $m=\mathbb{E}_{\hat P_M}[\ell^{op}]$, $L=\sum_{z\in Z_+}\hat\sigma_z|\Delta x_z|$, and $g_s=-(\hat y+e^{(s)})^\top\Delta x$. The claim below is a within-hour cross-sectional result: each residual atom is a vector over zones, so same-hour cross-zone dependence remains intact; no temporal coupling between hours is asserted.
+
+\begin{theorem}[Exact unrestricted-support supremum]
+\label{thm:wass}
+For every $\rho\ge0$,
+\[
+\sup_{Q:W_{1,c}(Q,\hat P_M)\le\rho}\mathbb{E}_Q[\ell^{op}]=m+\rho L.
+\]
+\end{theorem}
+
+For any finite-cost coupling, zero-scale coordinates remain fixed. Since the positive-part map is 1-Lipschitz,
+$|\ell^{op}(e)-\ell^{op}(e')|\le Lc(e,e')$. Taking expectations and then the infimum over couplings gives the upper bound $m+\rho L$. For the lower bound, if $\rho=0$ or $L=0$, the empirical law attains the value. Otherwise define $v_z=-\hat\sigma_z\operatorname{sgn}(\Delta x_z)$ on $Z_+$ and $v_z=0$ on $Z_0$. Then $c(e^{(s)}+rv,e^{(s)})=r$ and $-v^\top\Delta x=L$. For $\epsilon\downarrow0$, set $R_\epsilon=\rho/\epsilon$ and
+\[
+Q_\epsilon=(1-\epsilon)\hat P_M+\frac{\epsilon}{M}\sum_s\delta_{e^{(s)}+R_\epsilon v}.
+\]
+The coupling cost is at most $\epsilon R_\epsilon=\rho$; choose $\epsilon$ small enough that each shifted hinge is active. Then
+$\mathbb E_{Q_\epsilon}[\ell^{op}]=(1-\epsilon)m+\epsilon\bar g+\rho L\to m+\rho L$.
+This proves exact supremum equality. The supremum need not be attained: for $\rho>0,L>0$, it is attained if and only if some atom has $g_{s^*}\ge0$. If such an atom exists, move its mass $1/M$ by distance $M\rho$ in direction $v$; otherwise every positive-distance coupling has strict slack in the Lipschitz inequality and equality cannot occur. Thus the value can be an exact supremum with non-attainment.
+
+For physical support $C=\{e:\hat y+e\ge0\}$ define
+\[
+d_s=\begin{cases}+\infty,& e_z^{(s)}<-\hat y_z\text{ for some }z\in Z_0,\\\max_{z\in Z_+}(-\hat y_z-e_z^{(s)})_+/\hat\sigma_z,&\text{otherwise},\end{cases}\quad \rho_{min}=M^{-1}\sum_sd_s,
+\]
+again using $\max(\varnothing)=0$. There exists a distribution supported on $C$ inside the Wasserstein ball if and only if $\rho\ge\rho_{min}$. Necessity follows because every feasible-support point is at ground-metric distance at least $d_s$ from atom $s$, and averaging over the empirical atoms gives the bound. For sufficiency, project each atom coordinatewise to $\max(e_z^{(s)},-\hat y_z)$ on $Z_+$ and leave $Z_0$ unchanged; the average projection cost is exactly $\rho_{min}$. Infeasible hour-days with $\rho<\rho_{min}$ must be counted separately, not mixed into a restricted/unrestricted mean gap.
+
+A diagonal penalty follows by setting $\tilde\lambda=\lambda(1-\beta)$ and $\rho=\beta/(1-\beta)$. Under $\lambda(\beta)=\lambda_{diag}/\beta$, $\tilde\lambda\rho=\lambda_{diag}$ remains fixed as $\beta\to1^-$. This is a normalization identity, not a new general duality result.
+
+\begin{corollary}[Homogeneous scale transformation]
+\label{cor:scale}
+If all rewards, forecasts, residuals, scales, and any penalty coefficients are transformed homogeneously by a common $s>0$, every objective term and constraint in the homogeneous model scales by the same positive factor; hence the set of optimal policies is unchanged. A fixed fee or threshold not transformed with the data invalidates this conclusion.
+\end{corollary}
+
+The empirical scale audit multiplies $(y,\hat y,e,\hat\sigma)$ by $s\in\{0.05,0.2,1,5\}$. PureDiagL1 matched its scale-one schedule in 64/64 sampled comparisons. This finite numerical check is consistent with the corollary but is not a proof. A fixed ConstCost fee was held unchanged and its schedules changed in 48/64 comparisons, as the scale argument predicts.
+
+\bibliographystyle{plainnat}
+\bibliography{refs_fcds}
+\end{document}

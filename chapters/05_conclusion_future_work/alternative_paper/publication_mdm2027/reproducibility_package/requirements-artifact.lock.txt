@@ -1,8 +1,0 @@
-# Exact pinned runtime dependencies for standalone Stable Top-K Artifact Evaluation
-# Verified on Python 3.12.16 (all V2-V5 and stable_topk unit tests passing)
-numpy==2.5.4
-pandas==3.0.6
-scipy==1.18.1
-scikit-learn==1.9.1
-pyarrow==26.0.0
-duckdb==1.5.6

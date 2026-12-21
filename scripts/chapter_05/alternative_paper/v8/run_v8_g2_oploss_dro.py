@@ -306,7 +306,7 @@ def main() -> None:
 
     with concurrent.futures.ProcessPoolExecutor(max_workers=10, mp_context=ctx) as pool:
         for srv, path in PANELS.items():
-            daily = load_panel_strict_window(path, "2026-05-01", "2026-10-01")
+            daily = load_panel_strict_window(path, "2026-01-01", "2026-10-01")
             origins = [d for d in sorted(daily) if pd.Timestamp("2026-07-01") <= d < pd.Timestamp("2026-10-01")]
             assert len(origins) == 92, f"{srv}: expected 92 Benchmark days, got {len(origins)}"
             assert origins[0] == pd.Timestamp("2026-07-01") and origins[-1] == pd.Timestamp("2026-09-30")

@@ -1,6 +1,6 @@
 # G4 Table 3 and Table 5 Draft — NYC Q3/2025 Transfer and C2 Regimes
 
-**Status:** partial execution draft. This file reports the completed F2-R8 / no-`B_sw` analyses and marks unrun G4 components explicitly. It is not a confirmatory claim and does not combine NYC with a non-NYC dataset.
+**Status:** G4 execution complete for the frozen C1+C2 scope. Results are a retrospective structural transfer and one station-level cross-domain stress test; they are not a new confirmatory protocol or evidence for C3.
 
 ## Freeze and data provenance
 
@@ -62,6 +62,36 @@ Finite-budget LP relaxation yielded fractional solutions on 89/1,104 daily polic
 
 `g4_slices_1d.csv` has 40 aggregate rows, each over 92 days: eight `gamma` values for ConstCost; eight `lambda_diag` values for PureDiagL1 with M=28; and M∈{7,14,28,42} at each service's frozen PureDiagL1 lambda. All use K=10,c=2 and `B_sw_constraint=infinity`. Pooled coverage, mean `D_d`, swaps/day, symmetric-difference churn, mean runtime, solver, and TU integrality flag are included. The beta hinge slice is omitted because this is the C1+C2 branch and would reintroduce C3.
 
+## Leave-one-zone-out (`B_sw=infinity`)
+
+Contribution zones were selected before deletion using the absolute Q3 sum of zone-level selected-pickup differences between 24h Full-Horizon and Greedy at K=10,c=2. Top-five lists are HVFHV `{170,129,231,68,61}` and Yellow `{142,48,239,170,263}`; Zone 231 and Zone 61 are included in both services even when outside the Yellow top five. For each deletion, F2-R8 is rebuilt from the reduced panel and both policies use the same new F2 initial state. `g4_leave_one_zone_out.csv` contains 24 service-zone-cap rows and MBB b=7 / b sensitivities in its paired inference field.
+
+| Service | Removed zone | c | Δ pooled coverage (pp), FH−Greedy | Δ mean `D_d` |
+|---|---:|---:|---:|---:|
+| HVFHV | 231 | 1 | +0.1572 | +4.7491 |
+| HVFHV | 231 | 2 | +0.0161 | +2.2160 |
+| Yellow | 231 | 1 | +0.8741 | +4.9905 |
+| Yellow | 231 | 2 | +0.1189 | +1.1616 |
+| HVFHV | 61 | 1 | +0.1561 | +5.3133 |
+| HVFHV | 61 | 2 | +0.0265 | +2.8374 |
+| Yellow | 61 | 1 | +0.8693 | +4.9390 |
+| Yellow | 61 | 2 | +0.1194 | +1.0685 |
+
+Zone 231 removal reduces the Full-Horizon coverage advantage from +0.1572 to +0.0161 pp at HVFHV c=1→2; at Yellow it is +0.8741→+0.1189 pp. The corresponding `D_d` difference also falls as c increases. These are paired outcomes, not a claim that lookahead improves both endpoints.
+
+## Ceteris-paribus lookahead with finite `B_sw`
+
+Each date uses the same F2-R8, K, c, and F2-derived initial state for Greedy and Full-Horizon. The daily finite budget is exactly the reference Greedy Cap-c `B_sw`, so the comparison measures the combined horizon-plus-budget-allocation effect; it does not isolate c alone. Finite-budget LP rows are marked as integral-bound certificates when integral; 21 fractional LP rows went to MILP, all 368 Full-Horizon days certified, no timeouts, and MIP `g_opt≤1e-8`.
+
+| Service | c | Mean reference `B_sw` | Δ pooled coverage (pp), FH−myopic | Δ mean `D_d` | MBB b=7 CI for daily Δcoverage (pp) | MBB b=7 CI for daily Δ`D_d` |
+|---|---:|---:|---:|---:|---:|---:|
+| HVFHV | 1 | 22.00 | +0.1556 | +5.0147 | [0.1368,0.1684] | [3.7812,6.3063] |
+| HVFHV | 2 | 35.93 | +0.0210 | +1.6857 | [0.0148,0.0270] | [0.8963,2.5543] |
+| Yellow | 1 | 22.17 | +0.8627 | +4.9518 | [0.7642,0.9551] | [3.7735,6.4621] |
+| Yellow | 2 | 35.86 | +0.1201 | +0.9924 | [0.0974,0.1368] | [0.6808,1.3603] |
+
+The complete daily output and inference rows (MBB b=7 on `1..91`, b∈{5,10,14}, windows `1..92` and `2..92`, and supplementary 13-week sign-flip) are in `g4_c2_finite_bsw_lookahead.csv`.
+
 ## Solver and scaling notes
 
 - Exact no-`B_sw` schedules are obtained from the network-flow LP relaxation and rounded only after verifying maximum integrality distance `≤ 1e-7`; this relies on the G0 TU guarantee. This is a numerical LP implementation of the exact integral subclass, not a claim of exact arithmetic.
@@ -83,3 +113,4 @@ The station universe is frozen from stations with positive pickup activity befor
 The full-horizon objective raises coverage and `D_d` versus Greedy, while the zero-shot diagonal switching-cost policy raises pooled coverage and reduces churn slightly. This is a station-aggregation stress test, not an H3 res-7/res-8 analysis. Files are `data/benchmarks/alternative_pickup_hotspots/v8/g4_london_stress/london_2025_results.csv`, `london_2025_summary.json`, and `etl_audit.json`; attribution is `Powered by TfL Open Data`.
 
 The scale check remains a sampled numerical audit. No C3 result from NYC is promoted to a main-paper claim.
+
