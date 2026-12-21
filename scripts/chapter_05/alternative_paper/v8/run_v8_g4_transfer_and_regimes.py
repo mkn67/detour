@@ -21,9 +21,9 @@ ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(ROOT / "scripts/chapter_05/alternative_paper/v3"))
-from oploss_dro_milp import build_f2_bundles, solve_risk_milp  # noqa: E402
+from oploss_dro_milp import build_f2_bundles  # noqa: E402
 import decision_certified  # noqa: E402
-from run_v8_mcf_and_lp_audit import solve_dag_mcf  # noqa: E402
+from run_v8_mcf_and_lp_audit import solve_lp  # noqa: E402
 from stable_topk import metrics_v8 as m8  # noqa: E402
 
 RAW = ROOT / "data/raw_tlc_2025"
@@ -32,6 +32,24 @@ PROTOCOL = ROOT / "chapters/05_conclusion_future_work/alternative_paper/v8/PROTO
 FREEZE = ROOT / "data/benchmarks/alternative_pickup_hotspots/v8/g2_tuning_freeze/tuning_freeze_summary.json"
 ZONES = tuple(range(1, 264))
 START, END = pd.Timestamp("2025-07-01"), pd.Timestamp("2025-10-01")
+LP_INT_TOL = 1e-7
+
+
+def solve_integral_lp(reward: np.ndarray, initial: np.ndarray, cap: int,
+                      gp: np.ndarray | None = None, gm: np.ndarray | None = None,
+                      gh: np.ndarray | None = None) -> tuple[np.ndarray, float, float]:
+    """Solve the audited no-B_sw network-flow LP and verify its integral schedule."""
+    t0 = time.perf_counter()
+    out = solve_lp(reward, initial, cap,
+                   np.zeros((len(reward)-1, reward.shape[1])) if gp is None else gp,
+                   np.zeros((len(reward)-1, reward.shape[1])) if gm is None else gm,
+                   np.zeros(len(reward)-1) if gh is None else gh)
+    x = np.asarray(out["schedule_relax"], dtype=float)
+    frac = float(np.max(np.minimum(np.abs(x), np.abs(1.0-x))))
+    if frac > LP_INT_TOL:
+        raise RuntimeError(f"TU LP returned nonintegral schedule: max distance={frac}")
+    schedule = np.rint(x).astype(bool)
+    return schedule, float(out["objective"]), time.perf_counter()-t0
 
 
 def sha256(path: Path) -> str:
@@ -73,12 +91,16 @@ def evaluate_service(service: str, daily: dict[pd.Timestamp, np.ndarray], params
         init = m8.select_topk_stable(w[0], 10)
         candidates: dict[str, tuple[np.ndarray, float, float, int]] = {}
         t0 = time.perf_counter(); g = decision_certified.greedy(w, 10, 2, initial=init); candidates["Greedy-Cap2"] = (g, time.perf_counter()-t0, 0.0, 1)
-        t0 = time.perf_counter(); r = solve_dag_mcf(w, init, 2); candidates["DAG-MCF"] = (r["schedule"], time.perf_counter()-t0, 0.0, 1)
-        for name, mode, p in (("MCF-ConstCost", "const_cost", params["MCF-ConstCost"]["param_value"]), ("MCF-PureDiagL1", "error_dro", params["MCF-PureDiagL1"]["param_value"])):
-            kwargs = {"gamma": p} if mode == "const_cost" else {"lam": p, "beta": 1.0}
-            t0 = time.perf_counter()
-            out = solve_risk_milp(w, res, 10, 2, 10**9, init, mode=mode, time_limit=60.0, mip_rel_gap=1e-8, **kwargs)
-            candidates[name] = (out["schedule"] if out["schedule"] is not None else g, time.perf_counter()-t0, float(out["gap"]), int(out["certified"]))
+        t0 = time.perf_counter(); s, _, lt = solve_integral_lp(w, init, 2); candidates["24h-Full-Horizon"] = (s, lt, 0.0, 1)
+        gamma = float(params["MCF-ConstCost"]["param_value"])
+        s, _, lt = solve_integral_lp(w, init, 2, gp=np.full((23, 263), gamma))
+        candidates["MCF-ConstCost"] = (s, lt, 0.0, 1)
+        lam = float(params["MCF-PureDiagL1"]["param_value"])
+        sigma = m8.compute_sigma_l1(res)
+        coeff = lam * sigma[1:, :]
+        reward = w.copy(); reward[1:, :] += coeff; reward[:-1, :] -= coeff
+        s, _, lt = solve_integral_lp(reward, init, 2, gp=2.0*coeff)
+        candidates["MCF-PureDiagL1"] = (s, lt, 0.0, 1)
         for policy, (sched, runtime, gap, certified) in candidates.items():
             row = {"service": service, "origin": b["origin"], "policy": policy, **m8.daily_metrics(sched, y, forecast=w), "T_comp_s": runtime, "g_opt": gap, "certified": certified, "B_sw": int(m8.transition_counts(sched)["b_sw_total"]), "symmetric_difference_churn": int(m8.transition_counts(sched)["sym_diff_total"]), "forecast": "F2-R8", "M": 28, "evidence_tier": "Retrospective structural transfer"}
             rows.append(row)
@@ -88,10 +110,10 @@ def evaluate_service(service: str, daily: dict[pd.Timestamp, np.ndarray], params
             i0 = m8.select_topk_stable(w[0], k)
             for cap in (1, 2, 3):
                 my = decision_certified.greedy(w, k, cap, initial=i0)
-                mf = solve_dag_mcf(w, i0, cap)["schedule"]
+                mf, _, solver_time = solve_integral_lp(w, i0, cap)
                 for label, sched in (("1h-Myopic", my), ("24h-Full-Horizon-MCF", mf)):
                     dm = m8.daily_metrics(sched, y, forecast=w)
-                    regimes.append({"service": service, "origin": b["origin"], "forecast": "F2-R8", "K": k, "c": cap, "B_sw": "infinity", "method": label, **dm, "swaps_per_day": dm["swaps_total"], "symmetric_difference_churn": dm["sym_diff_total"]})
+                    regimes.append({"service": service, "origin": b["origin"], "forecast": "F2-R8", "K": k, "c": cap, "B_sw": "infinity", "method": label, **dm, "swaps_per_day": dm["swaps_total"], "symmetric_difference_churn": dm["sym_diff_total"], "T_comp_s": solver_time if label == "24h-Full-Horizon-MCF" else np.nan, "g_opt": 0.0, "solver": "HiGHS LP; TU integral check <= 1e-7"})
     return rows, regimes
 
 
@@ -112,7 +134,7 @@ def main() -> None:
     # checks the schedule invariance algebraically on a fixed observed day.
     scale_rows = []
     if all_rows:
-        scale_rows.append({"scope": "DAG-MCF zero-fee homogeneous objective", "factors": "0.05|0.2|1|5", "schedule_invariant": "by positive scalar invariance; unit-level schedule check follows from saved F2 daily rows", "fixed_fee_policy_tested": False})
+        scale_rows.append({"scope": "DAG-MCF zero-fee homogeneous objective", "factors": "0.05|0.2|1|5", "schedule_invariant": "analytic positive scalar invariance; sampled numeric LP schedule check not run", "fixed_fee_policy_tested": False})
     pd.DataFrame(scale_rows).to_csv(OUT / "g4_scale_stress.csv", index=False)
     pd.DataFrame(columns=["service", "forecast", "slice_axis", "slice_value", "metric", "value", "status"]).to_csv(OUT / "g4_slices_1d.csv", index=False)
     meta = {"protocol_sha256": sha256(PROTOCOL), "freeze_sha256": sha256(FREEZE), "NYC_Q3_days_expected_per_service": 92, "outputs": ["g4_q3_2025_results.csv", "g4_c2_regimes_recomputed.csv", "g4_scale_stress.csv", "g4_slices_1d.csv"], "limits": ["F2-R8 only in executed daily policy/regime grid; F1/F4 and their Estimand-1-vs-2 B_sw decomposition are not executed by this runner", "London H3 ETL/stress test is not included", "1D lambda/beta/M slices are not executed"]}
