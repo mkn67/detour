@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
+import duckdb
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
@@ -61,23 +62,40 @@ def sha256(path: Path) -> str:
 
 
 def load_daily(service: str) -> dict[pd.Timestamp, np.ndarray]:
-    dct: dict[pd.Timestamp, np.ndarray] = {}
+    """Read/cache a compact daily panel; DuckDB aggregates raw TLC in columnar form."""
     prefix = "yellow" if service == "Yellow" else "fhvhv"
     tcol = "tpep_pickup_datetime" if service == "Yellow" else "pickup_datetime"
-    for month in range(1, 10):
-        path = RAW / f"{prefix}_tripdata_2025-{month:02d}.parquet"
-        if not path.is_file():
-            raise FileNotFoundError(path)
-        frame = pq.read_table(path, columns=[tcol, "PULocationID"]).to_pandas()
-        ts = pd.to_datetime(frame[tcol], errors="coerce")
-        zone = pd.to_numeric(frame["PULocationID"], errors="coerce")
-        mask = ts.notna() & zone.notna() & zone.between(1, 263)
-        frame = pd.DataFrame({"day": ts[mask].dt.normalize(), "hour": ts[mask].dt.hour, "zone": zone[mask].astype(int)})
-        grouped = frame.groupby(["day", "hour", "zone"], sort=False).size()
-        for (day, hour, z), count in grouped.items():
-            day = pd.Timestamp(day).normalize()
-            dct.setdefault(day, np.zeros((24, 263), dtype=np.float64))[int(hour), int(z) - 1] += int(count)
-    return {d: a for d, a in dct.items() if len(np.unique(np.where(a.sum(axis=1) > 0)[0])) == 24}
+    cache = OUT / f"{service.lower()}_2025_hourly_zone_counts.parquet"
+    if not cache.is_file():
+        paths = [str(RAW / f"{prefix}_tripdata_2025-{m:02d}.parquet") for m in range(1, 10)]
+        missing = [p for p in paths if not Path(p).is_file()]
+        if missing:
+            raise FileNotFoundError(missing[0])
+        con = duckdb.connect()
+        con.execute("SET threads=4")
+        con.execute(
+            f"COPY (SELECT date_trunc('hour', {tcol}) AS local_timestamp, "
+            "CAST(PULocationID AS INTEGER) AS zone_id, count(*)::BIGINT AS snapshot_count "
+            "FROM read_parquet(?) "
+            f"WHERE {tcol} >= TIMESTAMP '2025-01-01' AND {tcol} < TIMESTAMP '2025-10-01' "
+            "AND PULocationID BETWEEN 1 AND 263 "
+            f"GROUP BY 1,2) TO '{cache}' (FORMAT PARQUET, COMPRESSION ZSTD)",
+            [paths],
+        )
+        con.close()
+    agg = pq.read_table(cache).to_pandas()
+    agg["local_timestamp"] = pd.to_datetime(agg["local_timestamp"])
+    dct: dict[pd.Timestamp, np.ndarray] = {}
+    for row in agg.itertuples(index=False):
+        ts = pd.Timestamp(row.local_timestamp)
+        day = ts.normalize()
+        dct.setdefault(day, np.zeros((24, 263), dtype=np.float64))[ts.hour, int(row.zone_id)-1] = int(row.snapshot_count)
+    # Explicitly retain a calendar day only when all 24 wall-clock hours are represented
+    # by source timestamps, including zero-count hours at any NYC pickup zone.
+    hours = {d: set() for d in dct}
+    for ts in pd.to_datetime(agg["local_timestamp"]):
+        hours[ts.normalize()].add(ts.hour)
+    return {d: a for d, a in dct.items() if len(hours[d]) == 24}
 
 
 def evaluate_service(service: str, daily: dict[pd.Timestamp, np.ndarray], params: dict) -> tuple[list[dict], list[dict]]:
