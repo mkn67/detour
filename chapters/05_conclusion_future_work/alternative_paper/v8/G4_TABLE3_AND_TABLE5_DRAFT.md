@@ -70,6 +70,16 @@ Finite-budget LP relaxation yielded fractional solutions on 89/1,104 daily polic
 
 ## London Santander Cycles status
 
-The prior `NON_NYC_GATE = PASS` is only a data-availability check. The new Q3 London holdout has not been read or evaluated at this draft revision. No London model result is claimed here.
+The separate tag `v8-holdout-london-2025-frozen` at `1cc5ee6` was created before downloading/reading the London Q3 holdout. The 12 source files (417–428, Apr–Sep) were downloaded from the TfL usage-stats bucket. The CSVs contain 5,049,438 rows and the same number of unique `Number` keys, so the required global dedup pass removed 0 rows; this explicitly checked the 419/420 and 421/422 boundary pairs. Source timestamps were treated as Europe/London local wall time. The input begins 1 April and ends 30 September, so the March and October DST change dates are outside the ETL; all 92 Q3 dates were expanded to 24 wall-clock hours. No H3 coordinates were needed: `Start station number` provides the spatial units.
+
+The station universe is frozen from stations with positive pickup activity before 1 July (810 IDs), avoiding use of the future station roster. A preliminary ETL pass accidentally treated zero-filled Q3 station rows as evidence that those stations were historically known; that pass was discarded and the holdout run repeated using only positive pre-Q3 activity. Q3 trips at the two IDs first observed during Q3 account for 0.1092% of full Q3 trips and are excluded from modeled coverage; all policy metrics use the same historical station universe. With zero-filled 24×810 daily panels, the station-level Q3 stress test gives:
+
+| Policy | pooled coverage % | mean `D_d` | swaps/day | symmetric-difference churn/day | WAPE % |
+|---|---:|---:|---:|---:|---:|
+| Greedy Cap-2 | 6.0086 | 0.7604 | 45.9239 | 91.8478 | 71.8914 |
+| 24h Full-Horizon | 6.5264 | 1.2845 | 45.9674 | 91.9348 | 71.8914 |
+| MCF-PureDiagL1 (`lambda_diag=0.3`, zero-shot HVFHV) | 6.5326 | 1.1607 | 44.1413 | 88.2826 | 71.8914 |
+
+The full-horizon objective raises coverage and `D_d` versus Greedy, while the zero-shot diagonal switching-cost policy raises pooled coverage and reduces churn slightly. This is a station-aggregation stress test, not an H3 res-7/res-8 analysis. Files are `data/benchmarks/alternative_pickup_hotspots/v8/g4_london_stress/london_2025_results.csv`, `london_2025_summary.json`, and `etl_audit.json`; attribution is `Powered by TfL Open Data`.
 
 The scale check remains a sampled numerical audit. No C3 result from NYC is promoted to a main-paper claim.
