@@ -109,18 +109,18 @@ def evaluate_service(service: str, daily: dict[pd.Timestamp, np.ndarray], params
         init = m8.select_topk_stable(w[0], 10)
         candidates: dict[str, tuple[np.ndarray, float, float, int]] = {}
         t0 = time.perf_counter(); g = decision_certified.greedy(w, 10, 2, initial=init); candidates["Greedy-Cap2"] = (g, time.perf_counter()-t0, 0.0, 1)
-        t0 = time.perf_counter(); s, _, lt = solve_integral_lp(w, init, 2); candidates["24h-Full-Horizon"] = (s, lt, 0.0, 1)
+        t0 = time.perf_counter(); s, _, lt = solve_integral_lp(w, init, 2); candidates["24h-Full-Horizon"] = (s, lt, np.nan, 1)
         gamma = float(params["MCF-ConstCost"]["param_value"])
         s, _, lt = solve_integral_lp(w, init, 2, gp=np.full((23, 263), gamma))
-        candidates["MCF-ConstCost"] = (s, lt, 0.0, 1)
+        candidates["MCF-ConstCost"] = (s, lt, np.nan, 1)
         lam = float(params["MCF-PureDiagL1"]["param_value"])
         sigma = m8.compute_sigma_l1(res)
         coeff = lam * sigma[1:, :]
         reward = w.copy(); reward[1:, :] += coeff; reward[:-1, :] -= coeff
         s, _, lt = solve_integral_lp(reward, init, 2, gp=2.0*coeff)
-        candidates["MCF-PureDiagL1"] = (s, lt, 0.0, 1)
+        candidates["MCF-PureDiagL1"] = (s, lt, np.nan, 1)
         for policy, (sched, runtime, gap, certified) in candidates.items():
-            row = {"service": service, "origin": b["origin"], "policy": policy, **m8.daily_metrics(sched, y, forecast=w), "T_comp_s": runtime, "g_opt": gap, "certified": certified, "B_sw": int(m8.transition_counts(sched)["b_sw_total"]), "symmetric_difference_churn": int(m8.transition_counts(sched)["sym_diff_total"]), "forecast": "F2-R8", "M": 28, "evidence_tier": "Retrospective structural transfer"}
+            row = {"service": service, "origin": b["origin"], "policy": policy, **m8.daily_metrics(sched, y, forecast=w), "T_comp_s": runtime, "g_opt": gap, "certified": certified, "solver": "HiGHS LP; TU integral checked <=1e-7", "B_sw": int(m8.transition_counts(sched)["b_sw_total"]), "symmetric_difference_churn": int(m8.transition_counts(sched)["sym_diff_total"]), "forecast": "F2-R8", "M": 28, "evidence_tier": "Retrospective structural transfer"}
             rows.append(row)
         # Ceteris-paribus full-horizon vs 1h-myopic regime grid. Same forecast,
         # initial state, K and cap; no daily B_sw (the primary C2 regime).
@@ -131,7 +131,7 @@ def evaluate_service(service: str, daily: dict[pd.Timestamp, np.ndarray], params
                 mf, _, solver_time = solve_integral_lp(w, i0, cap)
                 for label, sched in (("1h-Myopic", my), ("24h-Full-Horizon-MCF", mf)):
                     dm = m8.daily_metrics(sched, y, forecast=w)
-                    regimes.append({"service": service, "origin": b["origin"], "forecast": "F2-R8", "K": k, "c": cap, "B_sw": "infinity", "method": label, **dm, "swaps_per_day": dm["swaps_total"], "symmetric_difference_churn": dm["sym_diff_total"], "T_comp_s": solver_time if label == "24h-Full-Horizon-MCF" else np.nan, "g_opt": 0.0, "solver": "HiGHS LP; TU integral check <= 1e-7"})
+                    regimes.append({"service": service, "origin": b["origin"], "forecast": "F2-R8", "K": k, "c": cap, "B_sw": "infinity", "method": label, **dm, "swaps_per_day": dm["swaps_total"], "symmetric_difference_churn": dm["sym_diff_total"], "T_comp_s": solver_time if label == "24h-Full-Horizon-MCF" else np.nan, "g_opt": np.nan, "solver": "HiGHS LP; TU integral check <= 1e-7"})
     return rows, regimes
 
 
