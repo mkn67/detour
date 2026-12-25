@@ -47,7 +47,7 @@ from core.data_loader import (  # noqa: E402
     load_nyc_2025_daily,
     select_topk_deterministic,
 )
-from run_v9_exp1_frontier_and_scaling import make_chained_b5  # noqa: E402
+from run_exp1_frontier import make_chained_b5  # noqa: E402
 from core.stats import DEFAULT_N_BOOT, paired_ratio_diff_mbb, pooled_ratio_mbb  # noqa: E402
 
 EXP1_DIR = ROOT / "data/benchmarks/alternative_pickup_hotspots/exp1_frontier_scaling"

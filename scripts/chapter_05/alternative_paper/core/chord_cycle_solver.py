@@ -175,15 +175,21 @@ class CompactTopKModel:
         self.beq[:T] = float(self.K)
 
         # Inequality constraints (no B_sw):
-        #   Rows 0..m*Z-1: a_{t,z} + r_{t,z} <= 1
+        #   Rows 0..m*Z-1: a_{t,z} - x_{t,z} <= 0  (exact hold-arc nonnegativity h_{t,z} = x_{t,z} - a_{t,z} >= 0)
         #   Rows m*Z..m*Z+m-1: sum_z a_{t,z} <= cap
         cap_rows = m * Z + np.repeat(np.arange(m, dtype=np.int32), Z)
         ub_rows = np.concatenate([idx_tr, idx_tr, cap_rows])
-        ub_cols = np.concatenate([a_col, r_col, a_col])
-        ub_data = np.ones(3 * m * Z, dtype=np.float64)
+        ub_cols = np.concatenate([a_col, x_cur, a_col])
+        ub_data = np.concatenate(
+            [
+                np.ones(m * Z, dtype=np.float64),
+                -np.ones(m * Z, dtype=np.float64),
+                np.ones(m * Z, dtype=np.float64),
+            ]
+        )
         self.Aub_no_B: csr_matrix = coo_matrix((ub_data, (ub_rows, ub_cols)), shape=(m * Z + m, self.n_vars)).tocsr()
         self.bub_no_B = np.empty(m * Z + m, dtype=np.float64)
-        self.bub_no_B[: m * Z] = 1.0
+        self.bub_no_B[: m * Z] = 0.0
         self.bub_no_B[m * Z :] = float(self.cap)
 
         self.lb = np.zeros(self.n_vars, dtype=np.float64)
@@ -301,12 +307,16 @@ class CompactTopKModel:
             LinearConstraint(Aub, -np.inf, bub),
         ]
         t0 = time.perf_counter()
+        opts: dict[str, Any] = {"time_limit": float(time_limit), "mip_rel_gap": 0.0}
+        if int(b_sw) == 1:
+            # Avoid HiGHS 1.16.1 GUB+VUB clique presolve stall on a_{t,z} <= x_{t,z} at B=1.
+            opts["presolve"] = False
         res = milp(
             self.c0,
             integrality=self.integrality,
             bounds=self.bounds_obj,
             constraints=constraints,
-            options={"time_limit": float(time_limit), "mip_rel_gap": 0.0},
+            options=opts,
         )
         elapsed = time.perf_counter() - t0
         if res.x is None or res.fun is None:
@@ -474,6 +484,8 @@ class HighsPersistentMILP:
         m = self.model
         t0 = time.perf_counter()
         self.h.clearSolver()
+        # Avoid HiGHS 1.16.1 GUB+VUB clique presolve stall on a_{t,z} <= x_{t,z} at B=1.
+        self.h.setOptionValue("presolve", "off" if int(b_sw) == 1 else "on")
         self.h.changeRowBounds(self.budget_row_idx, -highspy.kHighsInf, float(b_sw))
         if warm_start_schedule is not None:
             sol = highspy.HighsSolution()

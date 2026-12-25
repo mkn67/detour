@@ -85,6 +85,39 @@ class TestCompactLPAndDAGMCF(unittest.TestCase):
             _, self_sw = flow_to_schedule(f_lp, T, Z)
             self.assertEqual(self_sw, 0)
 
+    def test_zero_cost_vertex_integrality_with_flow_exact_constraint(self) -> None:
+        # Degenerate zero-charge tie example where a + r <= 1 admits fractional vertex x_1=(0, 1/2, 1/2).
+        reward = np.array(
+            [
+                [0.0, 0.0, 0.0],
+                [0.0, 1.0, 1.0],
+                [0.0, 1.0, 0.0],
+            ],
+            dtype=np.float64,
+        )
+        init = np.array([True, False, False], dtype=bool)
+        model = CompactTopKModel(reward, init, cap=1)
+        lp = model.solve_tu_lp(gamma=0.0)
+        hlp = model.make_persistent_lp().solve(gamma=0.0)
+        self.assertLessEqual(lp["max_frac"], 1e-7)
+        self.assertLessEqual(hlp["max_frac"], 1e-7)
+        self.assertAlmostEqual(lp["value"], 2.0, places=9)
+        self.assertAlmostEqual(hlp["value"], 2.0, places=9)
+
+        # Also check 30 random 0/1 zero-charge instances.
+        rng = np.random.default_rng(20261225)
+        for _ in range(30):
+            T, Z, K, cap = 6, 6, 2, 1
+            w = rng.integers(0, 2, size=(T, Z)).astype(np.float64)
+            init_r = np.zeros(Z, dtype=bool)
+            init_r[:K] = True
+            m = CompactTopKModel(w, init_r, cap)
+            r1 = m.solve_tu_lp(gamma=0.0)
+            r2 = m.make_persistent_lp().solve(gamma=0.0)
+            self.assertLessEqual(r1["max_frac"], 1e-7)
+            self.assertLessEqual(r2["max_frac"], 1e-7)
+            self.assertAlmostEqual(r1["value"], r2["value"], delta=1e-8)
+
     def test_persistent_highspy_frontier_and_milp_match_scipy(self) -> None:
         rng = np.random.default_rng(777)
         for _ in range(5):
@@ -290,6 +323,50 @@ class TestDataLoaderV9(unittest.TestCase):
         self.assertEqual(bl[0]["w"].shape, (24, 810))
         self.assertTrue(np.isfinite(bl[0]["w"]).all())
         print(f"  [TestDataLoaderV9] NYC 2025 (263 zones, lags 1/7/14) & London 2025 ({len(stations)} stations, excl={100*excl:.4f}%) PASS.")
+
+
+class TestMPCAndMLCausality(unittest.TestCase):
+    def test_mpc_endpoints_match_myopic_and_joint(self) -> None:
+        from experiments.run_exp3_matrix import joint_schedule, myopic_schedule
+        from experiments.run_exp3_upgrades import mpc_schedule
+
+        rng = np.random.default_rng(20261226)
+        for _ in range(10):
+            T, Z, K, cap = 8, 10, 3, 2
+            w = rng.uniform(0.0, 50.0, size=(T, Z))
+            sig = rng.uniform(0.0, 5.0, size=(T, Z))
+            init = select_topk_deterministic(w[0], K)
+            fee = float(rng.uniform(0.0, 10.0))
+            lam = float(rng.uniform(0.0, 0.5))
+
+            s_myo = myopic_schedule(w, sig, init, cap, fee_const=fee, lam_sigma=lam)
+            s_m1 = mpc_schedule(w, sig, init, cap, horizon_H=1, fee_hub=fee, lam_diag=lam)
+            m_eval = CompactTopKModel(w, init, cap, gamma_plus=lam * sig[1:], gamma_minus=lam * sig[1:], gamma_hub=np.full(T - 1, fee))
+            self.assertAlmostEqual(m_eval.eval_value(s_myo), m_eval.eval_value(s_m1), delta=1e-8)
+
+            s_jnt = joint_schedule(w, sig, init, cap, fee_hub=fee, lam_diag=lam)
+            s_mfull = mpc_schedule(w, sig, init, cap, horizon_H=T - 1, fee_hub=fee, lam_diag=lam)
+            self.assertAlmostEqual(m_eval.eval_value(s_jnt), m_eval.eval_value(s_mfull), delta=1e-8)
+
+    def test_ml_forecaster_strict_zero_future_leakage(self) -> None:
+        from core.ml_forecaster import build_ml_bundles, generate_oos_predictions
+
+        rng = np.random.default_rng(999)
+        dates = pd.date_range("2025-01-01", periods=100, freq="D")
+        daily_a = {d: rng.uniform(1.0, 20.0, size=(24, 6)) for d in dates}
+        daily_b = {d: v.copy() for d, v in daily_a.items()}
+        target_day = pd.Timestamp("2025-04-08")
+        # Heavily corrupt every day strictly AFTER target_day - lag (for lag=14: > 2025-03-25).
+        for lag in (1, 14):
+            cutoff = target_day - pd.Timedelta(days=lag)
+            daily_c = {d: (v.copy() if d <= cutoff else v + 10000.0) for d, v in daily_b.items()}
+            for mn in ("ml_hgbt", "ml_ridge"):
+                pa = generate_oos_predictions(daily_a, lag_days=lag, model_name=mn, oos_start="2025-03-01", block_days=7, seed=123)
+                pc = generate_oos_predictions(daily_c, lag_days=lag, model_name=mn, oos_start="2025-03-01", block_days=7, seed=123)
+                ba = build_ml_bundles(daily_a, pa, [target_day], lag_days=lag, m_window=14)[0]
+                bc = build_ml_bundles(daily_c, pc, [target_day], lag_days=lag, m_window=14)[0]
+                self.assertEqual(float(np.max(np.abs(ba["w"] - bc["w"]))), 0.0)
+                self.assertEqual(float(np.max(np.abs(ba["sigma"] - bc["sigma"]))), 0.0)
 
 
 if __name__ == "__main__":
