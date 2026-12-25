@@ -29,9 +29,7 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 REPO_ROOT = Path(__file__).resolve().parents[2]
 for p in (
     REPO_ROOT,
-    REPO_ROOT / "scripts/chapter_05/alternative_paper/v5",
-    REPO_ROOT / "scripts/chapter_05/alternative_paper/v4",
-    REPO_ROOT / "scripts/chapter_05/alternative_paper/v3",
+    REPO_ROOT / "scripts/market_layer/_legacy_alt_helpers",
 ):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))

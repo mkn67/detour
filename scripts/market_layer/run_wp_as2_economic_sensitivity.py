@@ -41,12 +41,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-V5_SCRIPTS = REPO_ROOT / "scripts/chapter_05/alternative_paper/v5"
-V4_SCRIPTS = REPO_ROOT / "scripts/chapter_05/alternative_paper/v4"
-V3_SCRIPTS = REPO_ROOT / "scripts/chapter_05/alternative_paper/v3"
-for p in (V5_SCRIPTS, V4_SCRIPTS, V3_SCRIPTS):
-    if str(p) not in sys.path:
-        sys.path.insert(0, str(p))
+LEGACY_HELPERS = REPO_ROOT / "scripts/market_layer/_legacy_alt_helpers"
+if str(LEGACY_HELPERS) not in sys.path:
+    sys.path.insert(0, str(LEGACY_HELPERS))
 
 from r8_forecast_grid import f2_r8_forecast  # noqa: E402
 from run_wp_a3_swap_risk import (  # noqa: E402

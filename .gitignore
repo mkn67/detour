@@ -93,4 +93,27 @@ standalone_admin_password.txt
 ehthumbs.db
 Thumbs.db
 desktop.ini
+
+# =================( BẢN THẢO PUBLIC, DELIVERABLES NẶNG & ARCHIVES )=================
 submissions/
+publication_*/
+chapters/05_conclusion_future_work/alternative_paper/manuscript/
+docs/deliverables/
+*.docx
+*.pptx
+*.7z
+*.rar
+*.tar
+
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.out
+*.synctex.gz
+*.toc
+
+# Local agent worktrees
+.kilo/

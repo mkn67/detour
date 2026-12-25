@@ -12,9 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PY = sys.executable
 
-ALLOWED_HISTORICAL_LINK_FILES = {
-    "chapters/05_conclusion_future_work/alternative_paper/v3/SCENARIO_GATE_DECISION.md",
-}
+ALLOWED_HISTORICAL_LINK_FILES: set[str] = set()
 
 
 def run_step(name: str, cmd: list[str], *, env_extra: dict[str, str] | None = None) -> tuple[bool, str]:
@@ -64,13 +62,10 @@ def check_markdown_links() -> bool:
 
 
 def check_docx_deliverables() -> bool:
-    targets = (
+    docx_targets = (
         ROOT / "docs/deliverables/BigData_thesis_final.docx",
-        ROOT / "docs/deliverables/ALT_PAPER_FULL_REPORT_V2_V5.docx",
-        ROOT
-        / "chapters/05_conclusion_future_work/alternative_paper/publication_mdm2027/ALT_PAPER_MANUSCRIPT_MDM2027_V5.docx",
     )
-    for path in targets:
+    for path in docx_targets:
         if not path.is_file():
             print(f"[FAIL] Missing deliverable DOCX: {path.relative_to(ROOT)}")
             return False
@@ -79,7 +74,11 @@ def check_docx_deliverables() -> bool:
             if corrupt is not None:
                 print(f"[FAIL] Corrupt DOCX {path.relative_to(ROOT)} at {corrupt}")
                 return False
-    print(f"[PASS] DOCX ZIP integrity: {len(targets)}/{len(targets)} OK", flush=True)
+    fcds_pdf = ROOT / "chapters/05_conclusion_future_work/alternative_paper/manuscript/main_fcds.pdf"
+    if not fcds_pdf.is_file():
+        print(f"[FAIL] Missing FCDS PDF: {fcds_pdf.relative_to(ROOT)}")
+        return False
+    print(f"[PASS] Deliverables: main thesis DOCX OK & FCDS manuscript PDF OK", flush=True)
     return True
 
 
@@ -89,17 +88,13 @@ def run_artifact_mode() -> int:
     checks: list[tuple[str, list[str], dict[str, str] | None]] = [
         ("Syntax compileall (stable_topk, scripts)", [PY, "-m", "compileall", "-q", "stable_topk", "scripts"], None),
         ("Market SDK Unit Tests (stable_topk)", [PY, "-m", "unittest", "discover", "-s", "stable_topk/tests", "-p", "test_*.py", "-v"], None),
-        ("Methodology & Identity Tests (v4)", [PY, "-m", "unittest", "discover", "-s", "scripts/chapter_05/alternative_paper/v4", "-p", "test_*.py", "-v"], env_th),
-        ("Swap-Risk, Rolling & Zero-Shot Tests (v5)", [PY, "-m", "unittest", "discover", "-s", "scripts/chapter_05/alternative_paper/v5", "-p", "test_*.py", "-v"], env_th),
-        ("Frontier Invariance Tests (v6)", [PY, "-m", "unittest", "discover", "-s", "scripts/chapter_05/alternative_paper/v6", "-p", "test_*.py", "-v"], env_th),
-        ("W1-DRO & Multiplicative-Shock Tests (v7)", [PY, "-m", "unittest", "discover", "-s", "scripts/chapter_05/alternative_paper/v7", "-p", "test_*.py", "-v"], env_th),
-        ("Decision Determinism & Constraint Check", [PY, "scripts/chapter_05/alternative_paper/audits/check_decision.py"], None),
+        ("Alt Paper Solver & Data Tests", [PY, "-m", "unittest", "discover", "-s", "scripts/chapter_05/alternative_paper/verification", "-p", "test_*.py", "-v"], env_th),
+        ("Alt Paper Theory Audit (B1: exact matching)", [PY, "scripts/chapter_05/alternative_paper/verification/verify_b1_exact_matching.py"], env_th),
+        ("Alt Paper Theory Audit (B2: subdeterminants)", [PY, "scripts/chapter_05/alternative_paper/verification/verify_b2_subdeterminants.py"], env_th),
+        ("Alt Paper Theory Audit (B3: tightness)", [PY, "scripts/chapter_05/alternative_paper/verification/verify_b3_tightness.py"], env_th),
+        ("Alt Paper Manuscript Verification", [PY, "scripts/chapter_05/alternative_paper/verification/verify_manuscript.py"], env_th),
         ("CLI Serving SLA Quick Benchmark", [PY, "-m", "stable_topk.cli", "benchmark-sla", "--trials", "2"], None),
     ]
-    if (ROOT / "data/benchmarks/alternative_pickup_hotspots/v5/wp_a5_prop1_verification/wp_a5_prop1_summary.json").is_file():
-        checks.append(
-            ("Proposition 1 Numerical Bound (368 instances)", [PY, "scripts/chapter_05/alternative_paper/v5/verify_proposition1_bound.py", "--verify-only"], None)
-        )
     all_ok = True
     for name, cmd, env_extra in checks:
         ok, _ = run_step(name, cmd, env_extra=env_extra)
@@ -148,33 +143,28 @@ def main(argv: list[str] | None = None) -> int:
             None,
         ),
         (
-            "Alt Paper V2 Unit Tests",
-            [PY, "-m", "unittest", "discover", "-s", "scripts/chapter_05/alternative_paper", "-p", "test_*.py", "-v"],
+            "Alt Paper Solver & Data Unit Tests",
+            [PY, "-m", "unittest", "discover", "-s", "scripts/chapter_05/alternative_paper/verification", "-p", "test_*.py", "-v"],
             {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"},
         ),
         (
-            "Alt Paper V3 Unit Tests",
-            [PY, "-m", "unittest", "discover", "-s", "scripts/chapter_05/alternative_paper/v3", "-p", "test_*.py", "-v"],
+            "Alt Paper Theory Audit (B1: exact matching)",
+            [PY, "scripts/chapter_05/alternative_paper/verification/verify_b1_exact_matching.py"],
             {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"},
         ),
         (
-            "Alt Paper V4 Unit Tests",
-            [PY, "-m", "unittest", "discover", "-s", "scripts/chapter_05/alternative_paper/v4", "-p", "test_*.py", "-v"],
+            "Alt Paper Theory Audit (B2: subdeterminants)",
+            [PY, "scripts/chapter_05/alternative_paper/verification/verify_b2_subdeterminants.py"],
             {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"},
         ),
         (
-            "Alt Paper V5 Unit Tests",
-            [PY, "-m", "unittest", "discover", "-s", "scripts/chapter_05/alternative_paper/v5", "-p", "test_*.py", "-v"],
+            "Alt Paper Theory Audit (B3: tightness)",
+            [PY, "scripts/chapter_05/alternative_paper/verification/verify_b3_tightness.py"],
             {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"},
         ),
         (
-            "Alt Paper V6 Unit Tests",
-            [PY, "-m", "unittest", "discover", "-s", "scripts/chapter_05/alternative_paper/v6", "-p", "test_*.py", "-v"],
-            {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"},
-        ),
-        (
-            "Alt Paper V7 Unit Tests",
-            [PY, "-m", "unittest", "discover", "-s", "scripts/chapter_05/alternative_paper/v7", "-p", "test_*.py", "-v"],
+            "Alt Paper Manuscript Verification",
+            [PY, "scripts/chapter_05/alternative_paper/verification/verify_manuscript.py"],
             {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"},
         ),
         ("Ch.2 DuckDB Filter Audit", [PY, "scripts/chapter_02/02c_audit_filter_duckdb.py"], None),
@@ -190,26 +180,6 @@ def main(argv: list[str] | None = None) -> int:
                 "--split",
                 "held_out",
             ],
-            None,
-        ),
-        ("Alt Paper check_decision", [PY, "scripts/chapter_05/alternative_paper/audits/check_decision.py"], None),
-        ("Alt Paper check_features", [PY, "scripts/chapter_05/alternative_paper/audits/check_features.py"], None),
-        ("Alt Paper check_forecasts", [PY, "scripts/chapter_05/alternative_paper/audits/check_forecasts.py"], None),
-        ("Alt Paper audit_pooled_scores", [PY, "scripts/chapter_05/alternative_paper/audits/audit_pooled_scores.py"], None),
-        ("Alt Paper audit_forecast_scores", [PY, "scripts/chapter_05/alternative_paper/audits/audit_forecast_scores.py"], None),
-        ("Alt Paper audit_sprint_evidence", [PY, "scripts/chapter_05/alternative_paper/audits/audit_sprint_evidence.py"], None),
-        ("Alt Paper audit_manuscript_tables", [PY, "scripts/chapter_05/alternative_paper/audits/audit_manuscript_tables.py"], None),
-        ("Alt Paper audit_oracle_replay (--verify-only)", [PY, "scripts/chapter_05/alternative_paper/audits/audit_oracle_replay.py", "--verify-only"], None),
-        ("Alt Paper verify_oracle_schedules", [PY, "scripts/chapter_05/alternative_paper/audits/verify_oracle_schedules.py"], None),
-        ("Alt Paper V3 review_saved_oracle", [PY, "scripts/chapter_05/alternative_paper/v3/review_saved_oracle.py"], None),
-        ("Alt Paper V3 audit_r8_development", [PY, "scripts/chapter_05/alternative_paper/v3/audit_r8_development.py"], None),
-        ("Alt Paper V3 audit_two_day_hindsight_oracle", [PY, "scripts/chapter_05/alternative_paper/v3/audit_two_day_hindsight_oracle.py"], None),
-        ("Alt Paper V3 audit_gap_diagnostic", [PY, "scripts/chapter_05/alternative_paper/v3/audit_gap_diagnostic.py"], None),
-        ("Alt Paper V3 audit_c3b_hourly_cap_regression", [PY, "scripts/chapter_05/alternative_paper/v3/audit_c3b_hourly_cap_regression.py", "--verify-only"], None),
-        ("Alt Paper V3 audit_scenario_quality", [PY, "scripts/chapter_05/alternative_paper/v3/audit_scenario_quality.py"], None),
-        (
-            "Alt Paper V5 Proposition 1 Numerical Bound (368 instances)",
-            [PY, "scripts/chapter_05/alternative_paper/v5/verify_proposition1_bound.py", "--verify-only"],
             None,
         ),
     ]

@@ -11,7 +11,7 @@ Bản phát hành ngày 25/11/2026 gồm Word và PDF trong [release](release/).
 | G4 · Word Chương 3 | PASS | Phương pháp, metrics, provenance, ND4 và Gold; ảnh H3.1/H3.2 cập nhật. [Nhật ký](04_chapter_3_changes.md). |
 | G5 · Word Chương 4 | PASS | B4.A và E4.01 làm trọng tâm, tài nguyên và giao thức theo từng phiên, giới hạn riêng. [Nhật ký](05_chapter_4_changes.md). |
 | G6 · Trình bày | PASS | Word khổ A4; số trang La Mã phần đầu, số Ả Rập từ Chương 1; 97 mục liên kết và có số trang kiểm bằng PDF. Hình được nhúng, H5.1 dùng ảnh tác giả, danh mục có tài liệu tham khảo. [Nguồn hình và bảng](02_table_figure_crosswalk.md). |
-| G7 · Tài liệu bàn giao | PASS | [Changelog](CHANGELOG.md), checklist và [bản thảo FCDS](../../chapters/05_conclusion_future_work/alternative_paper/publication_fcds/main_fcds.tex). |
+| G7 · Tài liệu bàn giao | PASS | [Changelog](CHANGELOG.md), checklist và [bản thảo FCDS](../../chapters/05_conclusion_future_work/alternative_paper/manuscript/main_fcds.tex). |
 | Ngày nộp và rà mẫu trường | UNVERIFIED | Chưa có ngày nộp đã xác nhận. Bìa dùng năm 2026. Bản PDF là mốc phân trang đã kiểm tra; mục lục hiện tại là các mục liên kết có số trang cố định theo lần xuất này. |
 | Kepler.gl · kiểm thử thao tác | UNVERIFIED | Xác nhận ảnh 3D, dữ liệu và cấu hình lọc/tooltip trong `data/gold/nd5/nd5_kepler_map.json`. Chưa thao tác bộ lọc hay tooltip trong trình duyệt trong đợt này. |
 | Nguồn ảnh cũ | UNVERIFIED | Một số ảnh sơ đồ trong Word cũ không có bộ tạo tương ứng. Giữ ảnh gốc và trỏ nguồn phương pháp ở crosswalk. |

@@ -2,7 +2,7 @@
 
 [Bản thảo Chương 5](manuscript/chapter5_conclusion.md) tổng hợp kết quả Chương 3–4 và mô tả công cụ tra cứu mật độ trả khách. Bản Word chính thức được tổng hợp trong [BigData_thesis_final.docx](../../docs/deliverables/BigData_thesis_final.docx). [Kết quả Chương 4](../04_results_tradeoffs/manuscript/chapter4_results.md) lưu bảng benchmark và phạm vi diễn giải.
 
-**Alternative Paper (V2–V6 / FCDS):** Bắt đầu tại [alternative_paper/README.md](alternative_paper/README.md) · Bản thảo FCDS hiện hành tại [publication_fcds/main_fcds.tex](alternative_paper/publication_fcds/main_fcds.tex) · Báo cáo đầy đủ V2–V6 tại [ALT_PAPER_FULL_REPORT_V2_V5.docx](../../docs/deliverables/ALT_PAPER_FULL_REPORT_V2_V5.docx). Bản thảo V2 còn được giữ làm tài liệu lịch sử trong `alternative_paper/v2/`. Demo MLlib dự báo theo vùng–giờ vẫn là hướng phát triển, chưa triển khai.
+**Alternative Paper (FCDS):** Bắt đầu tại [alternative_paper/README.md](alternative_paper/README.md) · Bản thảo FCDS hiện hành tại [manuscript/main_fcds.tex](alternative_paper/manuscript/main_fcds.tex) ([PDF](alternative_paper/manuscript/main_fcds.pdf)) · Báo cáo lịch sử V2–V6 tại [ALT_PAPER_FULL_REPORT_V2_V5.docx](../../docs/deliverables/ALT_PAPER_FULL_REPORT_V2_V5.docx). Các bản thảo cũ (v2–v8) đã được lưu trữ trong git tag `v9-fcds-pre-cleanup`. Demo MLlib dự báo theo vùng–giờ vẫn là hướng phát triển, chưa triển khai.
 
 ## Alternative Paper: điểm bắt đầu
 

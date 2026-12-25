@@ -1,21 +1,29 @@
-# Alternative Paper — Stable Top-$K$ Urban Pickup Hotspot Selection (`V2 → V7`)
+# Exact Subdeterminants, Complexity, and Certified Frontiers for Budgeted Top-$K$ Selection
 
-> **Tách biệt phạm vi với DETOUR:** Đây là nhánh nghiên cứu hạ nguồn độc lập về bài toán chọn danh sách Top-$K$ Taxi Zone ổn định theo giờ trên nền dữ liệu sạch (NYC HVFHV & NYC Yellow Taxi), tách khỏi trục đóng góp chính về xử lý lệch tải phân tán Spark của đồ án DETOUR. Toàn bộ kết quả V2–V5 được tổng hợp tại [ALT_PAPER_FULL_REPORT_V2_V5.docx](../../../docs/deliverables/ALT_PAPER_FULL_REPORT_V2_V5.docx).
+Companion publication bundle for *Foundations of Computing and Decision Sciences* (FCDS).
 
-## Cấu trúc thư mục (sau chuẩn hóa)
+## Layout
 
-| Thư mục / Tài liệu | Vai trò | Điểm bắt đầu |
-| --- | --- | --- |
-| `publication_fcds/` | **Bản thảo FCDS hiện hành** (thay thế `publication_mdm2027/` đã lưu trữ trong git): nguồn LaTeX (`fcds.sty`), PDF, hình đơn sắc vector và danh mục tham khảo | [main_fcds.tex](publication_fcds/main_fcds.tex) · [main_fcds.pdf](publication_fcds/main_fcds.pdf) · [refs_fcds.bib](publication_fcds/refs_fcds.bib) |
-| `v5/` | **Giao thức khóa trước V5 & chứng minh lý thuyết**: Proposition 1, Estimand 2 (`WP-A2`), Shrinkage `Swap-Risk MILP` (`WP-A3`), Confirmatory Dataset #2 Yellow Taxi (`WP-A4`) | [PROPOSITION_GREEDY_MILP_BOUND.md](v5/PROPOSITION_GREEDY_MILP_BOUND.md) · [PROTOCOL_WP_A2_A3_FROZEN.md](v5/PROTOCOL_WP_A2_A3_FROZEN.md) · [PROTOCOL_DATASET2_YELLOW_CONFIRMATORY_FROZEN.md](v5/PROTOCOL_DATASET2_YELLOW_CONFIRMATORY_FROZEN.md) |
-| `v6/` | **Post-hoc V6 Pareto/mechanism audit**: 6-family frontier, high-$\hat{\sigma}$ targeting, peak/off-peak scale break, and decision-gate memo | [PROTOCOL_V6_FRONTIER_FROZEN.md](v6/PROTOCOL_V6_FRONTIER_FROZEN.md) · [V6_DECISION_GATE_MEMO.md](v6/V6_DECISION_GATE_MEMO.md) |
-| `v7/` | **Post-hoc V7 exact $W_1$-DRO dual & multiplicative-shock ablation**: Theorem 1, M1/M2 residual ablation, and Branch 2 decision gate | [PROTOCOL_V7_WDRO_MULT.md](v7/PROTOCOL_V7_WDRO_MULT.md) · [V7_DECISION_GATE_MEMO.md](v7/V7_DECISION_GATE_MEMO.md) |
-| `v4/` | **Giao thức V4 (post-hoc trên HVFHV)**: chẩn đoán 13 khối tuần D2 và lưới độ nhạy `3A K×Cap` / `3B Fixed-Budget` | [D2_DIAGNOSTICS_PROTOCOL_20261207_01.md](v4/D2_DIAGNOSTICS_PROTOCOL_20261207_01.md) · [ROBUSTNESS_PROTOCOL_20261207_01.md](v4/ROBUSTNESS_PROTOCOL_20261207_01.md) · [V4_FULL_GRID_RESULTS_20261207_01.md](v4/V4_FULL_GRID_RESULTS_20261207_01.md) |
-| `v3/` | **Giao thức & biên bản V3 (khóa đường dẫn SHA-256)**: Stage C R8, C3b 61-day ablation và Stage D2 92-day (`D-EXEC-001`) | [STAGE_D_PROTOCOL.md](v3/STAGE_D_PROTOCOL.md) · [STAGE_D2_RESULTS.md](v3/STAGE_D2_RESULTS.md) · [STAGE_D3_SYNTHESIS.md](v3/STAGE_D3_SYNTHESIS.md) |
-| `v2/` | **Hồ sơ lịch sử V2**: bản thảo May/June ban đầu, data contract, implementation status, ma trận claim–evidence, literature ledger và hướng dẫn tái lập V2 | [PAPER_DRAFT.md](v2/PAPER_DRAFT.md) · [DATA_CONTRACT.md](v2/DATA_CONTRACT.md) · [IMPLEMENTATION_STATUS.md](v2/IMPLEMENTATION_STATUS.md) · [CLAIM_EVIDENCE.md](v2/CLAIM_EVIDENCE.md) · [REPRODUCIBILITY.md](v2/REPRODUCIBILITY.md) |
-| `review/` | **Tài liệu phản biện độc lập & gói ZIP đóng gói lịch sử** (`v9`–`v11`, V3 Toan review) | [review/README.md](review/README.md) · [`review/releases/`](review/releases/) |
+- `manuscript/`
+  - `main_fcds.tex`, `refs.bib`, `fcds.sty`, `figures/` — single-source LaTeX submission
+  - `main_fcds.pdf` — compiled manuscript (27 pages, 0 Overfull `\hbox`)
+  - `main_fcds_overleaf.zip` — self-contained Overleaf upload archive
+- `notes/`
+  - `MATH_SPEC.md` — formal proofs & exact arithmetic notes for Theorems 1–3 and Proposition 1
+  - `PRIOR_ART_AUDIT.md` — verified prior-art comparison
+  - `EXP1_RESULTS_SUMMARY.md`, `EXP2_RESULTS_SUMMARY.md`, `EXP3_RESULTS_SUMMARY.md` — archived result summaries
 
-## Mã nguồn & Kiểm thử tương ứng
+Code lives under `../../../scripts/chapter_05/alternative_paper/` and cached/output artifacts live under `../../../data/benchmarks/alternative_pickup_hotspots/`.
 
-- **Chỉ mục mã nguồn:** [scripts/chapter_05/alternative_paper/README.md](../../../scripts/chapter_05/alternative_paper/README.md) (module khóa SHA-256 ở gốc, kiểm toán chủ động ở `audits/`, Stage D/C ở `v3/` + chẩn đoán ở `v3/diagnostics/`, V4 ở `v4/`, V5 & bộ tạo DOCX ở `v5/`, công cụ lịch sử V2 ở `legacy_v2/`)
-- **Kiểm tra nhanh toàn repo:** `.venv/bin/python scripts/verify_all.py`
+> Historical drafts (v2–v8 and review bundles) remain safely recoverable in git tag `v9-fcds-pre-cleanup`.
+
+## Quick Verification
+
+```bash
+.venv/bin/python -m unittest discover -s scripts/chapter_05/alternative_paper/verification -p "test_*.py" -v
+.venv/bin/python scripts/chapter_05/alternative_paper/verification/verify_b1_exact_matching.py
+.venv/bin/python scripts/chapter_05/alternative_paper/verification/verify_b2_subdeterminants.py
+.venv/bin/python scripts/chapter_05/alternative_paper/verification/verify_b3_tightness.py
+.venv/bin/python scripts/chapter_05/alternative_paper/figures/generate_figures.py
+.venv/bin/python scripts/chapter_05/alternative_paper/verification/verify_manuscript.py
+```
