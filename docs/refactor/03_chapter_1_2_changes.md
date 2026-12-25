@@ -1,6 +1,6 @@
 # Chỉnh Chương 1–2
 
-Nguồn biên tập là `BigData.docx` do tác giả cung cấp. Bản phát hành nằm trong [release](release/). Những phần tài liệu đã khớp được giữ nguyên và kiểm tra theo [audit](02_evidence_audit.md).
+Nguồn biên tập là `BigData.docx` do tác giả cung cấp. Bản phát hành trước đây nằm trong thư mục `release/` (đã dọn khỏi working tree). Những phần tài liệu đã khớp được giữ nguyên và kiểm tra theo [audit](02_evidence_audit.md).
 
 | Vị trí | Đã sửa trong Word hoặc đã đối chiếu |
 |---|---|

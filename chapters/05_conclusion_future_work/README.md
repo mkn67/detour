@@ -2,11 +2,11 @@
 
 [Bản thảo Chương 5](manuscript/chapter5_conclusion.md) tổng hợp kết quả Chương 3–4 và mô tả công cụ tra cứu mật độ trả khách. Bản Word chính thức được tổng hợp trong [BigData_thesis_final.docx](../../docs/deliverables/BigData_thesis_final.docx). [Kết quả Chương 4](../04_results_tradeoffs/manuscript/chapter4_results.md) lưu bảng benchmark và phạm vi diễn giải.
 
-**Alternative Paper (FCDS):** Bắt đầu tại [alternative_paper/README.md](alternative_paper/README.md) · Bản thảo FCDS hiện hành tại [manuscript/main_fcds.tex](alternative_paper/manuscript/main_fcds.tex) ([PDF](alternative_paper/manuscript/main_fcds.pdf)) · Báo cáo lịch sử V2–V6 tại [ALT_PAPER_FULL_REPORT_V2_V5.docx](../../docs/deliverables/ALT_PAPER_FULL_REPORT_V2_V5.docx). Các bản thảo cũ (v2–v8) đã được lưu trữ trong git tag `v9-fcds-pre-cleanup`. Demo MLlib dự báo theo vùng–giờ vẫn là hướng phát triển, chưa triển khai.
+**Alternative Paper (FCDS):** Bắt đầu tại [alternative_paper/README.md](alternative_paper/README.md) · Bản thảo FCDS hiện hành tại [manuscript/main_fcds.tex](alternative_paper/manuscript/main_fcds.tex) ([PDF](alternative_paper/manuscript/main_fcds.pdf)). Các bản thảo và báo cáo Word cũ (V2–V8) đã được dọn và lưu trữ trong git tag `v9-fcds-pre-cleanup`. Demo MLlib dự báo theo vùng–giờ vẫn là hướng phát triển, chưa triển khai.
 
 ## Alternative Paper: điểm bắt đầu
 
-[Notebook workflow](../../notebooks/chapter_05/01_alternative_paper_workflow.ipynb) hiển thị các kết quả V2 và diagnostic V3 đã lưu. [Hướng dẫn script](../../scripts/chapter_05/alternative_paper/README.md) mô tả ranh giới giữa các module khóa SHA-256 ở gốc, `audits/`, `v3/` (`v3/diagnostics/`), `v4/`, `v5/` và lưu trữ `legacy_v2/`.
+[Hướng dẫn script](../../scripts/chapter_05/alternative_paper/README.md) mô tả cấu trúc mã nguồn gọn sạch của bản FCDS hiện hành (`core/`, `experiments/`, `figures/`, `verification/`). Notebook workflow V2–V3 cũ đã được dọn (lưu tại git tag `v9-fcds-pre-cleanup`).
 
 ## Tạo lại bản đồ và bảng xếp hạng
 

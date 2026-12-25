@@ -2,8 +2,7 @@
 
 ## Bản thảo
 
-- [Chương 3 hoàn chỉnh, từ mục 3.1 đến 3.7](manuscript/chapter3_complete.md)
-- [Các bản nháp và ghi chú phương pháp trước đây](manuscript/drafts/README.md). Bản hoàn chỉnh ở trên là đầu mối biên tập hiện tại; các bản nháp không tự đồng bộ với nó.
+- [Chương 3 hoàn chỉnh, từ mục 3.1 đến 3.7](manuscript/chapter3_complete.md) (các bản nháp cũ trong `manuscript/drafts/` đã được dọn và lưu trong git history).
 
 ## Audit và bằng chứng nghiên cứu
 

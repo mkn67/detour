@@ -1,6 +1,6 @@
 # Nghiệm thu bản báo cáo DETOUR
 
-Bản phát hành ngày 25/11/2026 gồm Word và PDF trong [release](release/). Mỗi trạng thái áp dụng cho phạm vi ghi trong dòng.
+Bản phát hành ngày 25/11/2026 gồm Word và PDF (thư mục `release/` cũ đã dọn khỏi working tree). Mỗi trạng thái áp dụng cho phạm vi ghi trong dòng.
 
 | Gate | Trạng thái | Bằng chứng hoặc giới hạn |
 |---|---|---|

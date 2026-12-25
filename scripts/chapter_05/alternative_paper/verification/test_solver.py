@@ -243,6 +243,18 @@ class TestTheorem1AndCorollary1(unittest.TestCase):
         print(f"  [TestTheorem1AndCorollary1] Verified 50 instances ({n_fractional_seen} fractional B-values seen).")
 
 
+_CACHE_DIR = ROOT / "data" / "benchmarks" / "alternative_pickup_hotspots" / "cache"
+_HAS_LOCAL_CACHE = all(
+    (_CACHE_DIR / name).is_file()
+    for name in (
+        "hvfhv_2025_hourly_zone_counts.parquet",
+        "yellow_2025_hourly_zone_counts.parquet",
+        "london_hourly_station_counts.parquet",
+    )
+)
+
+
+@unittest.skipUnless(_HAS_LOCAL_CACHE, "Local cached parquet panels under data/ are not present in CI")
 class TestDataLoaderV9(unittest.TestCase):
     def test_nyc_2025_and_london_2025(self) -> None:
         for svc in ("HVFHV", "Yellow"):

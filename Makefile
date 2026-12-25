@@ -1,16 +1,13 @@
 PYTHON ?= .venv/bin/python
 
-.PHONY: help test verify verify-artifact regen-tables check-tables build-artifact build-artifact-anon wp-as4 wp-as2 wp-ae2 wp-ae1-ae3 wp-as1 market-all clean
+.PHONY: help test verify verify-artifact verify-alt wp-as4 wp-as2 wp-ae2 wp-ae1-ae3 wp-as1 market-all clean
 
 help:
 	@echo "DETOUR Market & Academic Verification Targets:"
-	@echo "  make test                - Run all unit tests (stable_topk, analytics, Ch.3 Zero-Scan, Alt Paper V2-V5)"
+	@echo "  make test                - Run all unit tests (stable_topk, analytics, market_layer, Ch.3, Alt Paper V9)"
 	@echo "  make verify              - Run full repository verification (scripts/verify_all.py)"
 	@echo "  make verify-artifact     - Run artifact-evaluation verification (scripts/verify_all.py --artifact)"
-	@echo "  make regen-tables        - Regenerate LaTeX tables in manuscript_src/main.tex from JSON/CSV outputs"
-	@echo "  make check-tables        - Fail if manuscript_src/main.tex tables drift from canonical JSON/CSV outputs"
-	@echo "  make build-artifact      - Build standalone Stable Top-K artifact bundle under dist/"
-	@echo "  make build-artifact-anon - Build anonymized artifact bundle + compact panels under dist/"
+	@echo "  make verify-alt          - Run Alt Paper V9 theory audits (B1-B3) and manuscript verification"
 	@echo "  make wp-as4       - Run stable_topk SLA latency & timeout-fallback benchmark"
 	@echo "  make wp-as2       - Run matched-churn Economic Sensitivity analysis (HVFHV + Yellow)"
 	@echo "  make wp-ae2       - Run DuckDB vs Spark cost-aware benchmark comparison"
@@ -23,12 +20,7 @@ test:
 	$(PYTHON) -m unittest discover -s analytics/tests -p 'test_*.py' -v
 	$(PYTHON) -m unittest discover -s scripts/market_layer -p 'test_*.py' -v
 	$(PYTHON) -m unittest discover -s scripts/chapter_03 -p 'test_*.py' -v
-	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 $(PYTHON) -m unittest discover -s scripts/chapter_05/alternative_paper -p 'test_*.py' -v
-	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 $(PYTHON) -m unittest discover -s scripts/chapter_05/alternative_paper/v3 -p 'test_*.py' -v
-	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 $(PYTHON) -m unittest discover -s scripts/chapter_05/alternative_paper/v4 -p 'test_*.py' -v
-	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 $(PYTHON) -m unittest discover -s scripts/chapter_05/alternative_paper/v5 -p 'test_*.py' -v
-	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 $(PYTHON) -m unittest discover -s scripts/chapter_05/alternative_paper/v6 -p 'test_*.py' -v
-	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 $(PYTHON) -m unittest discover -s scripts/chapter_05/alternative_paper/v7 -p 'test_*.py' -v
+	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 $(PYTHON) -m unittest discover -s scripts/chapter_05/alternative_paper/verification -p 'test_*.py' -v
 
 verify:
 	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 $(PYTHON) scripts/verify_all.py
@@ -36,18 +28,11 @@ verify:
 verify-artifact:
 	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 $(PYTHON) scripts/verify_all.py --artifact
 
-regen-tables:
-	$(PYTHON) scripts/chapter_05/alternative_paper/v5/regen_manuscript_tables.py
-
-check-tables:
-	$(PYTHON) scripts/chapter_05/alternative_paper/v5/regen_manuscript_tables.py --check
-
-build-artifact:
-	$(PYTHON) scripts/chapter_05/alternative_paper/v5/build_artifact_bundle.py --output dist/stable-topk-artifact
-
-build-artifact-anon:
-	$(PYTHON) scripts/chapter_05/alternative_paper/v5/download_data.py --dataset yellow --verify-only --export-panels dist/compact_panels
-	$(PYTHON) scripts/chapter_05/alternative_paper/v5/build_artifact_bundle.py --output dist/stable-topk-artifact-anon --anonymous --panels-dir dist/compact_panels
+verify-alt:
+	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 $(PYTHON) scripts/chapter_05/alternative_paper/verification/verify_b1_exact_matching.py
+	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 $(PYTHON) scripts/chapter_05/alternative_paper/verification/verify_b2_subdeterminants.py
+	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 $(PYTHON) scripts/chapter_05/alternative_paper/verification/verify_b3_tightness.py
+	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 $(PYTHON) scripts/chapter_05/alternative_paper/verification/verify_manuscript.py
 
 wp-as4:
 	PYTHONPATH=. $(PYTHON) -m stable_topk.benchmark_sla --output data/market_layer/wp_as4_serving_sla

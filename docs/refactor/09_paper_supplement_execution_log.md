@@ -91,7 +91,7 @@ Phân tích có thể tái tạo bằng [`analyze_phase_c_supplement_confirmatio
 - Audit confirmation, stage và giới hạn: [`10_confirmation_evidence_audit.md`](10_confirmation_evidence_audit.md)
 - Audit stage theo SQL execution: [`audit_supplement_stage_events.py`](../../scripts/chapter_03/supplement_audit/audit_supplement_stage_events.py)
 - Script audit plan: [`audit_phase_c_aqe_plans.py`](../../scripts/chapter_03/phase_c/audit_phase_c_aqe_plans.py)
-- Script pilot: [`run_phase_c_supplement_pilot.sh`](../../scripts/chapter_03/phase_c/run_phase_c_supplement_pilot.sh)
+- Script pilot (đã dọn sau khi hoàn tất confirmation): `scripts/chapter_03/phase_c/run_phase_c_supplement_pilot.sh` (lưu trong git history)
 - Bảng audit 85 plan: [`phase_c_aqe_final_plan_audit.csv`](evidence/phase_c_aqe_final_plan_audit.csv)
 - Final plans: `data/benchmarks/phase_c/synthetic_grid_v3_20261123/`, `data/benchmarks/phase_c/sensitivity_v3_20261123/` và `data/benchmarks/phase_c/s3_10block_20261123/retry_1500m/`
 

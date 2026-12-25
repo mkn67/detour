@@ -150,7 +150,7 @@ $$
 \max_x\ (1-\lambda)\sum_s p_s C_s(x)+\lambda L_\alpha(x),
 $$
 
-với cùng số zone được chọn, khởi tạo, giới hạn thay đổi mỗi giờ và ngân sách ngày. Tối ưu trên scenario không bảo đảm coverage thực tế cao hơn. Regret-CVaR hiện là comparator đã kiểm tra trên synthetic; nhánh UAS-Q và UAS-SD đã được triển khai và đối chứng tiếp trong [báo cáo mở rộng kèm theo](../../../docs/deliverables/ALT_PAPER_FULL_REPORT_V2_V5.docx). Vì vậy các công thức và test prototype là nền cho hướng nghiên cứu tiếp, không phải bằng chứng novelty hoặc hiệu quả trên NYC.
+với cùng số zone được chọn, khởi tạo, giới hạn thay đổi mỗi giờ và ngân sách ngày. Tối ưu trên scenario không bảo đảm coverage thực tế cao hơn. Regret-CVaR hiện là comparator đã kiểm tra trên synthetic; nhánh UAS-Q và UAS-SD đã được triển khai và đối chứng tiếp trong [bản thảo FCDS hiện hành](../alternative_paper/README.md) (báo cáo Word V2–V5 cũ lưu tại git tag `v9-fcds-pre-cleanup`). Vì vậy các công thức và test prototype là nền cho hướng nghiên cứu tiếp, không phải bằng chứng novelty hoặc hiệu quả trên NYC.
 
 Một hindsight oracle đã được giải cho hai lịch exploratory đã lưu ngày 11/05 và 21/05. Với từng ngày, oracle tối đa hóa pickup thực tế theo cùng K=10, khởi tạo, cap=2 và ngân sách ngày của policy constrained. Regret tính bằng điểm phần trăm:
 
@@ -170,7 +170,7 @@ $$
 | Mean-scenario scale21 | 0,2965 | 0,5410 |
 | Coverage-CVaR scale21 | 0,2978 | 0,5518 |
 
-Các nghiệm có certificate số theo tolerance và coverage được đối chiếu lại với audit đã lưu. Đây là hindsight trên hai ngày development đã xem, không phải đánh giá holdout; không dùng hai ngày này để xếp hạng hoặc chọn policy. Hourly top-10 không xuất hiện trong bảng regret do khác tập ràng buộc khả thi. Ở bước tiếp nối sau bản thảo phát triển May–June, [báo cáo mở rộng kèm theo](../../../docs/deliverables/ALT_PAPER_FULL_REPORT_V2_V5.docx) đã hoàn tất đối chứng 61 ngày phát triển C3b và một kỳ đánh giá mô tả đã khóa 92 ngày (tháng 07–09/2026, tổng 59.409.097 lượt đón) với 92/92 chứng chỉ hindsight oracle hợp lệ (Nominal MILP đạt 14,0587% so với Greedy Cap-2 đạt 14,0363%, chênh +0,02241 điểm phần trăm theo nghĩa mô tả hẹp), phân rã chẩn đoán Proposition 1 (numerical sanity check `0/368` lượt ngày vi phạm) và giải pháp Shrinkage Swap-Risk MILP; review toán độc lập và kiểm chứng feed vận hành thực tế vẫn là bước mở rộng tiếp theo. Xem tổng hợp Stage D3, kết quả D2 và artifacts hindsight oracle (lưu tại git tag `v9-fcds-pre-cleanup`).
+Các nghiệm có certificate số theo tolerance và coverage được đối chiếu lại với audit đã lưu. Đây là hindsight trên hai ngày development đã xem, không phải đánh giá holdout; không dùng hai ngày này để xếp hạng hoặc chọn policy. Hourly top-10 không xuất hiện trong bảng regret do khác tập ràng buộc khả thi. Ở bước tiếp nối sau bản thảo phát triển May–June, nhánh mở rộng (chi tiết lưu tại git tag `v9-fcds-pre-cleanup`; bản thảo hợp nhất hiện hành tại [alternative_paper/README.md](../alternative_paper/README.md)) đã hoàn tất đối chứng 61 ngày phát triển C3b và một kỳ đánh giá mô tả đã khóa 92 ngày (tháng 07–09/2026, tổng 59.409.097 lượt đón) với 92/92 chứng chỉ hindsight oracle hợp lệ (Nominal MILP đạt 14,0587% so với Greedy Cap-2 đạt 14,0363%, chênh +0,02241 điểm phần trăm theo nghĩa mô tả hẹp), phân rã chẩn đoán Proposition 1 (numerical sanity check `0/368` lượt ngày vi phạm) và giải pháp Shrinkage Swap-Risk MILP; review toán độc lập và kiểm chứng feed vận hành thực tế vẫn là bước mở rộng tiếp theo. Xem tổng hợp Stage D3, kết quả D2 và artifacts hindsight oracle (lưu tại git tag `v9-fcds-pre-cleanup`).
 
 ### 5.4.6. Dữ liệu không gian và ranh giới CRZ
 
@@ -192,4 +192,4 @@ Các phép đo cho thấy giảm lệch tác vụ có thể đi kèm thời gian
 
 Hướng mở rộng gần nhất là dự báo lượt đón theo vùng–giờ và kiểm tra mức đánh đổi giữa độ phủ lượt đón với số lần thay vùng theo dõi. Kiểm chứng chiến lược nối trên workload đa dạng hơn, chạy nhiều máy và đánh giá tác động chính sách là các hướng riêng, cần dữ liệu và thiết kế thực nghiệm phù hợp.
 
-Nhánh nghiên cứu mở rộng ở Phụ lục B đã hoàn tất đối chứng 61 ngày phát triển C3b và một kỳ đánh giá mô tả khóa 92 ngày (tháng 07–09/2026) trong [báo cáo kèm theo](../../../docs/deliverables/ALT_PAPER_FULL_REPORT_V2_V5.docx); các khẳng định vượt ngoài phạm vi mô tả vẫn cần review toán độc lập và kiểm chứng feed vận hành thực tế.
+Nhánh nghiên cứu mở rộng ở Phụ lục B đã hoàn tất đối chứng 61 ngày phát triển C3b và một kỳ đánh giá mô tả khóa 92 ngày (tháng 07–09/2026); báo cáo Word V2–V5 cũ đã được dọn và lưu tại git tag `v9-fcds-pre-cleanup`, xem bản thảo hiện hành tại [alternative_paper/README.md](../alternative_paper/README.md); các khẳng định vượt ngoài phạm vi mô tả vẫn cần review toán độc lập và kiểm chứng feed vận hành thực tế.
