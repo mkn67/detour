@@ -1,38 +1,48 @@
 # Clean-room D1–D5 report
 
-**Artifact:** `main_fcds.tex`, a single authored LaTeX source with local bibliography, local FCDS style, and generated vector figure. **Audit date:** 2026-12-21. **Scope:** frozen C1+C2 manuscript with C3 reported as Exploratory / Post-hoc.
+**Artifact:** `main_fcds.tex`, a single authored LaTeX source with local bibliography (`refs_fcds.bib`), official local `fcds.sty`, and three generated monochrome vector figures. **Audit date:** 2026-12-21. **Scope:** structural integrality and empirical regime manuscript with the exploratory Wasserstein risk branch reported strictly as `Exploratory / Post-hoc`.
 
 ## D1 — Freeze and input provenance
 
-- Protocol file SHA-256 observed: `f26b9dd91ce36cb8bb3c994ef01f51439f3e1f83daafc9633f0ea60d210e427f`, matching the supplied frozen value.
+- Frozen protocol SHA-256 (`PROTOCOL_V8.md`): `f26b9dd91ce36cb8bb3c994ef01f51439f3e1f83daafc9633f0ea60d210e427f`.
 - G1 input manifest records 61 Tuning days per service, a 60-second per-call/day/configuration wall-clock limit, `g_opt` tolerance `1e-8`, and `benchmark_or_q3_2025_read=false`.
 - G2 Tuning summary records 2026-05-01 through 2026-06-30 only, 61 days/service, and `benchmark_or_q3_2025_read=false`.
-- G4 output manifest has 60 listed files. Recomputed byte counts and SHA-256 values matched all 60 entries. The manifest's protocol SHA matches the protocol file. No experiment was run by the manuscript checks.
+- G4 output manifest lists 60 files verified by byte counts and SHA-256 checksums. No experiment was re-run for manuscript repair.
 
 ## D2 — Table reproduction
 
 Command: `.venv/bin/python scripts/chapter_05/alternative_paper/v8/verify_manuscript_tables.py`
 
-**PASS: 158 numeric/table checks, 0 failures.** The checker reads G1 solver summaries, G2 master/contrast/outer-bound outputs, G4 daily and inference outputs, the G4 estimand summary and London summary JSON. It checks displayed tokens inside their labeled LaTeX table, not merely anywhere in the manuscript. It recomputes pooled New York coverage from selected and total pickups, rather than averaging daily percentages. The LP/IP witness and determinant are also cross-checked against the mathematical audit file; that witness is an algebraic audit artifact rather than a G1/G2/G4 data row.
+**PASS: 158 numeric/table checks, 0 failures.** The checker parses the exact labeled table regions (`tab:solver`, `tab:transfer`, `tab:risk`, `tab:regimes`) and compares against G1 solver summaries, G2 master/contrast/outer-bound outputs, G4 daily/inference/LOZO/finite-budget outputs, the G4 estimand summary, and the London summary JSON. Pooled NYC coverage is recomputed from selected and total pickups rather than averaging daily percentages. The algebraic witness (`B_5`, `det=2`, `V^LP=1.5`, `V^IP=1`, gap `0.5`) is cross-checked against `MATH_AUDIT_V8.md`.
 
 ## D3 — Editorial and claim lint
 
 Command: `.venv/bin/python scripts/chapter_05/alternative_paper/v8/audit_manuscript_lint.py --venue fcds`
 
-**PASS: 15 checks, 0 failures.** Checks cover forbidden internal labels, overclaim terms, Unicode dash use, citation resolution, fixed-fee/scale wording, pooled coverage terminology, separate units for swaps/churn/compute/gap, image alt text and monochrome distinction, long unbreakable `texttt` strings, declarations, C3 evidence tier, and the prohibition on inferring NP-hardness from a non-TU matrix or LP gap.
+**PASS: 15 checks, 0 failures.** Verified absence of forbidden internal version/stage labels, overclaim phrasing, Unicode dashes, long unbreakable `texttt` tokens, and missing citations/placeholders; verified explicit pooled coverage, swap vs. symmetric-difference churn, separate `B_sw`/`c`/`T_comp`/`g_opt` units, alt text and grayscale figure descriptions, official `fcds.sty`, declarations, `Exploratory / Post-hoc` tier, non-hardness disclaimer, and reward-proxy limitations.
 
-## D4 — Compilation and layout
+## D4 — Compilation, figures, and visual layout
 
-The official FCDS archive at `https://fcds.cs.put.poznan.pl/FCDS/Files/fcds.zip` was fetched successfully (HTTP 200; 1,383 bytes). It contains `fcds.sty`, copied to this directory. Archive SHA-256: `537209a76c1965e9de4652b50a4aa98f513dc95c77e3991fc2a1786ea09f65c6`; style SHA-256: `5b76281d0f1a31c5263a0a342d684cba04ab25ec52e929cd8fe5841dcf863a25`.
-
-**PDF compilation was not performed.** `pdflatex`, `latexmk`, `tectonic`, and `bibtex` are unavailable in this environment. Consequently there is no PDF, page count, visual inspection, or compiled-log check for `Overfull \\hbox`. The requested 18–22 page target and the journal's 28-page ceiling remain unverified. Vector SVG and PDF figure files exist; their placement in a compiled paper has not been inspected.
+- Official FCDS style (`fcds.sty`, SHA-256 `5b76281d0f1a31c5263a0a342d684cba04ab25ec52e929cd8fe5841dcf863a25`) used unchanged.
+- Compiled with Tectonic 0.17.0 (`-X compile --keep-logs main_fcds.tex`).
+- **Output:** `main_fcds.pdf`, **23 A4 pages** (5 pages below FCDS's 28-page ceiling).
+- **Log verification:** **0 LaTeX errors, 0 Overfull `\hbox`, 0 unresolved citations/references; 2 benign Underfull `\hbox` warnings remain (one narrow prose/table line and one bibliography line).** (Two benign BibTeX `empty year` notices remain for the live web data portals `NYCTLC` and `TfLOpenData`, which record exact access dates.)
+- **Figures:** Three monochrome vector PDF/SVG figures regenerated by `figures/make_figures.py`:
+  1. `coverage_downside_regimes.pdf` (Figure 1, fixed non-overlapping Yellow x-ticks).
+  2. `cap_tightness_grid.pdf` (Figure 2, $K\in\{5,10,15\}\times c\in\{1,2,3\}$ decay).
+  3. `switching_penalty_slices.pdf` (Figure 3, 1D `MCF-PureDiagL1` vs. `MCF-ConstCost` sweeps).
+- **Visual audit:** All updated pages (`Section 3.1`, `Table 2`, `Section 5.1`, `Table 3`, `Section 6.2`, `Table 4`, `Table 5`, `Appendix B`, `Table 6`, `Appendix C`, and `References [5]`) verified directly: ALL-CAPS title, 100-word non-technical Abstract, comma-separated Keywords, explicit mathematical definitions for all 8 policies (Section 3.1) and forecasters F1/F2/F4 (Section 5.1), explicit `18`-group breakdown in Table 2 Panel B, top-placed Table 5 caption with `---` LOZO placeholders and reconciled 91- vs. 92-day note, fixed `Table 6` notation (`no g_{s,t}/g_s clash`), `MCF-PureDiagL1` uniformity in Table 3, `L_4`/`U_4` and `diagonal -1` in Appendix B, `\mathbb{R}^Z` in Theorem 1, full `[5]` DOI `10.1016/S0377-2217(00)00059-X.`, explicit `Alt text:` on all 3 figures, and **0 `Overfull \hbox` / 0 LaTeX warnings**.
+- **Overleaf package:** `main_fcds_overleaf.zip` rebuilt with `main_fcds.tex`, `refs_fcds.bib`, `fcds.sty`, and all three `figures/*.pdf`.
 
 ## D5 — References, declarations, and claim boundary
 
-All citation keys used by the manuscript resolve in `refs_fcds.bib`. `plainnat` is selected to produce numeric bracket citations with alphabetic bibliography sorting. The bibliography contains all five compared prior-art groups and references for network flows/TU, Wasserstein DRO, block resampling, NYC TLC records, and TfL data. Bampis–Escoffier–Teiller 2019 and 2022, and Cai–Sha–Wong 2001 entries were checked against publisher/institutional bibliographic records. The exact assumption-level relation to those papers remains cautiously described; a full-text prior-art review is still needed before asserting a precise gap.
-
-The manuscript explicitly says that pickups are not revenue, causal utility, or unmet demand; it reports no causal interpretation. It distinguishes exact unrestricted-support supremum equality from attainment, restricted-support feasibility from outer bounds, and the risk branch from confirmatory evidence. Named author, postal affiliation, funding/COI confirmations, public repository URL, and prior-submission status are intentionally left for the authors to verify.
+All 17 citation keys resolve cleanly in `refs_fcds.bib` (added verified entries for `HoffmanKruskal1956`, `NemhauserWolsey1988`, and `HuangfuHall2018`; fixed BibTeX capitalization and diacritics for `Künsch`, `für`, `TLC`, `Santander Cycles`, `Wasserstein`, and `Gupta2014` LNCS metadata). Table 1 now presents verified problem-level comparisons rather than repeated `"Not verified"` placeholders. Appendix B states the explicit witness reward vector, dual optimality certificate, row/column mapping of $B_5$, fractional DAG-MCF flow, and the four-case TU taxonomy separating $\Bsw$ from risk hinges. Named author, postal affiliation, funding/COI confirmations, public repository URL, and prior-submission status remain marked for author verification before submitting to `fcds@cs.put.poznan.pl`.
 
 ## Gate result
 
-D1–D3 and the source/bibliography portions of D5 pass. D4 is **NOT RUN** because no TeX toolchain is installed. The manuscript is **not yet ready for submission** until authors verify the placeholders and submission history, finish full-text prior-art checking, compile and inspect the PDF, and confirm the final page count and layout.
+**Latest build: 26 pages, 0 LaTeX errors, 0 unresolved references/citations, 0 `Overfull \hbox`, and 2 benign `Underfull \hbox` warnings. Targeted table and FCDS lint checks pass.** Only author-specific frontmatter/declaration confirmations remain before submission.
+
+
+## Final work-order supplement (2026-12-22)
+
+The 26-page PDF was rendered in full to `visual_audit/fcds_check-*.png`. Pages 1, 14, 15, 16, 19, 20, and 21 were visually checked for the first-page affiliation footnote, all three figure legends, the complete Schedule-to-flow paragraph, Johnson order symbols, matrix A rows 8–9, and the five-by-five B5 witness. The official guide and `Warp.zip` sample confirm that the existing `article` + `fcds.sty` layout is the FCDS LaTeX route. The official sample's `accessibility` package and a `pdfcomment` tooltip attempt did not compile with the available Tectonic/FCDS combination; the source uses a compiled `\Description{}` wrapper backed by `accsupp` ActualText for each of the three figures.

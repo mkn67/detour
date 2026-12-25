@@ -6,7 +6,7 @@
 
 | Thư mục / Tài liệu | Vai trò | Điểm bắt đầu |
 | --- | --- | --- |
-| `publication_mdm2027/` | **Hồ sơ bài báo chính thức V5** (mục tiêu IEEE MDM 2027): bản thảo LaTeX, bản Word đồng bộ, bảng kết quả, đối soát lý thuyết & thống kê | [publication_mdm2027/README.md](publication_mdm2027/README.md) · [main.tex](publication_mdm2027/manuscript_src/main.tex) · [ALT_PAPER_MANUSCRIPT_MDM2027_V5.docx](publication_mdm2027/ALT_PAPER_MANUSCRIPT_MDM2027_V5.docx) |
+| `publication_fcds/` | **Bản thảo FCDS hiện hành** (thay thế `publication_mdm2027/` đã lưu trữ trong git): nguồn LaTeX (`fcds.sty`), PDF, hình đơn sắc vector và danh mục tham khảo | [main_fcds.tex](publication_fcds/main_fcds.tex) · [main_fcds.pdf](publication_fcds/main_fcds.pdf) · [refs_fcds.bib](publication_fcds/refs_fcds.bib) |
 | `v5/` | **Giao thức khóa trước V5 & chứng minh lý thuyết**: Proposition 1, Estimand 2 (`WP-A2`), Shrinkage `Swap-Risk MILP` (`WP-A3`), Confirmatory Dataset #2 Yellow Taxi (`WP-A4`) | [PROPOSITION_GREEDY_MILP_BOUND.md](v5/PROPOSITION_GREEDY_MILP_BOUND.md) · [PROTOCOL_WP_A2_A3_FROZEN.md](v5/PROTOCOL_WP_A2_A3_FROZEN.md) · [PROTOCOL_DATASET2_YELLOW_CONFIRMATORY_FROZEN.md](v5/PROTOCOL_DATASET2_YELLOW_CONFIRMATORY_FROZEN.md) |
 | `v6/` | **Post-hoc V6 Pareto/mechanism audit**: 6-family frontier, high-$\hat{\sigma}$ targeting, peak/off-peak scale break, and decision-gate memo | [PROTOCOL_V6_FRONTIER_FROZEN.md](v6/PROTOCOL_V6_FRONTIER_FROZEN.md) · [V6_DECISION_GATE_MEMO.md](v6/V6_DECISION_GATE_MEMO.md) |
 | `v7/` | **Post-hoc V7 exact $W_1$-DRO dual & multiplicative-shock ablation**: Theorem 1, M1/M2 residual ablation, and Branch 2 decision gate | [PROTOCOL_V7_WDRO_MULT.md](v7/PROTOCOL_V7_WDRO_MULT.md) · [V7_DECISION_GATE_MEMO.md](v7/V7_DECISION_GATE_MEMO.md) |

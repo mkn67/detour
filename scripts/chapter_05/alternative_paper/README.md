@@ -1,7 +1,7 @@
 # Alternative Paper (`V2 → V7`) — Script Index
 
 Thư mục này chứa toàn bộ mã nguồn thực nghiệm, kiểm thử và đối soát cho nhánh nghiên cứu mở rộng **Stable Top-$K$ Hotspot Selection** (tách khỏi pipeline Spark DETOUR Chương 3–4).
-Tài liệu trung tâm: [chapters/05_conclusion_future_work/alternative_paper/README.md](../../../chapters/05_conclusion_future_work/alternative_paper/README.md) · Hồ sơ bài báo MDM 2027: [publication_mdm2027/README.md](../../../chapters/05_conclusion_future_work/alternative_paper/publication_mdm2027/README.md) · Notebook tổng quan: [01_alternative_paper_workflow.ipynb](../../../notebooks/chapter_05/01_alternative_paper_workflow.ipynb).
+Tài liệu trung tâm: [chapters/05_conclusion_future_work/alternative_paper/README.md](../../../chapters/05_conclusion_future_work/alternative_paper/README.md) · Bản thảo FCDS hiện hành: [publication_fcds/main_fcds.tex](../../../chapters/05_conclusion_future_work/alternative_paper/publication_fcds/main_fcds.tex) · Notebook tổng quan: [01_alternative_paper_workflow.ipynb](../../../notebooks/chapter_05/01_alternative_paper_workflow.ipynb).
 
 ## Cấu trúc thư mục rõ ràng theo vai trò & phiên bản
 

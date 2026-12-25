@@ -8,7 +8,7 @@ Thư mục này gom toàn bộ tài liệu nộp chính thức, hình ảnh minh
 | --- | --- | --- |
 | [BigData_thesis_final.docx](deliverables/BigData_thesis_final.docx) | **Báo cáo đồ án chính thức** (Chương 1–5, Tài liệu tham khảo, Phụ lục A–B) | Đã chuẩn hóa A4, đồng bộ DETOUR V5 (Zero-Scan Advisor, Break-Even Cost Model), Phụ lục A–B |
 | [ALT_PAPER_FULL_REPORT_V2_V5.docx](deliverables/ALT_PAPER_FULL_REPORT_V2_V5.docx) | **Báo cáo nghiên cứu mở rộng (V2–V5)** (HVFHV tháng 01–09/2026 & Yellow Taxi 2026) | Đã rà soát toàn diện 35 mục + C2 Ablations (`Pure SAA`, `Pure Diag L1`, `ConstCost`), đối chứng full comparator (`UAS-Q`, `Fixed-Gain`, `Hysteresis`), 32 tài liệu tham khảo kiểm chứng và phụ lục C5/V2–V4 |
-| [ALT_PAPER_MANUSCRIPT_MDM2027_V5.docx](../chapters/05_conclusion_future_work/alternative_paper/publication_mdm2027/ALT_PAPER_MANUSCRIPT_MDM2027_V5.docx) | **Bản thảo Word đồng bộ IEEE MDM 2027** từ `manuscript_src/main.tex` | Đồng bộ bản thảo V5 (xây dựng bằng `scripts/chapter_05/alternative_paper/v5/build_alt_paper_manuscript_docx.py`) |
+| [main_fcds.pdf](../chapters/05_conclusion_future_work/alternative_paper/publication_fcds/main_fcds.pdf) | **Bản thảo FCDS hiện hành** biên dịch từ `main_fcds.tex` (đã hợp nhất `DAG-MCF`, biên $\Bsw$, chuyển giao Q3/2025, London stress test) | Bản thảo tạp chí *Foundations of Computing and Decision Sciences* (thay thế `publication_mdm2027/` đã lưu trữ trong lịch sử git) |
 
 > **Lưu ý khi xuất PDF từ `.docx`:** Mở [BigData_thesis_final.docx](deliverables/BigData_thesis_final.docx) trong LibreOffice Writer (**Tools → Update → Update All**) hoặc Microsoft Word (`Ctrl + A` → `F9`) để cập nhật toàn bộ số trang của Mục lục, Danh mục Hình và Danh mục Bảng trước khi xuất PDF.
 
